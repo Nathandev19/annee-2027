@@ -1,4 +1,4 @@
-import { GLYPHES, Profil } from "@/lib/astro";
+import { CONSTELLATIONS, GLYPHES, Profil, SENS_ANNEE } from "@/lib/astro";
 
 const COURT = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 export const MOIS_LONGS = [
@@ -43,7 +43,7 @@ export function Roue({ signe, centre, petite }: { signe?: string; centre?: strin
         const [x, y] = pt((R + r1) / 2, i * 30 + 15);
         return (
           <text key={s} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize="19"
-            fill={i === idx ? "#fff" : "var(--encre)"} style={{ fontFamily: "'Apple Symbols','Segoe UI Symbol',serif" }}>
+            fill={i === idx ? "var(--papier)" : "var(--encre)"} style={{ fontFamily: "'Apple Symbols','Segoe UI Symbol',serif" }}>
             {GLYPHES[s]}
           </text>
         );
@@ -129,4 +129,64 @@ export function meilleursMois(energies: number[]): string[] {
 
 export function listeFr(x: string[]): string {
   return x.length <= 1 ? x.join("") : `${x.slice(0, -1).join(", ")} et ${x[x.length - 1]}`;
+}
+
+// Constellation du signe : étoiles de tailles différentes reliées par des traits fins.
+export function Constellation({ signe, taille = 220 }: { signe: string; taille?: number }) {
+  const c = CONSTELLATIONS[signe];
+  if (!c) return null;
+  return (
+    <svg viewBox="-6 -6 112 112" width={taille} height={taille} className="constellation" aria-hidden>
+      {c.l.map(([a, b], i) => (
+        <line key={i} x1={c.e[a][0]} y1={c.e[a][1]} x2={c.e[b][0]} y2={c.e[b][1]} stroke="var(--or)" strokeWidth=".5" opacity=".7" />
+      ))}
+      {c.e.map(([x, y, e], i) => (
+        <g key={i}>
+          {e === 3 && <circle cx={x} cy={y} r="5" fill="var(--or)" opacity=".15" />}
+          <circle cx={x} cy={y} r={0.9 + e * 0.75} fill="var(--etoile)" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function Coins() {
+  const d = "M2 16 V2 H16 M2 2 L9 9";
+  return (
+    <>
+      {[0, 90, 180, 270].map((r) => (
+        <svg key={r} className="coin" viewBox="0 0 18 18" style={{ transform: `rotate(${r}deg)` }} aria-hidden>
+          <path d={d} fill="none" stroke="var(--or)" strokeWidth="1" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
+// La « carte 2027 » : format carte de tarot, pensée pour être capturée et partagée.
+export function CarteAnnee({ p }: { p: Profil }) {
+  return (
+    <div className="carte-annee">
+      <Coins />
+      <div className="carte-haut">{p.prenom} · 2027</div>
+      <Constellation signe={p.signe.nom} taille={190} />
+      <div className="carte-signe">{GLYPHES[p.signe.nom]} {p.signe.nom}</div>
+      <div className="carte-chiffre">{p.anneePersonnelle}</div>
+      <div className="carte-bas">{SENS_ANNEE[p.anneePersonnelle].split(" : ")[0]}</div>
+    </div>
+  );
+}
+
+// Fond étoilé fixe, généré une fois (même ciel pour tout le monde).
+export function Ciel() {
+  let g = 7;
+  const alea = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+  const etoiles = Array.from({ length: 140 }, () => [alea() * 100, alea() * 100, alea() < 0.08 ? 1.3 : 0.4 + alea() * 0.5, 0.25 + alea() * 0.6]);
+  return (
+    <svg className="ciel" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      {etoiles.map(([x, y, r, o], i) => (
+        <circle key={i} cx={x} cy={y} r={r / 6} fill="#fff" opacity={o} />
+      ))}
+    </svg>
+  );
 }

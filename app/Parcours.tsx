@@ -1,0 +1,244 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ENVIES, Envie, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau } from "./Composants";
+
+const CLE = "annee2027-parcours";
+const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
+const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année personnelle 2027", "Tes 12 mois personnels", "Ton mois clé"];
+
+type Etat = { prenom: string; date: string; envie?: Envie; situation?: Situation };
+
+export default function Parcours({ prix, erreur, annule }: { prix: string; erreur?: string; annule?: boolean }) {
+  const [etape, setEtape] = useState(0);
+  const [etat, setEtat] = useState<Etat>({ prenom: "", date: "" });
+  const [profil, setProfil] = useState<Profil | null>(null);
+  const [probleme, setProbleme] = useState("");
+  const [calcul, setCalcul] = useState(0);
+  const [envoi, setEnvoi] = useState(false);
+
+  // Retour depuis Stripe (annulé ou erreur) : on réaffiche directement le résultat.
+  useEffect(() => {
+    if (!annule && !erreur) return;
+    try {
+      const s: Etat | null = JSON.parse(localStorage.getItem(CLE) ?? "null");
+      if (s?.prenom && s?.date) {
+        setEtat(s);
+        setProfil(profilDepuis(s.prenom, s.date));
+        setEtape(7);
+      }
+    } catch {}
+  }, [annule, erreur]);
+
+  useEffect(() => {
+    if (etape !== 6) return;
+    setCalcul(0);
+    const t = setInterval(() => setCalcul((c) => c + 1), 650);
+    const fin = setTimeout(() => setEtape(7), 650 * (ETAPES_CALCUL.length + 1));
+    return () => { clearInterval(t); clearTimeout(fin); };
+  }, [etape]);
+
+  useEffect(() => {
+    if (etape > 0) document.getElementById("parcours")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (etape === 7) localStorage.setItem(CLE, JSON.stringify(etat));
+  }, [etape]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function suivant(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (etape === 1) {
+      if (!etat.prenom.trim()) return setProbleme("Il manque ton prénom.");
+      setEtat({ ...etat, prenom: etat.prenom.trim() });
+    }
+    if (etape === 2) {
+      try {
+        setProfil(profilDepuis(etat.prenom, etat.date));
+      } catch {
+        return setProbleme("Cette date de naissance n'est pas valide.");
+      }
+    }
+    setProbleme("");
+    setEtape(etape + 1);
+  }
+
+  const progression = Math.min(etape, 6) / 6;
+  const el = profil ? classeElement(profil.signe.element) : "";
+
+  return (
+    <div id="parcours" className={`parcours ${el}`}>
+      {etape >= 1 && etape <= 6 && (
+        <div className="progression" aria-hidden>
+          <div style={{ width: `${progression * 100}%` }} />
+        </div>
+      )}
+
+      {etape === 0 && (
+        <div className="ecran centre">
+          <button className="bouton bouton-large" onClick={() => setEtape(1)}>Découvrir mon année 2027</button>
+          <p className="petit">1 minute · aperçu gratuit, sans inscription</p>
+        </div>
+      )}
+
+      {etape === 1 && (
+        <form className="ecran" onSubmit={suivant}>
+          <h2>Comment tu t'appelles&nbsp;?</h2>
+          <input type="text" value={etat.prenom} autoFocus maxLength={40} autoComplete="given-name" placeholder="Ton prénom"
+            onChange={(e) => setEtat({ ...etat, prenom: e.target.value })} />
+          {probleme && <p className="erreur">{probleme}</p>}
+          <button className="bouton bouton-large" type="submit">Continuer</button>
+        </form>
+      )}
+
+      {etape === 2 && (
+        <form className="ecran" onSubmit={suivant}>
+          <h2>{etat.prenom}, quelle est ta date de naissance&nbsp;?</h2>
+          <p className="petit">Elle sert à calculer ton signe, ton chemin de vie et ton année personnelle.</p>
+          <input type="date" value={etat.date} min="1920-01-01" max="2020-12-31" onChange={(e) => setEtat({ ...etat, date: e.target.value })} />
+          {probleme && <p className="erreur">{probleme}</p>}
+          <button className="bouton bouton-large" type="submit">Continuer</button>
+        </form>
+      )}
+
+      {etape === 3 && profil && (
+        <div className="ecran centre">
+          <Constellation signe={profil.signe.nom} taille={200} />
+          <h2>Tu es {profil.signe.nom}</h2>
+          <p>
+            Signe {profil.signe.element === "Eau" || profil.signe.element === "Air" ? "d'" : "de "}
+            {profil.signe.element}, gouverné par {profil.signe.planete}. Ton chemin de vie est le {profil.cheminDeVie}.
+          </p>
+          <button className="bouton bouton-large" onClick={() => suivant()}>Continuer</button>
+        </div>
+      )}
+
+      {etape === 4 && (
+        <div className="ecran">
+          <h2>Qu'est-ce que tu veux le plus en 2027&nbsp;?</h2>
+          <p className="petit">Ton rapport mettra l'accent dessus.</p>
+          <div className="choix">
+            {(Object.keys(ENVIES) as Envie[]).map((k) => (
+              <button key={k} className={`choix-btn${etat.envie === k ? " actif" : ""}`}
+                onClick={() => { setEtat({ ...etat, envie: k }); setEtape(5); }}>
+                {ENVIES[k].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {etape === 5 && (
+        <div className="ecran">
+          <h2>Et côté cœur, aujourd'hui&nbsp;?</h2>
+          <p className="petit">Pour adapter la partie amour.</p>
+          <div className="choix">
+            {(Object.keys(SITUATIONS) as Situation[]).map((k) => (
+              <button key={k} className={`choix-btn${etat.situation === k ? " actif" : ""}`}
+                onClick={() => { setEtat({ ...etat, situation: k }); setEtape(6); }}>
+                {SITUATIONS[k]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {etape === 6 && (
+        <div className="ecran">
+          <h2>Calcul de ton année…</h2>
+          <ul className="calcul">
+            {ETAPES_CALCUL.map((t, i) => (
+              <li key={t} className={i < calcul ? "fait" : i === calcul ? "encours" : ""}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {etape === 7 && profil && <Resultat profil={profil} etat={etat} prix={prix} erreur={erreur} annule={annule} envoi={envoi} setEnvoi={setEnvoi} />}
+    </div>
+  );
+}
+
+function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
+  profil: Profil; etat: Etat; prix: string; erreur?: string; annule?: boolean; envoi: boolean; setEnvoi: (b: boolean) => void;
+}) {
+  const mois = moisDe2027(profil.dateNaissance);
+  const energies = mois.map((m) => m.energie);
+  const min = Math.min(...energies);
+  const calmes = energies.flatMap((e, i) => (e === min ? [MOIS_LONGS[i]] : []));
+  const cle = etat.envie ? moisCle(profil.dateNaissance, etat.envie) : null;
+  return (
+    <div className="resultat">
+      <CarteAnnee p={profil} />
+      <p className="petit centre">Fais une capture de ta carte, c'est cadeau.</p>
+
+      <div className="section">
+        <h2>{profil.prenom}, 2027 est ton <span className="nowrap">année {profil.anneePersonnelle}.</span></h2>
+        <p>{SENS_ANNEE[profil.anneePersonnelle]}</p>
+        {cle && etat.envie && (
+          <p className="encadre">
+            Pour {ENVIES[etat.envie].mots}, ton mois clé en 2027 est <strong>{cle}</strong>. Ton rapport t'explique quoi y faire.
+          </p>
+        )}
+        <Fiche p={profil} />
+      </div>
+
+      <div className="section">
+        <h3>Ton énergie en 2027</h3>
+        <Courbe energies={energies} />
+        <p className="petit" style={{ marginTop: 10 }}>
+          Tes mois forts : <strong className="accent">{listeFr(meilleursMois(energies))}</strong>. Plus calmes : {listeFr(calmes)}.
+        </p>
+      </div>
+
+      <div className="section">
+        <h3>Tes 12 mois</h3>
+        {mois.slice(0, 3).map((m, i) => (
+          <div className="ligne-mois" key={m.numero}>
+            <div className="nom">{MOIS_LONGS[i]}</div>
+            <div>
+              <h4>{m.theme}</h4> <Niveau n={m.energie} />
+            </div>
+            <p className="floute" aria-hidden>{FAUX_TEXTE}</p>
+          </div>
+        ))}
+        <p className="verrou">
+          <Cadenas />
+          Les 9 autres mois, l'amour, l'argent, tes 5 dates clés et ton mot de l'année sont dans ton rapport.
+        </p>
+      </div>
+
+      <div id="commande" className="offre">
+        <h3>Ton rapport 2027 complet</h3>
+        <ul className="inclus">
+          <li>Tes 12 mois, avec un conseil concret chaque mois</li>
+          <li>{etat.situation === "couple" ? "Ton couple en 2027" : "L'amour en 2027"}, l'argent et le travail, ton énergie</li>
+          <li>Tes 5 dates clés et ton mot de l'année</li>
+          <li>Prêt en 2 minutes, envoyé par email, à garder en PDF</li>
+        </ul>
+        {erreur && (
+          <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
+        )}
+        {annule && <p className="petit">Paiement annulé. Tout est resté là, tu peux reprendre quand tu veux.</p>}
+        <form className="commande" action="/api/checkout" method="post" onSubmit={() => setEnvoi(true)}>
+          <input type="hidden" name="prenom" value={profil.prenom} />
+          <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
+          <input type="hidden" name="envie" value={etat.envie ?? ""} />
+          <input type="hidden" name="situation" value={etat.situation ?? ""} />
+          <label>
+            Ton email, pour recevoir ton rapport
+            <input type="email" name="email" required autoComplete="email" />
+          </label>
+          <label className="case">
+            <input type="checkbox" name="accord" required />
+            <span>
+              J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon droit de rétractation.
+            </span>
+          </label>
+          <button className="bouton bouton-large" type="submit" disabled={envoi}>
+            {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport · ${prix.replace(" ", "\u00a0")}`}
+          </button>
+          <p className="petit centre">Paiement unique, sans abonnement. Carte, Apple Pay ou Google Pay via Stripe.</p>
+        </form>
+      </div>
+    </div>
+  );
+}

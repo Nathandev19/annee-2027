@@ -1,5 +1,5 @@
 import { db, stripe, resend, EXPEDITEUR } from "./clients";
-import { profilDepuis } from "./astro";
+import { ENVIES, Envie, profilDepuis, SITUATIONS, Situation } from "./astro";
 import { genererRapport, Rapport } from "./report";
 import { SITE_URL } from "./config";
 
@@ -29,6 +29,12 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
   const prenom = session.metadata?.prenom ?? "";
   const dateNaissance = session.metadata?.date_naissance ?? "";
   const email = session.customer_details?.email ?? session.customer_email ?? "";
+  const envie = session.metadata?.envie as Envie | undefined;
+  const situation = session.metadata?.situation as Situation | undefined;
+  const contexte = {
+    envie: envie && Object.hasOwn(ENVIES, envie) ? envie : undefined,
+    situation: situation && Object.hasOwn(SITUATIONS, situation) ? situation : undefined,
+  };
 
   const base = db();
   const { error: conflit } = await base.from("rapports").insert({
@@ -52,7 +58,7 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
   }
 
   try {
-    const contenu = await genererRapport(profilDepuis(prenom, dateNaissance));
+    const contenu = await genererRapport(profilDepuis(prenom, dateNaissance), contexte);
     await base
       .from("rapports")
       .update({ statut: "pret", contenu, maj_le: new Date().toISOString() })

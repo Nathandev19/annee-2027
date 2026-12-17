@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/clients";
-import { profilDepuis } from "@/lib/astro";
+import { ENVIES, profilDepuis, SITUATIONS } from "@/lib/astro";
 import { NOM_PRODUIT, PRIX_CENTIMES, SITE_URL } from "@/lib/config";
 
 export async function POST(req: Request) {
@@ -9,6 +9,10 @@ export async function POST(req: Request) {
   const dateNaissance = String(form.get("date_naissance") ?? "");
   const email = String(form.get("email") ?? "").trim();
   const accord = form.get("accord") === "on";
+  const envieBrute = String(form.get("envie") ?? "");
+  const situationBrute = String(form.get("situation") ?? "");
+  const envie = Object.hasOwn(ENVIES, envieBrute) ? envieBrute : "";
+  const situation = Object.hasOwn(SITUATIONS, situationBrute) ? situationBrute : "";
 
   if (!prenom || !email.includes("@") || !accord) {
     return NextResponse.redirect(`${SITE_URL}/?erreur=formulaire`, 303);
@@ -40,6 +44,8 @@ export async function POST(req: Request) {
     metadata: {
       prenom,
       date_naissance: dateNaissance,
+      envie,
+      situation,
       // Preuve du consentement à l'exécution immédiate (renonciation au droit de rétractation).
       renonciation_retractation: new Date().toISOString(),
     },

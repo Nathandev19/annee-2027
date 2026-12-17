@@ -3,7 +3,9 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { Profil, SENS_ANNEE, moisDe2027 } from "./astro";
+import { ENVIES, Envie, Profil, SENS_ANNEE, SITUATIONS, Situation, moisDe2027 } from "./astro";
+
+export type Contexte = { envie?: Envie; situation?: Situation };
 
 export const MOIS = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -61,7 +63,7 @@ Règles strictes :
 - Pas d'énumérations par trois systématiques, pas de tiret cadratin, pas de question rhétorique en ouverture.
 - Préfère les exemples concrets (un message à envoyer, un rendez-vous à poser, un dossier à finir) aux formules abstraites.`;
 
-function consigne(p: Profil): string {
+function consigne(p: Profil, c: Contexte = {}): string {
   return `Écris le rapport "Ton année 2027" pour cette personne.
 
 Prénom : ${p.prenom}
@@ -76,13 +78,16 @@ ${moisDe2027(p.dateNaissance)
   .map((m, i) => `- ${MOIS[i]} : énergie ${m.energie}/5, mois personnel ${m.moisPersonnel} (${m.theme})${m.anniversaire ? ", mois de son anniversaire" : ""}`)
   .join("\n")}
 
+${c.envie ? `Ce que cette personne veut le plus en 2027 : ${ENVIES[c.envie].mots}. Donne à ce thème une place centrale (introduction, mois clés, dates clés).` : ""}
+${c.situation ? `Situation amoureuse : ${SITUATIONS[c.situation].toLowerCase()}. Adapte la partie Amour à cette situation.` : ""}
+
 Respecte les longueurs indiquées dans le schéma.`;
 }
 
 // Fournisseur choisi par les variables d'environnement :
 // OPENAI_API_KEY présente -> OpenAI, sinon Claude (ANTHROPIC_API_KEY).
-export async function genererRapport(p: Profil): Promise<Rapport> {
-  const rapport = process.env.OPENAI_API_KEY ? await viaOpenAI(p) : await viaClaude(p);
+export async function genererRapport(p: Profil, c: Contexte = {}): Promise<Rapport> {
+  const rapport = process.env.OPENAI_API_KEY ? await viaOpenAI(p, c) : await viaClaude(p, c);
   if (rapport.mois.length !== 12) throw new Error("Rapport incomplet : il faut 12 mois");
   // La courbe affichée doit être exactement celle de l'aperçu gratuit.
   const calcul = moisDe2027(p.dateNaissance);
@@ -90,19 +95,19 @@ export async function genererRapport(p: Profil): Promise<Rapport> {
   return rapport;
 }
 
-async function viaOpenAI(p: Profil): Promise<Rapport> {
+async function viaOpenAI(p: Profil, c: Contexte): Promise<Rapport> {
   const client = new OpenAI();
   const reponse = await client.responses.parse({
     model: process.env.OPENAI_MODEL ?? "gpt-6.2-sol",
     instructions: SYSTEM,
-    input: consigne(p),
+    input: consigne(p, c),
     text: { format: zodTextFormat(RapportSchema, "rapport_annee_2027") },
   });
   if (!reponse.output_parsed) throw new Error(`Rapport vide (statut=${reponse.status})`);
   return reponse.output_parsed;
 }
 
-async function viaClaude(p: Profil): Promise<Rapport> {
+async function viaClaude(p: Profil, c: Contexte): Promise<Rapport> {
   const client = new Anthropic();
   // Si le modèle principal refuse, l'API relance automatiquement sur un modèle de secours.
   const reponse = await client.beta.messages.parse({
@@ -112,7 +117,7 @@ async function viaClaude(p: Profil): Promise<Rapport> {
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(RapportSchema) },
     system: SYSTEM,
-    messages: [{ role: "user", content: consigne(p) }],
+    messages: [{ role: "user", content: consigne(p, c) }],
   });
   if (reponse.stop_reason === "refusal") {
     throw new Error("Génération refusée par le modèle");
