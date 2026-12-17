@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Roue } from "../../Composants";
 
 const PHRASES = [
-  "On calcule ton année personnelle…",
-  "On lit ton signe et ta planète…",
-  "On trace tes 12 mois…",
-  "On choisit tes dates clés…",
-  "Les étoiles écrivent ton message…",
+  "Calcul de ton année personnelle…",
+  "Lecture de ton signe et de ta planète…",
+  "Rédaction de tes 12 mois…",
+  "Choix de tes dates clés…",
+  "Mise en page de ton rapport…",
 ];
 
 export default function Attente({ sessionId }: { sessionId: string }) {
@@ -37,9 +38,9 @@ export default function Attente({ sessionId }: { sessionId: string }) {
   if (statut === "erreur")
     return <p className="centre">Un souci est survenu pendant l'écriture de ton rapport. Recharge la page dans une minute : on le relance automatiquement. Il te sera aussi envoyé par email.</p>;
   return (
-    <div className="centre" style={{ paddingTop: 80 }}>
-      <div className="attente">✦</div>
-      <h1>Ton année 2027 s'écrit…</h1>
+    <div className="centre" style={{ paddingTop: 40 }}>
+      <div className="attente-roue"><Roue petite /></div>
+      <h1>Ton rapport est en cours de rédaction</h1>
       <p className="petit">{PHRASES[i]}</p>
       <p className="petit">Cela prend environ une minute. Tu recevras aussi le lien par email.</p>
     </div>

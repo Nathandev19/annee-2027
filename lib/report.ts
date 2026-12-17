@@ -35,7 +35,7 @@ export const RapportSchema = z.object({
   aLacher: z.array(z.string()).describe("3 choses à laisser derrière toi en 2027"),
   aOser: z.array(z.string()).describe("3 choses à oser en 2027"),
   motDeLAnnee: z.string().describe("Un seul mot"),
-  messageFinal: z.string().describe("Lettre de fin, 80 à 110 mots, signée 'Les étoiles'"),
+  messageFinal: z.string().describe("Lettre de fin, 80 à 110 mots, sans signature"),
 });
 
 export type Rapport = z.infer<typeof RapportSchema>;
@@ -53,7 +53,13 @@ Règles strictes :
 - Jamais de prédiction de maladie, d'accident, de décès, de rupture certaine ou de catastrophe. Les passages difficiles sont présentés comme des défis à traverser, avec une piste.
 - Aucun conseil médical, juridique ou d'investissement. Pas de chiffres d'argent promis.
 - Ne pousse jamais à acheter quoi que ce soit.
-- Pas d'emoji. Pas de markdown.`;
+- Pas d'emoji. Pas de markdown.
+
+Écriture humaine (très important) :
+- Phrases simples et précises, comme une vraie rédactrice de magazine. Une idée par phrase.
+- Interdit : « voyage », « univers », « énergie cosmique », « alignement », « vibrations », « magie », « transformation profonde », « embrasser », « déployer tes ailes », « Et si… ».
+- Pas d'énumérations par trois systématiques, pas de tiret cadratin, pas de question rhétorique en ouverture.
+- Préfère les exemples concrets (un message à envoyer, un rendez-vous à poser, un dossier à finir) aux formules abstraites.`;
 
 function consigne(p: Profil): string {
   return `Écris le rapport "Ton année 2027" pour cette personne.

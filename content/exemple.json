@@ -7,28 +7,115 @@
     "introduction": "Léa, tu entres en 2027 avec une sensation que tu connais bien : celle d'avoir mille idées et l'impression que le bon moment n'est jamais tout à fait là. En Poissons guidée par Neptune, tu ressens tout avant les autres. Tu sens les ambiances, les gens, les occasions. Le problème, c'est que tu attends souvent un signe clair avant de bouger.\n\nCette année, le signe, c'est l'année elle-même. Ton année personnelle 1 ouvre un cycle de neuf ans : ce que tu plantes maintenant poussera jusqu'en 2035. Avec ton chemin de vie 11, tu n'es pas faite pour une vie tiède. 2027 est l'année où ton intuition arrête d'être un secret pour devenir une direction.",
     "anneePersonnelle": "Une année personnelle 1, c'est une page blanche. Tout ce qui traînait depuis des années (un projet, une envie de partir, une conversation que tu repousses) trouve enfin une porte ouverte. L'énergie du 1 récompense l'initiative : ceux qui attendent qu'on vienne les chercher trouvent l'année lente, ceux qui lancent quelque chose la trouvent magique. Pour toi, l'enjeu est simple : choisir une chose et t'y tenir plus de trois semaines. Pas dix. Une. Ton élément Eau t'aide à t'adapter, ton 1 te demande de décider.",
     "mois": [
-      { "mois": "Janvier", "energie": 4, "titre": "Le déclic du départ", "texte": "Janvier te met face à une évidence : tu as assez réfléchi. Une idée revient plusieurs fois, dans une conversation, une vidéo, un rêve. Ne la range pas dans tes notes avec les autres. Le 1 de ton année personnelle amplifie tout ce que tu commences maintenant. Même un petit premier pas compte double.", "conseil": "Écris en une phrase ce que tu veux avoir commencé avant le 31 janvier, et colle-la là où tu la verras chaque matin." },
-      { "mois": "Février", "energie": 2, "titre": "Ralentir sans lâcher", "texte": "Après l'élan de janvier, février te paraît mou. C'est normal : ton énergie de Poissons se recharge avant ton anniversaire. Ne prends pas cette fatigue pour un échec. Garde le cap avec des petites actions, et protège tes soirées. Une personne de ton entourage pourrait te demander beaucoup : tu as le droit de dire non.", "conseil": "Choisis deux soirs par semaine sans aucune obligation sociale." },
-      { "mois": "Mars", "energie": 5, "titre": "Ta saison, ton moment", "texte": "C'est ton mois. Le Soleil traverse ton signe et ton charisme naturel est au maximum. Les gens t'écoutent plus, les portes s'ouvrent plus facilement. C'est le meilleur moment de l'année pour demander, proposer, te montrer. Ce que tu lances autour de ton anniversaire a une force particulière.", "conseil": "Fais cette demande que tu repousses (augmentation, projet, rendez-vous) avant le 31 mars." },
-      { "mois": "Avril", "energie": 4, "titre": "Les premiers résultats", "texte": "Les graines de janvier et mars commencent à sortir de terre. Rien de spectaculaire, mais des signes concrets : un message, une réponse positive, un chiffre qui bouge. Ton défi d'avril est de ne pas tout remettre en question au moindre doute. Regarde le chemin parcouru depuis janvier, pas la distance qu'il reste.", "conseil": "Note chaque soir une petite victoire de la journée, même minuscule." },
-      { "mois": "Mai", "energie": 3, "titre": "Le tri dans ton entourage", "texte": "Mai te montre qui avance avec toi et qui te freine sans le vouloir. Pas de drame : juste une prise de conscience. Certaines relations te nourrissent, d'autres te vident. Ton élément Eau absorbe les émotions des autres. Ce mois-ci, apprends à reconnaître ce qui t'appartient et ce qui ne t'appartient pas.", "conseil": "Passe plus de temps avec la personne qui te donne le plus d'énergie, et dis-lui pourquoi." },
-      { "mois": "Juin", "energie": 4, "titre": "Liberté et mouvement", "texte": "Envie de bouger, de partir, de changer d'air. Écoute cette envie, même en petit : un week-end ailleurs, un nouveau quartier, une nouvelle routine. Le changement de décor débloque quelque chose dans ta tête. Une idée importante pourrait naître loin de chez toi.", "conseil": "Planifie un départ, même de 48 heures, dans un endroit où tu n'es jamais allée." },
-      { "mois": "Juillet", "energie": 3, "titre": "Le cœur au premier plan", "texte": "Juillet met l'amour et l'amitié sous les projecteurs. Si tu es en couple, c'est le moment de parler de l'avenir, pas seulement du quotidien. Si tu es célibataire, une rencontre peut arriver par le biais d'un groupe ou d'une activité, pas d'une application. Reste ouverte, sans forcer.", "conseil": "Dis à quelqu'un ce que tu ressens vraiment, sans attendre le moment parfait." },
-      { "mois": "Août", "energie": 2, "titre": "La pause qui recharge", "texte": "Ton corps te demande une vraie pause. Pas une pause où tu culpabilises de ne rien faire, une pause choisie. Neptune t'invite à rêver, lire, créer sans objectif. C'est souvent dans ces moments vides que tes meilleures idées de l'année arrivent. Garde un carnet à portée de main.", "conseil": "Offre-toi une semaine sans aucun objectif de productivité." },
-      { "mois": "Septembre", "energie": 5, "titre": "La rentrée de ta vie", "texte": "Septembre est le deuxième grand départ de ton année. Tu reviens avec une clarté nouvelle sur ce que tu veux. C'est le moment de passer à la vitesse supérieure sur le projet commencé en janvier : plus de temps, plus d'ambition, plus de visibilité. Les efforts de ce mois paieront jusqu'en 2028.", "conseil": "Bloque trois créneaux fixes par semaine dans ton agenda pour ton projet principal." },
-      { "mois": "Octobre", "energie": 3, "titre": "L'épreuve de la constance", "texte": "L'excitation de la rentrée retombe et la tentation d'abandonner revient. C'est exactement le mois qui fait la différence entre ceux qui rêvent et ceux qui construisent. Ton chemin de vie 11 te donne de l'intuition, mais 2027 te demande de la régularité. Fais moins, mais fais-le tous les jours.", "conseil": "Réduis ton objectif de moitié pour pouvoir le tenir chaque jour d'octobre." },
-      { "mois": "Novembre", "energie": 4, "titre": "La reconnaissance arrive", "texte": "Quelqu'un remarque ton travail. Un compliment, une proposition, une opportunité inattendue. Accepte-la sans te dévaloriser. Les Poissons ont tendance à minimiser ce qu'ils font : ce mois-ci, laisse les autres voir ce que tu vaux. C'est aussi un bon mois pour faire le point sur ton argent.", "conseil": "Quand on te fait un compliment, réponds simplement « merci » sans te justifier." },
-      { "mois": "Décembre", "energie": 4, "titre": "Le bilan qui rend fière", "texte": "Tu termines l'année en regardant en arrière et tu te rends compte du chemin parcouru. Ce n'est peut-être pas tout ce que tu imaginais en janvier, mais c'est réel et c'est à toi. Décembre prépare 2028, ton année personnelle 2, qui sera celle des alliances et des collaborations.", "conseil": "Écris une lettre à la Léa de janvier 2027 pour lui raconter ce qu'elle a accompli." }
+      {
+        "mois": "Janvier",
+        "energie": 4,
+        "titre": "Le déclic du départ",
+        "texte": "Janvier te met face à une évidence : tu as assez réfléchi. Une idée revient plusieurs fois, dans une conversation, une vidéo, un rêve. Ne la range pas dans tes notes avec les autres. Le 1 de ton année personnelle amplifie tout ce que tu commences maintenant. Même un petit premier pas compte double.",
+        "conseil": "Écris en une phrase ce que tu veux avoir commencé avant le 31 janvier, et colle-la là où tu la verras chaque matin."
+      },
+      {
+        "mois": "Février",
+        "energie": 2,
+        "titre": "Ralentir sans lâcher",
+        "texte": "Après l'élan de janvier, février te paraît mou. C'est normal : ton énergie de Poissons se recharge avant ton anniversaire. Ne prends pas cette fatigue pour un échec. Garde le cap avec des petites actions, et protège tes soirées. Une personne de ton entourage pourrait te demander beaucoup : tu as le droit de dire non.",
+        "conseil": "Choisis deux soirs par semaine sans aucune obligation sociale."
+      },
+      {
+        "mois": "Mars",
+        "energie": 5,
+        "titre": "Ta saison, ton moment",
+        "texte": "C'est ton mois. Le Soleil traverse ton signe et ton charisme naturel est au maximum. Les gens t'écoutent plus, les portes s'ouvrent plus facilement. C'est le meilleur moment de l'année pour demander, proposer, te montrer. Ce que tu lances autour de ton anniversaire a une force particulière.",
+        "conseil": "Fais cette demande que tu repousses (augmentation, projet, rendez-vous) avant le 31 mars."
+      },
+      {
+        "mois": "Avril",
+        "energie": 4,
+        "titre": "Les premiers résultats",
+        "texte": "Les graines de janvier et mars commencent à sortir de terre. Rien de spectaculaire, mais des signes concrets : un message, une réponse positive, un chiffre qui bouge. Ton défi d'avril est de ne pas tout remettre en question au moindre doute. Regarde le chemin parcouru depuis janvier, pas la distance qu'il reste.",
+        "conseil": "Note chaque soir une petite victoire de la journée, même minuscule."
+      },
+      {
+        "mois": "Mai",
+        "energie": 3,
+        "titre": "Le tri dans ton entourage",
+        "texte": "Mai te montre qui avance avec toi et qui te freine sans le vouloir. Pas de drame : juste une prise de conscience. Certaines relations te nourrissent, d'autres te vident. Ton élément Eau absorbe les émotions des autres. Ce mois-ci, apprends à reconnaître ce qui t'appartient et ce qui ne t'appartient pas.",
+        "conseil": "Passe plus de temps avec la personne qui te donne le plus d'énergie, et dis-lui pourquoi."
+      },
+      {
+        "mois": "Juin",
+        "energie": 4,
+        "titre": "Liberté et mouvement",
+        "texte": "Envie de bouger, de partir, de changer d'air. Écoute cette envie, même en petit : un week-end ailleurs, un nouveau quartier, une nouvelle routine. Le changement de décor débloque quelque chose dans ta tête. Une idée importante pourrait naître loin de chez toi.",
+        "conseil": "Planifie un départ, même de 48 heures, dans un endroit où tu n'es jamais allée."
+      },
+      {
+        "mois": "Juillet",
+        "energie": 3,
+        "titre": "Le cœur au premier plan",
+        "texte": "Juillet met l'amour et l'amitié sous les projecteurs. Si tu es en couple, c'est le moment de parler de l'avenir, pas seulement du quotidien. Si tu es célibataire, une rencontre peut arriver par le biais d'un groupe ou d'une activité, pas d'une application. Reste ouverte, sans forcer.",
+        "conseil": "Dis à quelqu'un ce que tu ressens vraiment, sans attendre le moment parfait."
+      },
+      {
+        "mois": "Août",
+        "energie": 2,
+        "titre": "La pause qui recharge",
+        "texte": "Ton corps te demande une vraie pause. Pas une pause où tu culpabilises de ne rien faire, une pause choisie. Neptune t'invite à rêver, lire, créer sans objectif. C'est souvent dans ces moments vides que tes meilleures idées de l'année arrivent. Garde un carnet à portée de main.",
+        "conseil": "Offre-toi une semaine sans aucun objectif de productivité."
+      },
+      {
+        "mois": "Septembre",
+        "energie": 5,
+        "titre": "La rentrée de ta vie",
+        "texte": "Septembre est le deuxième grand départ de ton année. Tu reviens avec une clarté nouvelle sur ce que tu veux. C'est le moment de passer à la vitesse supérieure sur le projet commencé en janvier : plus de temps, plus d'ambition, plus de visibilité. Les efforts de ce mois paieront jusqu'en 2028.",
+        "conseil": "Bloque trois créneaux fixes par semaine dans ton agenda pour ton projet principal."
+      },
+      {
+        "mois": "Octobre",
+        "energie": 3,
+        "titre": "L'épreuve de la constance",
+        "texte": "L'excitation de la rentrée retombe et la tentation d'abandonner revient. C'est exactement le mois qui fait la différence entre ceux qui rêvent et ceux qui construisent. Ton chemin de vie 11 te donne de l'intuition, mais 2027 te demande de la régularité. Fais moins, mais fais-le tous les jours.",
+        "conseil": "Réduis ton objectif de moitié pour pouvoir le tenir chaque jour d'octobre."
+      },
+      {
+        "mois": "Novembre",
+        "energie": 4,
+        "titre": "La reconnaissance arrive",
+        "texte": "Quelqu'un remarque ton travail. Un compliment, une proposition, une opportunité inattendue. Accepte-la sans te dévaloriser. Les Poissons ont tendance à minimiser ce qu'ils font : ce mois-ci, laisse les autres voir ce que tu vaux. C'est aussi un bon mois pour faire le point sur ton argent.",
+        "conseil": "Quand on te fait un compliment, réponds simplement « merci » sans te justifier."
+      },
+      {
+        "mois": "Décembre",
+        "energie": 4,
+        "titre": "Le bilan qui rend fière",
+        "texte": "Tu termines l'année en regardant en arrière et tu te rends compte du chemin parcouru. Ce n'est peut-être pas tout ce que tu imaginais en janvier, mais c'est réel et c'est à toi. Décembre prépare 2028, ton année personnelle 2, qui sera celle des alliances et des collaborations.",
+        "conseil": "Écris une lettre à la Léa de janvier 2027 pour lui raconter ce qu'elle a accompli."
+      }
     ],
     "amour": "En amour, 2027 te demande d'arrêter de deviner ce que l'autre pense. Les Poissons aiment fort et ressentent beaucoup, mais tu as tendance à t'adapter jusqu'à t'oublier. Ton année personnelle 1 change la donne : cette année, tu as le droit de dire ce que tu veux. Si tu es en couple, les conversations de juillet et de septembre seront décisives pour construire un projet commun qui te ressemble vraiment. Si tu es célibataire, la meilleure période pour une rencontre se situe entre fin juin et début août, souvent dans un cadre collectif : un voyage, un cours, un groupe d'amis élargi. Un indice : la personne qui compte ne te fera pas douter de ta valeur. Celle qui te laisse dans le flou n'est pas pour 2027.",
     "argent": "Côté travail, 2027 récompense l'initiative plus que la patience. Ton année personnelle 1 est faite pour lancer : un projet perso, une nouvelle façon de travailler, une demande que tu n'osais pas faire. Mars et septembre sont tes deux mois les plus porteurs pour agir. Ton chemin de vie 11 te donne une vraie sensibilité pour comprendre ce dont les autres ont besoin : c'est une compétence, pas un simple trait de caractère. Utilise-la. Côté argent, l'année est meilleure pour poser des bases que pour dépenser gros. Novembre est un bon moment pour faire le point sur tes dépenses et décider où va ton énergie en 2028. Ce que tu construis cette année vaut plus que ce que tu gagnes tout de suite.",
     "energie": "Ton énergie de Poissons fonctionne par vagues : de grosses montées, puis des besoins de retrait. En 2027, arrête de te battre contre ces vagues et apprends à les surfer. Février et août sont tes mois de recharge : prévois-les à l'avance au lieu de les subir. L'eau est ton élément, et elle te fait du bien au sens propre : marche au bord de l'eau, nage, prends des bains, bois davantage. Ton sommeil sera ton meilleur indicateur de l'année. Quand il se dérègle, c'est que tu en fais trop pour les autres et pas assez pour toi.",
     "datesCles": [
-      { "date": "1er janvier", "pourquoi": "Le début de ton cycle de neuf ans. Ce que tu décides cette semaine a un poids particulier." },
-      { "date": "14 mars", "pourquoi": "Ton anniversaire en pleine saison des Poissons : idéal pour lancer ton projet principal." },
-      { "date": "21 juin", "pourquoi": "Le solstice ouvre ta période de liberté et de rencontres." },
-      { "date": "7 septembre", "pourquoi": "Ton deuxième grand départ de l'année. Accélère." },
-      { "date": "21 décembre", "pourquoi": "Le moment de faire ton bilan et de poser ton intention pour 2028." }
+      {
+        "date": "1er janvier",
+        "pourquoi": "Le début de ton cycle de neuf ans. Ce que tu décides cette semaine a un poids particulier."
+      },
+      {
+        "date": "14 mars",
+        "pourquoi": "Ton anniversaire en pleine saison des Poissons : idéal pour lancer ton projet principal."
+      },
+      {
+        "date": "21 juin",
+        "pourquoi": "Le solstice ouvre ta période de liberté et de rencontres."
+      },
+      {
+        "date": "7 septembre",
+        "pourquoi": "Ton deuxième grand départ de l'année. Accélère."
+      },
+      {
+        "date": "21 décembre",
+        "pourquoi": "Le moment de faire ton bilan et de poser ton intention pour 2028."
+      }
     ],
     "aLacher": [
       "L'attente du moment parfait pour commencer",
@@ -41,6 +128,6 @@
       "Partir seule quelque part au moins une fois"
     ],
     "motDeLAnnee": "Commencer",
-    "messageFinal": "Léa, tu as toujours su lire entre les lignes. Tu sens les choses avant qu'elles arrivent, et tu as souvent eu raison sans oser le dire. 2027 est l'année où tu arrêtes de demander la permission à ton intuition. Tu n'as pas besoin d'avoir tout compris pour avancer. Tu as juste besoin de faire le premier pas, puis le suivant. Quand tu douteras, relis ces pages et souviens-toi : cette année a été faite pour celles qui commencent.\n\nLes étoiles"
+    "messageFinal": "Léa, tu as toujours su lire entre les lignes. Tu sens les choses avant qu'elles arrivent, et tu as souvent eu raison sans oser le dire. 2027 est l'année où tu arrêtes de demander la permission à ton intuition. Tu n'as pas besoin d'avoir tout compris pour avancer. Tu as juste besoin de faire le premier pas, puis le suivant. Quand tu douteras, relis ces pages et souviens-toi : cette année a été faite pour celles qui commencent."
   }
 }

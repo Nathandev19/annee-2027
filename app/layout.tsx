@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Instrument_Serif, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
-const titre = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--f-titre" });
-const texte = Inter({ subsets: ["latin"], variable: "--f-texte" });
+const titre = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--f-titre" });
+const texte = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--f-texte" });
 
 export const metadata: Metadata = {
-  title: "Ton année 2027 : ton horoscope personnalisé, mois par mois",
+  title: "Ton année 2027 : ton horoscope et ta numérologie, mois par mois",
   description:
-    "Ton signe, ta numérologie et ton année personnelle réunis dans un rapport complet sur 2027 : amour, argent, énergie et dates clés. Reçu en 2 minutes.",
+    "Ton chiffre de l'année et ta courbe d'énergie 2027, calculés à partir de ta date de naissance. Aperçu gratuit, rapport complet en 2 minutes.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

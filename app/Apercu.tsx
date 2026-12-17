@@ -2,11 +2,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { moisDe2027, profilDepuis, Profil, SENS_ANNEE } from "@/lib/astro";
-import { Courbe, listeFr, meilleursMois, MOIS_LONGS, Sceau, Tuiles } from "./Composants";
+import { Cadenas, classeElement, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, Roue } from "./Composants";
 
 const CLE = "annee2027-profil";
-const FAUX_TEXTE =
-  "Ce mois-ci, une conversation change ta façon de voir un projet. Tu sens que le moment approche et cette fois tu ne laisses pas passer l'occasion.";
+const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
 
 export default function Apercu({ prix, erreur, annule }: { prix: string; erreur?: string; annule?: boolean }) {
   const [prenom, setPrenom] = useState("");
@@ -35,7 +34,7 @@ export default function Apercu({ prix, erreur, annule }: { prix: string; erreur?
   function voir(e: React.FormEvent) {
     e.preventDefault();
     const nom = prenom.trim();
-    if (!nom) return setProbleme("Écris ton prénom.");
+    if (!nom) return setProbleme("Il manque ton prénom.");
     try {
       const p = profilDepuis(nom, date);
       setProbleme("");
@@ -54,98 +53,88 @@ export default function Apercu({ prix, erreur, annule }: { prix: string; erreur?
 
   return (
     <>
-      <form className="carte carte-or commande" onSubmit={voir}>
-        <div className="etape">Aperçu gratuit et immédiat</div>
+      <form className="formulaire commande" onSubmit={voir}>
         <label>
           Ton prénom
-          <input type="text" value={prenom} onChange={(e) => setPrenom(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="Ex. Léa" />
+          <input type="text" value={prenom} onChange={(e) => setPrenom(e.target.value)} maxLength={40} autoComplete="given-name" />
         </label>
         <label>
           Ta date de naissance
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} min="1920-01-01" max="2020-12-31" />
         </label>
         {probleme && <p className="erreur">{probleme}</p>}
-        <button className="bouton" type="submit">{profil ? "Mettre à jour mon aperçu" : "Voir mon aperçu gratuit"}</button>
-        <p className="petit centre">Sans email, sans paiement.</p>
+        <button className="bouton" type="submit">{profil ? "Recalculer" : "Calculer mon année"}</button>
+        <p className="petit">Gratuit, sans email. Le résultat s'affiche juste en dessous.</p>
       </form>
 
       {profil && (
-        <div ref={refApercu} id="apercu" className="apercu">
-          <div className="centre">
-            <div className="sur-titre">Ton aperçu 2027 · {profil.prenom}</div>
-            <Sceau signe={profil.signe.nom} />
-            <h2 className="grand-titre">
-              {profil.prenom}, 2027 est <span className="nowrap">ton année {profil.anneePersonnelle}</span>
+        <div ref={refApercu} className={`apercu ${classeElement(profil.signe.element)}`} style={{ scrollMarginTop: 12 }}>
+          <div className="section">
+            <Roue signe={profil.signe.nom} centre={String(profil.anneePersonnelle)} />
+            <h2>
+              {profil.prenom}, tu entres dans une <span className="nowrap">année {profil.anneePersonnelle}.</span>
             </h2>
-            <p className="conseil grand">{SENS_ANNEE[profil.anneePersonnelle]}</p>
+            <p>{SENS_ANNEE[profil.anneePersonnelle]}</p>
+            <Fiche p={profil} />
           </div>
 
-          <Tuiles p={profil} />
-
-          <section className="carte">
-            <h3>Ta courbe d'énergie 2027</h3>
+          <div className="section">
+            <h3>Ton énergie en 2027</h3>
             <Courbe energies={energies} />
-            <p className="petit">
-              Tes sommets : <strong className="or">{listeFr(sommets)}</strong>. À ménager : {listeFr(calmes)}.
+            <p className="petit" style={{ marginTop: 10 }}>
+              Tes mois forts : <strong className="accent">{listeFr(sommets)}</strong>. Plus calmes : {listeFr(calmes)}.
             </p>
-          </section>
+          </div>
 
-          <section className="carte verrou-zone">
+          <div className="section">
             <h3>Tes 12 mois</h3>
             {mois.slice(0, 4).map((m, i) => (
-              <div className="mois" key={m.numero}>
-                <div className="etoiles">
-                  {MOIS_LONGS[i].toUpperCase()} · {"★".repeat(m.energie)}
-                  {"☆".repeat(5 - m.energie)}
+              <div className="ligne-mois" key={m.numero}>
+                <div className="nom">{MOIS_LONGS[i]}</div>
+                <div>
+                  <h4>{m.theme}</h4> <Niveau n={m.energie} />
                 </div>
-                <h4>{m.theme}</h4>
                 <p className="floute" aria-hidden>{FAUX_TEXTE}</p>
               </div>
             ))}
-            <div className="verrou">
-              <div className="cadenas">🔒</div>
-              <p>
-                <strong>Ton rapport complet t'attend</strong>
-                <br />
-                Le détail de tes 12 mois, l'amour, l'argent, tes 5 dates clés, ton mot de l'année et ta lettre des étoiles.
-              </p>
-            </div>
-          </section>
+            <p className="verrou">
+              <Cadenas />
+              Et huit autres mois, l'amour, l'argent, tes 5 dates clés et ton mot de l'année, dans le rapport complet.
+            </p>
+          </div>
 
-          <section id="commande" className="carte carte-or">
-            <h2 className="centre">Débloque ton année 2027</h2>
-            <ul className="liste-avantages">
-              <li>Tes 12 mois détaillés, avec un conseil concret chaque mois</li>
-              <li>Amour, argent et travail, énergie</li>
-              <li>Tes 5 dates clés et ton mot de l'année</li>
-              <li>Écrit pour toi, prêt en 2 minutes, à garder en PDF</li>
-            </ul>
+          <div id="commande" className="formulaire">
+            <h3>Le rapport complet de {profil.prenom}</h3>
+            <p className="petit">
+              Écrit à partir de ton signe et de tes chiffres : chaque mois avec un conseil concret, l'amour, l'argent et le
+              travail, ton énergie, tes dates clés. Prêt en 2 minutes, envoyé par email, à garder en PDF.
+            </p>
             {erreur && (
               <p className="erreur">
-                {erreur === "date" ? "La date de naissance n'est pas valide." : "Merci de remplir ton email et de cocher la case."}
+                {erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}
               </p>
             )}
-            {annule && <p className="petit centre">Paiement annulé. Ton aperçu est toujours là, tu peux reprendre quand tu veux.</p>}
+            {annule && <p className="petit">Paiement annulé. Ton aperçu est resté là, tu peux reprendre quand tu veux.</p>}
             <form className="commande" action="/api/checkout" method="post" onSubmit={() => setEnvoi(true)}>
               <input type="hidden" name="prenom" value={profil.prenom} />
               <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
               <label>
-                Ton email (pour recevoir ton rapport)
-                <input type="email" name="email" required autoComplete="email" placeholder="toi@exemple.fr" />
+                Ton email
+                <input type="email" name="email" required autoComplete="email" />
               </label>
               <label className="case">
                 <input type="checkbox" name="accord" required />
                 <span>
-                  J'accepte les <Link href="/cgv">CGV</Link> et je demande la livraison immédiate de mon rapport, en renonçant à
-                  mon droit de rétractation dès sa livraison.
+                  J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon
+                  droit de rétractation.
                 </span>
               </label>
-              <button className="bouton bouton-large" type="submit" disabled={envoi}>
-                {envoi ? "Redirection vers le paiement…" : `Débloquer mon rapport · ${prix.replace(" ", "\u00a0")}`}
+              <button className="bouton bouton-large bouton-accent" type="submit" disabled={envoi}>
+                {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport, ${prix.replace(" ", "\u00a0")}`}
               </button>
-              <p className="petit centre">Paiement sécurisé par Stripe · Carte, Apple Pay, Google Pay</p>
+              <p className="petit centre">Paiement Stripe : carte, Apple Pay ou Google Pay.</p>
             </form>
-          </section>
+          </div>
         </div>
       )}
     </>

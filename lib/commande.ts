@@ -77,10 +77,10 @@ async function envoyerEmail(sessionId: string, email: string, prenom: string) {
       from: EXPEDITEUR(),
       to: email,
       subject: `${prenom}, ton année 2027 est prête`,
-      html: `<div style="font-family:Georgia,serif;max-width:520px;margin:auto;padding:24px;color:#1b1530">
-        <h1 style="font-weight:normal">Ton année 2027 est prête, ${escapeHtml(prenom)}.</h1>
-        <p>Les étoiles ont parlé. Ton rapport complet t'attend ici :</p>
-        <p><a href="${lien}" style="display:inline-block;background:#1b1530;color:#f3d58a;padding:14px 22px;border-radius:999px;text-decoration:none">Lire mon année 2027</a></p>
+      html: `<div style="font-family:Georgia,serif;max-width:520px;margin:auto;padding:24px;color:#141414">
+        <h1 style="font-weight:normal">${escapeHtml(prenom)}, ton année 2027 est prête.</h1>
+        <p>Ton rapport complet t'attend ici :</p>
+        <p><a href="${lien}" style="display:inline-block;background:#141414;color:#ffffff;padding:14px 22px;border-radius:2px;text-decoration:none">Lire mon année 2027</a></p>
         <p style="color:#666;font-size:13px">Garde cet email : ce lien est personnel et reste valable. Tu peux aussi enregistrer ton rapport en PDF depuis la page.</p>
       </div>`,
     });
