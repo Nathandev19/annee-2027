@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { stripe } from "@/lib/clients";
+import { profilDepuis } from "@/lib/astro";
+import { NOM_PRODUIT, PRIX_CENTIMES, SITE_URL } from "@/lib/config";
+
+export async function POST(req: Request) {
+  const form = await req.formData();
+  const prenom = String(form.get("prenom") ?? "").trim().slice(0, 40);
+  const dateNaissance = String(form.get("date_naissance") ?? "");
+  const email = String(form.get("email") ?? "").trim();
+  const accord = form.get("accord") === "on";
+
+  if (!prenom || !email.includes("@") || !accord) {
+    return NextResponse.redirect(`${SITE_URL}/?erreur=formulaire`, 303);
+  }
+  let profil;
+  try {
+    profil = profilDepuis(prenom, dateNaissance);
+  } catch {
+    return NextResponse.redirect(`${SITE_URL}/?erreur=date`, 303);
+  }
+
+  const session = await stripe().checkout.sessions.create({
+    mode: "payment",
+    customer_email: email,
+    locale: "fr",
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "eur",
+          unit_amount: PRIX_CENTIMES,
+          product_data: {
+            name: `${NOM_PRODUIT} : ${prenom}, ${profil.signe.nom}`,
+            description: "Rapport personnalisé livré immédiatement en ligne et par email.",
+          },
+        },
+      },
+    ],
+    metadata: {
+      prenom,
+      date_naissance: dateNaissance,
+      // Preuve du consentement à l'exécution immédiate (renonciation au droit de rétractation).
+      renonciation_retractation: new Date().toISOString(),
+    },
+    success_url: `${SITE_URL}/rapport/{CHECKOUT_SESSION_ID}`,
+    cancel_url: `${SITE_URL}/?annule=1`,
+  });
+
+  return NextResponse.redirect(session.url!, 303);
+}

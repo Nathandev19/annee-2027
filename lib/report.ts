@@ -1,0 +1,90 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { Profil, SENS_ANNEE } from "./astro";
+
+export const MOIS = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
+] as const;
+
+export const RapportSchema = z.object({
+  titre: z.string().describe("Le titre de l'année de la personne, 3 à 8 mots, marquant"),
+  accroche: z.string().describe("Une phrase forte qui résume son année"),
+  introduction: z.string().describe("2 paragraphes, 120 à 160 mots, séparés par une ligne vide"),
+  anneePersonnelle: z.string().describe("Ce que son année personnelle signifie pour elle, 90 à 120 mots"),
+  mois: z
+    .array(
+      z.object({
+        mois: z.string(),
+        energie: z.number().int().min(1).max(5),
+        titre: z.string().describe("3 à 6 mots"),
+        texte: z.string().describe("60 à 90 mots"),
+        conseil: z.string().describe("Une action concrète, 1 phrase"),
+      }),
+    )
+    .describe("Exactement 12 entrées, de Janvier à Décembre 2027"),
+  amour: z.string().describe("120 à 160 mots"),
+  argent: z.string().describe("Argent et travail, 120 à 160 mots"),
+  energie: z.string().describe("Énergie et bien-être, 100 à 140 mots"),
+  datesCles: z
+    .array(z.object({ date: z.string().describe("ex. 21 mars"), pourquoi: z.string() }))
+    .describe("Exactement 5 dates clés de 2027"),
+  aLacher: z.array(z.string()).describe("3 choses à laisser derrière toi en 2027"),
+  aOser: z.array(z.string()).describe("3 choses à oser en 2027"),
+  motDeLAnnee: z.string().describe("Un seul mot"),
+  messageFinal: z.string().describe("Lettre de fin, 80 à 110 mots, signée 'Les étoiles'"),
+});
+
+export type Rapport = z.infer<typeof RapportSchema>;
+
+const SYSTEM = `Tu écris des rapports d'horoscope annuel personnalisés en français, vendus comme divertissement.
+
+Style :
+- Tu tutoies la personne et utilises son prénom de temps en temps, sans excès.
+- Ton chaleureux, moderne, un peu complice, comme une amie qui connaît l'astrologie. Pas de jargon lourd.
+- Sois concret : des situations de vie réelles (travail, ami·es, couple, argent, projets, fatigue), des conseils actionnables.
+- Varie les mois : certains calmes, certains intenses. Les niveaux d'énergie doivent varier entre 1 et 5.
+- Chaque rapport doit sembler écrit pour cette personne : relie tes interprétations à son signe, son élément, sa planète, son chemin de vie et son année personnelle.
+
+Règles strictes :
+- Jamais de prédiction de maladie, d'accident, de décès, de rupture certaine ou de catastrophe. Les passages difficiles sont présentés comme des défis à traverser, avec une piste.
+- Aucun conseil médical, juridique ou d'investissement. Pas de chiffres d'argent promis.
+- Ne pousse jamais à acheter quoi que ce soit.
+- Pas d'emoji. Pas de markdown.`;
+
+function consigne(p: Profil): string {
+  return `Écris le rapport "Ton année 2027" pour cette personne.
+
+Prénom : ${p.prenom}
+Date de naissance : ${p.dateNaissance}
+Signe solaire : ${p.signe.nom} (élément ${p.signe.element}, planète maîtresse ${p.signe.planete})
+Chemin de vie : ${p.cheminDeVie}
+Année personnelle 2027 : ${p.anneePersonnelle} (${SENS_ANNEE[p.anneePersonnelle]})
+Chiffres porte-bonheur : ${p.chiffres.join(", ")}
+
+Respecte les longueurs indiquées dans le schéma.`;
+}
+
+const client = new Anthropic();
+
+export async function genererRapport(p: Profil): Promise<Rapport> {
+  // Si le modèle principal refuse, l'API relance automatiquement sur un modèle de secours.
+  const reponse = await client.beta.messages.parse({
+    model: "claude-opus-5-5",
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    max_tokens: 16000,
+    output_config: { effort: "medium", format: zodOutputFormat(RapportSchema) },
+    system: SYSTEM,
+    messages: [{ role: "user", content: consigne(p) }],
+  });
+  if (reponse.stop_reason === "refusal") {
+    throw new Error("Génération refusée par le modèle");
+  }
+  const rapport = reponse.parsed_output;
+  if (!rapport || rapport.mois.length !== 12) {
+    throw new Error(`Rapport incomplet (stop_reason=${reponse.stop_reason})`);
+  }
+  return rapport;
+}
