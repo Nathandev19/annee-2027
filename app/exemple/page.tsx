@@ -10,7 +10,7 @@ export default function Exemple() {
       <p className="petit centre pas-imprimer">Exemple de rapport pour Léa, une Poissons (personnage fictif) née le 14 mars 2001.</p>
       <VueRapport prenom={exemple.prenom} dateNaissance={exemple.dateNaissance} contenu={exemple.contenu} />
       <p className="centre pas-imprimer">
-        <Link href="/#commande" className="bouton">Je veux mon année 2027</Link>
+        <Link href="/" className="bouton">Voir mon aperçu gratuit</Link>
       </p>
     </main>
   );

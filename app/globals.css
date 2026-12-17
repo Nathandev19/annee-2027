@@ -56,3 +56,95 @@ footer { text-align: center; font-size: 12px; color: var(--doux); padding: 30px 
   .pas-imprimer { display: none; }
   .mois { break-inside: avoid; }
 }
+
+/* ---- Finition v2 ---- */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .55;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 32%, #f3d58a 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 41%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 63%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 65% 72%, #f3d58a 50%, transparent 51%),
+    radial-gradient(1px 1px at 8% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 86%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 94%, #fff 50%, transparent 51%);
+}
+.or { color: var(--or); }
+.hero { padding-top: 8px; }
+.hero p { margin: 0 auto 8px; max-width: 30em; }
+.carte-or { border-color: rgba(243,213,138,.5); background: linear-gradient(180deg, rgba(243,213,138,.08), rgba(255,255,255,.03)); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.etape { text-align: center; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--or); }
+.bouton:disabled { opacity: .7; }
+.bouton-large { width: 100%; }
+input::placeholder { color: #6f6690; }
+input[type=date] { min-height: 50px; width: 100%; appearance: none; -webkit-appearance: none; }
+
+.apercu { scroll-margin-top: 12px; padding-top: 18px; animation: apparition .6s ease; }
+@keyframes apparition { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.grand-titre { font-size: clamp(32px, 8vw, 52px); margin-top: 6px; }
+.conseil.grand { font-size: 19px; max-width: 30em; margin: 0 auto; }
+
+.sceau { width: 108px; height: 108px; margin: 18px auto 10px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #3a2d6e, var(--nuit-2)); border: 1px solid var(--or-2);
+  box-shadow: 0 0 0 6px rgba(243,213,138,.07), 0 0 40px rgba(243,213,138,.25); }
+.sceau span { font-size: 54px; color: var(--or); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
+
+.tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+@media (max-width: 560px) { .tuiles { grid-template-columns: repeat(2, 1fr); } }
+.tuile { background: rgba(255,255,255,.04); border: 1px solid rgba(243,213,138,.2); border-radius: 16px; padding: 14px 8px; text-align: center; }
+.tuile-val { font-family: var(--f-titre), Georgia, serif; font-size: 40px; line-height: 1.1; color: var(--or); }
+.tuile-val.glyphe { font-family: "Segoe UI Symbol", "Apple Symbols", serif; }
+.tuile-val.petit-val { font-size: 28px; padding: 5px 0; }
+.tuile-nom { font-weight: 600; font-size: 14px; margin-top: 4px; }
+.tuile-leg { font-size: 12px; color: var(--doux); }
+
+.courbe { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 150px; margin: 14px 0 6px; }
+.barre-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; }
+.barre { position: relative; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, rgba(243,213,138,.55), rgba(201,162,76,.15)); min-height: 10px; }
+.sommet .barre { background: linear-gradient(180deg, var(--or), var(--or-2)); box-shadow: 0 0 16px rgba(243,213,138,.45); }
+.barre-etoile { position: absolute; top: -22px; left: 0; right: 0; color: var(--or); font-size: 14px; }
+.barre-mois { font-size: 10.5px; color: var(--doux); margin-top: 6px; }
+.sommet .barre-mois { color: var(--or); font-weight: 600; }
+
+.verrou-zone { position: relative; overflow: hidden; padding-bottom: 0; }
+.verrou-zone h4 { font-family: var(--f-titre), Georgia, serif; font-size: 22px; margin: 2px 0 4px; }
+.floute { filter: blur(5px); user-select: none; color: var(--doux); margin: 0; }
+.verrou { position: relative; margin: -40px -22px 0; padding: 70px 22px 24px; text-align: center;
+  background: linear-gradient(transparent, var(--nuit) 45%); }
+.cadenas { font-size: 30px; }
+
+.couverture { padding: 10px 0 4px; }
+.etiquette { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+.chiffre-geant { text-align: center; font-family: var(--f-titre), Georgia, serif; font-size: 96px; line-height: 1; color: var(--or); text-shadow: 0 0 30px rgba(243,213,138,.35); }
+.mot-annee { font-family: var(--f-titre), Georgia, serif; font-size: 40px; color: var(--or); margin-top: 6px; }
+.chiffres { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.chiffres span { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--or-2); display: grid; place-items: center; color: var(--or); font-weight: 600; }
+.saison { text-align: center; margin: 30px 0 6px; font-family: var(--f-titre), Georgia, serif; font-size: 20px; color: var(--doux); font-style: italic; }
+.saison::before, .saison::after { content: " ✦ "; color: var(--or-2); font-style: normal; }
+.mois-carte { margin: 12px 0; }
+.mois-carte h3 { font-size: 26px; margin: 6px 0 8px; }
+.mois-entete { display: flex; align-items: center; gap: 10px; }
+.mois-num { font-family: var(--f-titre), Georgia, serif; font-size: 30px; color: var(--or-2); line-height: 1; }
+.conseil-boite { background: rgba(243,213,138,.08); border-radius: 12px; padding: 10px 14px; color: var(--or); font-style: italic; margin: 0; }
+.frise { list-style: none; padding: 0 0 0 18px; margin: 0; border-left: 2px solid var(--or-2); display: grid; gap: 16px; }
+.frise li { position: relative; display: grid; gap: 2px; }
+.frise li::before { content: ""; position: absolute; left: -25px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--or); box-shadow: 0 0 10px var(--or); }
+.liste-croix { list-style: none; padding: 0; display: grid; gap: 10px; }
+.liste-croix li::before { content: "✕ "; color: var(--doux); }
+.lettre { font-family: var(--f-titre), Georgia, serif; font-size: 21px; line-height: 1.5; }
+.lettre p:last-child { text-align: right; color: var(--or); font-style: italic; }
+.lettrine > p:first-child::first-letter { font-family: var(--f-titre), Georgia, serif; float: left; font-size: 58px; line-height: .9; padding: 4px 8px 0 0; color: var(--or); }
+
+@media print {
+  body::before { display: none; }
+  .tuile, .carte-or, .sceau { background: #fff; box-shadow: none; }
+  .tuile-val, .mois-num, .chiffre-geant, .mot-annee, .or, .etoiles, .conseil, .conseil-boite, .sceau span { color: #8a6a1f; text-shadow: none; }
+  .barre, .sommet .barre { background: #c9a24c; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mois-carte, .tuiles, .frise li { break-inside: avoid; }
+}
+
+h1, h2, h3, h4, .tuile-val, .chiffre-geant, .mois-num, .mot-annee { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 400px) { .bouton-large { font-size: 16px; padding: 16px 14px; } }

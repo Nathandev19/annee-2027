@@ -1,5 +1,6 @@
 import type { Rapport } from "@/lib/report";
 import { profilDepuis } from "@/lib/astro";
+import { Courbe, listeFr, meilleursMois, Sceau, Tuiles } from "./Composants";
 
 function Paragraphes({ texte }: { texte: string }) {
   return (
@@ -11,6 +12,8 @@ function Paragraphes({ texte }: { texte: string }) {
   );
 }
 
+const SAISONS = ["L'hiver", "Le printemps", "L'été", "L'automne"];
+
 export default function VueRapport({
   prenom,
   dateNaissance,
@@ -21,71 +24,97 @@ export default function VueRapport({
   contenu: Rapport;
 }) {
   const p = profilDepuis(prenom, dateNaissance);
+  const energies = contenu.mois.map((m) => m.energie);
   return (
-    <article>
-      <header className="centre">
+    <article className="rapport">
+      <header className="couverture centre">
         <div className="sur-titre">Ton année 2027 · {prenom}</div>
-        <h1 style={{ fontSize: "clamp(36px, 8vw, 58px)", marginTop: 12 }}>{contenu.titre}</h1>
-        <p className="conseil" style={{ fontSize: 19 }}>{contenu.accroche}</p>
-        <div>
-          <span className="badge">{p.signe.nom}</span>
-          <span className="badge">Élément {p.signe.element}</span>
-          <span className="badge">Chemin de vie {p.cheminDeVie}</span>
-          <span className="badge">Année personnelle {p.anneePersonnelle}</span>
-        </div>
+        <Sceau signe={p.signe.nom} />
+        <h1 className="grand-titre">{contenu.titre}</h1>
+        <p className="conseil grand">{contenu.accroche}</p>
       </header>
 
-      <section className="carte"><Paragraphes texte={contenu.introduction} /></section>
+      <Tuiles p={p} />
 
-      <section>
-        <h2>Ton année personnelle {p.anneePersonnelle}</h2>
+      <section className="carte lettrine"><Paragraphes texte={contenu.introduction} /></section>
+
+      <section className="carte carte-or">
+        <div className="chiffre-geant">{p.anneePersonnelle}</div>
+        <h2 className="centre">Ton année personnelle {p.anneePersonnelle}</h2>
         <Paragraphes texte={contenu.anneePersonnelle} />
-        <p className="petit">
-          Mot de l'année : <strong style={{ color: "var(--or)" }}>{contenu.motDeLAnnee}</strong> · Chiffres porte-bonheur :{" "}
-          {p.chiffres.join(", ")}
-        </p>
+      </section>
+
+      <section className="grille-2">
+        <div className="carte centre">
+          <div className="etiquette">Ton mot de l'année</div>
+          <div className="mot-annee">{contenu.motDeLAnnee}</div>
+        </div>
+        <div className="carte centre">
+          <div className="etiquette">Tes chiffres porte-bonheur</div>
+          <div className="chiffres">
+            {p.chiffres.map((c) => (
+              <span key={c}>{c}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="carte">
+        <h2>Ta courbe d'énergie</h2>
+        <Courbe energies={energies} />
+        <p className="petit">Tes sommets : <strong className="or">{listeFr(meilleursMois(energies))}</strong>.</p>
       </section>
 
       <section>
-        <h2>Ton année, mois par mois</h2>
-        {contenu.mois.map((m) => (
-          <div className="mois" key={m.mois}>
-            <div className="etoiles">
-              {m.mois.toUpperCase()} · {"★".repeat(m.energie)}
-              {"☆".repeat(5 - m.energie)}
+        <h2 className="centre">Ton année, mois par mois</h2>
+        {contenu.mois.map((m, i) => (
+          <div key={m.mois}>
+            {i % 3 === 0 && <div className="saison">{SAISONS[i / 3]}</div>}
+            <div className="carte mois-carte">
+              <div className="mois-entete">
+                <span className="mois-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="etoiles">
+                  {m.mois.toUpperCase()} · {"★".repeat(m.energie)}
+                  {"☆".repeat(5 - m.energie)}
+                </span>
+              </div>
+              <h3>{m.titre}</h3>
+              <p>{m.texte}</p>
+              <p className="conseil-boite">✦ {m.conseil}</p>
             </div>
-            <h3>{m.titre}</h3>
-            <p>{m.texte}</p>
-            <p className="conseil">→ {m.conseil}</p>
           </div>
         ))}
       </section>
 
-      <section className="carte"><h2>Amour</h2><Paragraphes texte={contenu.amour} /></section>
-      <section className="carte"><h2>Argent et travail</h2><Paragraphes texte={contenu.argent} /></section>
-      <section className="carte"><h2>Énergie et bien-être</h2><Paragraphes texte={contenu.energie} /></section>
+      <section className="carte"><h2>♡ Amour</h2><Paragraphes texte={contenu.amour} /></section>
+      <section className="carte"><h2>◈ Argent et travail</h2><Paragraphes texte={contenu.argent} /></section>
+      <section className="carte"><h2>☼ Énergie et bien-être</h2><Paragraphes texte={contenu.energie} /></section>
 
-      <section>
+      <section className="carte">
         <h2>Tes 5 dates clés</h2>
-        {contenu.datesCles.map((d) => (
-          <p key={d.date}>
-            <strong style={{ color: "var(--or)" }}>{d.date}</strong> : {d.pourquoi}
-          </p>
-        ))}
+        <ol className="frise">
+          {contenu.datesCles.map((d) => (
+            <li key={d.date}>
+              <strong className="or">{d.date}</strong>
+              <span>{d.pourquoi}</span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="grille-2">
         <div className="carte">
           <h3>À laisser en 2026</h3>
-          <ul>{contenu.aLacher.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="liste-croix">{contenu.aLacher.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
         <div className="carte">
           <h3>À oser en 2027</h3>
-          <ul>{contenu.aOser.map((x) => <li key={x}>{x}</li>)}</ul>
+          <ul className="liste-avantages">{contenu.aOser.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       </section>
 
-      <section className="carte" style={{ fontFamily: "var(--f-titre)", fontSize: 21 }}>
+      <section className="carte lettre">
+        <div className="etiquette centre">Une lettre pour toi</div>
         <Paragraphes texte={contenu.messageFinal} />
       </section>
 

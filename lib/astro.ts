@@ -104,3 +104,39 @@ export const SENS_ANNEE: Record<number, string> = {
   8: "La récolte : argent, ambition, reconnaissance de tes efforts.",
   9: "La fin d'un cycle : tu lâches ce qui ne te sert plus pour faire de la place.",
 };
+
+export const GLYPHES: Record<string, string> = {
+  Bélier: "♈", Taureau: "♉", Gémeaux: "♊", Cancer: "♋", Lion: "♌", Vierge: "♍",
+  Balance: "♎", Scorpion: "♏", Sagittaire: "♐", Capricorne: "♑", Verseau: "♒", Poissons: "♓",
+};
+// U+FE0E force l'affichage en symbole (sinon iPhone affiche un emoji coloré).
+for (const k of Object.keys(GLYPHES)) GLYPHES[k] += "\uFE0E";
+
+// Thème de chaque mois personnel (numérologie : année personnelle + numéro du mois).
+export const THEME_MOIS: Record<number, string> = {
+  1: "Nouveau départ",
+  2: "Patience et liens",
+  3: "Expression et visibilité",
+  4: "Effort et fondations",
+  5: "Changement et liberté",
+  6: "Cœur et foyer",
+  7: "Pause et réflexion",
+  8: "Récolte et ambition",
+  9: "Bilan et lâcher-prise",
+};
+
+const ENERGIE_MOIS: Record<number, number> = { 1: 4, 2: 2, 3: 4, 4: 3, 5: 4, 6: 3, 7: 2, 8: 5, 9: 3 };
+
+export type MoisCalcule = { numero: number; moisPersonnel: number; theme: string; energie: number; anniversaire: boolean };
+
+// Courbe d'énergie déterministe : la même dans l'aperçu gratuit et dans le rapport payant.
+export function moisDe2027(dateNaissance: string): MoisCalcule[] {
+  const [, mo, j] = dateNaissance.split("-").map(Number);
+  const ap = anneePersonnelle(mo, j);
+  return Array.from({ length: 12 }, (_, i) => {
+    const numero = i + 1;
+    const mp = reduire(ap + numero, false);
+    const anniversaire = numero === mo;
+    return { numero, moisPersonnel: mp, theme: THEME_MOIS[mp], energie: anniversaire ? 5 : ENERGIE_MOIS[mp], anniversaire };
+  });
+}

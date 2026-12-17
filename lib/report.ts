@@ -3,7 +3,7 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { Profil, SENS_ANNEE } from "./astro";
+import { Profil, SENS_ANNEE, moisDe2027 } from "./astro";
 
 export const MOIS = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -46,7 +46,7 @@ Style :
 - Tu tutoies la personne et utilises son prénom de temps en temps, sans excès.
 - Ton chaleureux, moderne, un peu complice, comme une amie qui connaît l'astrologie. Pas de jargon lourd.
 - Sois concret : des situations de vie réelles (travail, ami·es, couple, argent, projets, fatigue), des conseils actionnables.
-- Varie les mois : certains calmes, certains intenses. Les niveaux d'énergie doivent varier entre 1 et 5.
+- Le niveau d'énergie et le thème de chaque mois te sont fournis : respecte-les exactement et écris chaque mois en accord avec eux (un mois à 2 est calme ou exigeant, un mois à 5 est un sommet).
 - Chaque rapport doit sembler écrit pour cette personne : relie tes interprétations à son signe, son élément, sa planète, son chemin de vie et son année personnelle.
 
 Règles strictes :
@@ -65,6 +65,11 @@ Chemin de vie : ${p.cheminDeVie}
 Année personnelle 2027 : ${p.anneePersonnelle} (${SENS_ANNEE[p.anneePersonnelle]})
 Chiffres porte-bonheur : ${p.chiffres.join(", ")}
 
+Mois de 2027 (énergie sur 5 et thème numérologique, à respecter) :
+${moisDe2027(p.dateNaissance)
+  .map((m, i) => `- ${MOIS[i]} : énergie ${m.energie}/5, mois personnel ${m.moisPersonnel} (${m.theme})${m.anniversaire ? ", mois de son anniversaire" : ""}`)
+  .join("\n")}
+
 Respecte les longueurs indiquées dans le schéma.`;
 }
 
@@ -73,6 +78,9 @@ Respecte les longueurs indiquées dans le schéma.`;
 export async function genererRapport(p: Profil): Promise<Rapport> {
   const rapport = process.env.OPENAI_API_KEY ? await viaOpenAI(p) : await viaClaude(p);
   if (rapport.mois.length !== 12) throw new Error("Rapport incomplet : il faut 12 mois");
+  // La courbe affichée doit être exactement celle de l'aperçu gratuit.
+  const calcul = moisDe2027(p.dateNaissance);
+  rapport.mois = rapport.mois.map((m, i) => ({ ...m, mois: MOIS[i], energie: calcul[i].energie }));
   return rapport;
 }
 
