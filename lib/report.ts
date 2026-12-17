@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { Profil, SENS_ANNEE } from "./astro";
@@ -66,9 +68,28 @@ Chiffres porte-bonheur : ${p.chiffres.join(", ")}
 Respecte les longueurs indiquées dans le schéma.`;
 }
 
-const client = new Anthropic();
-
+// Fournisseur choisi par les variables d'environnement :
+// OPENAI_API_KEY présente -> OpenAI, sinon Claude (ANTHROPIC_API_KEY).
 export async function genererRapport(p: Profil): Promise<Rapport> {
+  const rapport = process.env.OPENAI_API_KEY ? await viaOpenAI(p) : await viaClaude(p);
+  if (rapport.mois.length !== 12) throw new Error("Rapport incomplet : il faut 12 mois");
+  return rapport;
+}
+
+async function viaOpenAI(p: Profil): Promise<Rapport> {
+  const client = new OpenAI();
+  const reponse = await client.responses.parse({
+    model: process.env.OPENAI_MODEL ?? "gpt-6.2-sol",
+    instructions: SYSTEM,
+    input: consigne(p),
+    text: { format: zodTextFormat(RapportSchema, "rapport_annee_2027") },
+  });
+  if (!reponse.output_parsed) throw new Error(`Rapport vide (statut=${reponse.status})`);
+  return reponse.output_parsed;
+}
+
+async function viaClaude(p: Profil): Promise<Rapport> {
+  const client = new Anthropic();
   // Si le modèle principal refuse, l'API relance automatiquement sur un modèle de secours.
   const reponse = await client.beta.messages.parse({
     model: "claude-opus-5-5",
@@ -82,9 +103,6 @@ export async function genererRapport(p: Profil): Promise<Rapport> {
   if (reponse.stop_reason === "refusal") {
     throw new Error("Génération refusée par le modèle");
   }
-  const rapport = reponse.parsed_output;
-  if (!rapport || rapport.mois.length !== 12) {
-    throw new Error(`Rapport incomplet (stop_reason=${reponse.stop_reason})`);
-  }
-  return rapport;
+  if (!reponse.parsed_output) throw new Error(`Rapport vide (stop_reason=${reponse.stop_reason})`);
+  return reponse.parsed_output;
 }
