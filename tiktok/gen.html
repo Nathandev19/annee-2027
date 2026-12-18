@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Titre; src: url(file:///home/user/annee-2027/polices/InstrumentSerif-Regular.ttf); }
+@font-face { font-family: Titre; font-style: italic; src: url(file:///home/user/annee-2027/polices/InstrumentSerif-Italic.ttf); }
+@font-face { font-family: Texte; src: url(file:///home/user/annee-2027/polices/IBMPlexSans-Regular.woff); }
+@font-face { font-family: Texte; font-weight: 500; src: url(file:///home/user/annee-2027/polices/IBMPlexSans-Medium.woff); }
+@font-face { font-family: Texte; font-weight: 600; src: url(file:///home/user/annee-2027/polices/IBMPlexSans-SemiBold.woff); }
+:root { --nuit:#0b0e1a; --encre:#ece4d2; --gris:#a19fae; --or:#c9a76a; --etoile:#fff6e0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--nuit); }
+#slide { position: relative; width: 1080px; height: 1920px; color: var(--encre); font-family: Texte; overflow: hidden;
+  background: radial-gradient(ellipse 120% 70% at 50% 38%, #18203d 0%, #0e1224 55%, #0a0d18 100%); }
+#ciel { position: absolute; inset: 0; }
+.zone { position: absolute; left: 96px; right: 140px; top: 300px; bottom: 470px; display: flex; flex-direction: column; justify-content: center; }
+.centre { align-items: center; text-align: center; left: 110px; right: 110px; }
+.marque { position: absolute; left: 0; right: 0; bottom: 400px; text-align: center; font-size: 30px; color: var(--or); letter-spacing: .5px; }
+.titre { font-family: Titre; font-size: 128px; line-height: 1.02; letter-spacing: -1px; }
+.titre-m { font-family: Titre; font-size: 96px; line-height: 1.05; }
+.titre-s { font-family: Titre; font-size: 76px; line-height: 1.1; }
+.ital { font-style: italic; }
+.or { color: var(--or); }
+.gris { color: var(--gris); }
+.txt { font-size: 44px; line-height: 1.42; }
+.txt-s { font-size: 36px; line-height: 1.45; }
+.petit { font-size: 32px; color: var(--gris); }
+.etape { font-size: 30px; color: var(--or); margin-bottom: 26px; font-weight: 500; }
+.calc { font-family: Titre; font-size: 84px; line-height: 1.25; }
+.puce { display: inline-flex; width: 120px; height: 120px; border: 1.5px solid var(--or); align-items: center; justify-content: center; font-family: Titre; font-size: 80px; color: var(--or); margin: 0 8px; }
+.ligne-chiffre { display: flex; gap: 40px; align-items: flex-start; padding: 34px 0; border-top: 1px solid rgba(236,228,210,.16); }
+.ligne-chiffre:first-child { border-top: 0; }
+.ligne-chiffre .n { font-family: Titre; font-size: 150px; line-height: .8; color: var(--or); width: 90px; text-align: center; }
+.ligne-chiffre .t b { font-family: Titre; font-weight: 400; font-size: 64px; display: block; line-height: 1.05; margin-bottom: 8px; }
+.ligne-chiffre .t span { font-size: 34px; color: var(--gris); line-height: 1.4; }
+.carte { position: relative; width: 560px; height: 924px; border: 2px solid var(--or); outline: 1.5px solid rgba(201,167,106,.35); outline-offset: -16px;
+  background: radial-gradient(ellipse at 50% 35%, #1b2445, #0d1122 70%); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 54px 30px 50px; text-align: center; box-shadow: 0 30px 90px rgba(0,0,0,.55); }
+.coin { position: absolute; width: 34px; height: 34px; }
+.carte .haut { color: var(--or); font-size: 30px; letter-spacing: 3px; }
+.carte .signe { font-family: Titre; font-size: 58px; }
+.carte .chiffre { font-family: Titre; font-size: 230px; line-height: .85; color: var(--or); }
+.carte .bas { font-family: Titre; font-style: italic; font-size: 54px; }
+.barres { display: flex; align-items: flex-end; gap: 14px; height: 330px; }
+.barres div { flex: 1; background: #3a3d4f; }
+.barres div.fort { background: var(--or); }
+.mois-l { display: flex; gap: 14px; margin-top: 14px; }
+.mois-l span { flex: 1; text-align: center; font-size: 28px; color: var(--gris); }
+.page-pdf { width: 640px; box-shadow: 0 30px 90px rgba(0,0,0,.6); border: 1px solid rgba(201,167,106,.35); }
+.anim { will-change: opacity, transform; }
+</style>
+<script src="constellations.js"></script>
+</head><body><div id="slide"><svg id="ciel" width="1080" height="1920"></svg><div id="contenu"></div></div>
+<script>
+const OR = "#c9a76a", ETOILE = "#fff6e0";
+const DATES = { Bélier: "21 mars – 19 avril", Taureau: "20 avril – 20 mai", Gémeaux: "21 mai – 20 juin", Cancer: "21 juin – 22 juillet", Lion: "23 juillet – 22 août", Vierge: "23 août – 22 septembre", Balance: "23 septembre – 22 octobre", Scorpion: "23 octobre – 21 novembre", Sagittaire: "22 novembre – 21 décembre", Capricorne: "22 décembre – 19 janvier", Verseau: "20 janvier – 18 février", Poissons: "19 février – 20 mars" };
+
+function constellation(signe, taille, t = 99, debut = 0) {
+  const c = CONST[signe]; if (!c) return "";
+  // Tracé progressif : les traits apparaissent un par un (vidéo), tout est visible en image fixe.
+  const prog = Math.max(0, Math.min(1, (t - debut) / 1.6));
+  const nL = c.l.length;
+  let h = `<svg viewBox="-6 -6 112 112" width="${taille}" height="${taille}">`;
+  c.l.forEach(([a, b], i) => {
+    const k = Math.max(0, Math.min(1, prog * nL - i));
+    if (k <= 0) return;
+    const [x1, y1] = c.e[a], [x2, y2] = c.e[b];
+    h += `<line x1="${x1}" y1="${y1}" x2="${x1 + (x2 - x1) * k}" y2="${y1 + (y2 - y1) * k}" stroke="${OR}" stroke-width=".55" opacity=".75"/>`;
+  });
+  c.e.forEach(([x, y, e], i) => {
+    const vis = Math.max(0, Math.min(1, (t - debut) * 3 - i * 0.25));
+    if (e === 3) h += `<circle cx="${x}" cy="${y}" r="6" fill="${OR}" opacity="${0.16 * vis}"/>`;
+    h += `<circle cx="${x}" cy="${y}" r="${0.9 + e * 0.75}" fill="${ETOILE}" opacity="${vis}"/>`;
+  });
+  return h + "</svg>";
+}
+function coins() {
+  const p = `<path d="M0 34 V0 H34" fill="none" stroke="${OR}" stroke-width="2"/><path d="M8 34 V8 H34" fill="none" stroke="${OR}" stroke-width="1" opacity=".5"/>`;
+  return [["top:22px;left:22px", 0], ["top:22px;right:22px", 90], ["bottom:22px;right:22px", 180], ["bottom:22px;left:22px", 270]]
+    .map(([pos, r]) => `<svg class="coin" style="${pos};transform:rotate(${r}deg)" viewBox="0 0 34 34">${p}</svg>`).join("");
+}
+function carte(prenom, signe, chiffre, theme, t = 99, debut = 0) {
+  return `<div class="carte">${coins()}<div class="haut">${prenom} · 2027</div>${constellation(signe, 330, t, debut)}
+    <div class="signe">${signe}</div><div class="chiffre">${chiffre}</div><div class="bas">${theme}</div></div>`;
+}
+function barres(energies) {
+  const max = Math.max(...energies);
+  return `<div class="barres">${energies.map(e => `<div class="${e === max ? "fort" : ""}" style="height:${e * 20}%"></div>`).join("")}</div>
+    <div class="mois-l">${"JFMAMJJASOND".split("").map(m => `<span>${m}</span>`).join("")}</div>`;
+}
+
+// Ciel : étoiles fixes, scintillement léger selon t (vidéo).
+function ciel(t, graine = 11) {
+  let g = graine; const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  let h = "";
+  for (let i = 0; i < 230; i++) {
+    const x = r() * 1080, y = r() * 1920, rad = 0.6 + r() * 1.9, o = 0.15 + r() * 0.55, ph = r() * 6.28, v = 0.6 + r() * 1.6;
+    const op = Math.max(0.05, o * (0.75 + 0.25 * Math.sin(t * v + ph)));
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(2)}" fill="${ETOILE}" opacity="${op.toFixed(3)}"/>`;
+  }
+  document.getElementById("ciel").innerHTML = h;
+}
+
+// Apparition douce d'un bloc à partir de "debut" secondes.
+function ap(html, t, debut, extra = "") {
+  const k = Math.max(0, Math.min(1, (t - debut) / 0.5));
+  const e = 1 - Math.pow(1 - k, 3);
+  return `<div class="anim" style="opacity:${e};transform:translateY(${(1 - e) * 26}px);${extra}">${html}</div>`;
+}
+const M = (s) => `<div class="marque">ton2027.app</div>` + s;
+
+const SENS = {
+  1: ["Le grand départ", "Tout recommence. L'année pour lancer ce que tu repousses."],
+  2: ["Les liens", "Patience, alliances, les relations qui comptent vraiment."],
+  3: ["L'expression", "Tu te montres enfin. Créativité, visibilité."],
+  4: ["Les fondations", "Travail concret, discipline. Tu construis du solide."],
+  5: ["Le mouvement", "Changements, voyages, liberté retrouvée."],
+  6: ["Le foyer", "Amour, famille, ce qui donne du sens."],
+  7: ["L'introspection", "Tu ralentis pour comprendre ce que tu veux."],
+  8: ["La récolte", "Ambition, argent, reconnaissance de tes efforts."],
+  9: ["La fin d'un cycle", "Tu fais de la place pour la suite."],
+};
+const trio = (a) => `<div>${a.map(n => `<div class="ligne-chiffre"><div class="n">${n}</div><div class="t"><b>${SENS[n][0]}</b><span>${SENS[n][1]}</span></div></div>`).join("")}</div>`;
+
+const PHRASES = {
+  Bélier: "Tu arrêtes de tout commencer. Tu finis enfin ce qui compte.",
+  Taureau: "Tu poses un prix juste sur ce que tu vaux, et tu t'y tiens.",
+  Gémeaux: "Une conversation change la direction de ton année.",
+  Cancer: "Tu choisis qui reste dans ton cercle, sans te justifier.",
+  Lion: "On te remarque. Cette fois, tu restes sur le devant.",
+  Vierge: "Tu lâches le contrôle d'un petit truc, et tout respire mieux.",
+  Balance: "Tu prends la décision que tu repousses depuis trop longtemps.",
+  Scorpion: "Tu laisses enfin quelqu'un te connaître vraiment.",
+  Sagittaire: "Un départ, même court, remet tout dans l'ordre.",
+  Capricorne: "Ton travail paie, et tu t'autorises à en profiter.",
+  Verseau: "Ton idée la plus bizarre devient ton meilleur projet.",
+  Poissons: "Ton intuition avait raison. En 2027, tu l'écoutes.",
+};
+const ORDRE = ["Bélier", "Taureau", "Gémeaux", "Cancer", "Lion", "Vierge", "Balance", "Scorpion", "Sagittaire", "Capricorne", "Verseau", "Poissons"];
+
+// ===== Posts =====
+const POSTS = {
+  // 1. Calcule ton chiffre 2027 (diaporama)
+  chiffre: [
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre">Ton année 2027<br><span class="ital or">tient en un chiffre.</span></div>`, t, 0)}
+      ${ap(`<p class="txt gris" style="margin-top:50px">Calcule-le avec moi.<br>Ça prend 10 secondes.</p>`, t, 0.6)}</div>`),
+    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 1</div><div class="titre-m">Prends ton jour et ton mois de naissance.</div>`, t, 0)}
+      ${ap(`<p style="margin-top:70px"><span class="puce">1</span><span class="puce">4</span><span class="calc gris" style="margin:0 18px">/</span><span class="puce">0</span><span class="puce">3</span></p><p class="petit" style="margin-top:28px">Exemple : née le 14 mars</p>`, t, 0.5)}</div>`),
+    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 2</div><div class="titre-m">Ajoute 2027 et additionne tous les chiffres.</div>`, t, 0)}
+      ${ap(`<p class="calc" style="margin-top:70px">1 + 4 + 0 + 3<br><span class="gris">+</span> 2 + 0 + 2 + 7<br><span class="or">= 19</span></p>`, t, 0.5)}</div>`),
+    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 3</div><div class="titre-m">Réduis jusqu'à un seul chiffre.</div>`, t, 0)}
+      ${ap(`<p class="calc" style="margin-top:70px">19 → 1 + 9 = 10<br>10 → 1 + 0 = <span class="or">1</span></p>`, t, 0.5)}
+      ${ap(`<p class="txt gris" style="margin-top:50px">Née le 14 mars : année 1.<br>À toi. Slide suivante, ton chiffre.</p>`, t, 1.1)}</div>`),
+    (t) => M(`<div class="zone">${ap(trio([1, 2, 3]), t, 0)}</div>`),
+    (t) => M(`<div class="zone">${ap(trio([4, 5, 6]), t, 0)}</div>`),
+    (t) => M(`<div class="zone">${ap(trio([7, 8, 9]), t, 0)}</div>`),
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre-s">Ton chiffre colore aussi<br>chacun de tes 12 mois.</div>`, t, 0)}
+      ${ap(`<div style="width:760px;margin:60px auto 0">${barres([4, 2, 5, 3, 4, 3, 2, 3, 5, 3, 4, 4])}</div>`, t, 0.4)}
+      ${ap(`<p class="txt" style="margin-top:60px">Ta courbe 2027 mois par mois :<br><span class="or">aperçu gratuit, lien en bio.</span></p><p class="petit" style="margin-top:30px">Et dis ton chiffre en commentaire.</p>`, t, 0.8)}</div>`),
+  ],
+
+  // 2. 2027 en une phrase, signe par signe (diaporama, 14 images)
+  signes: [
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre">2027<br><span class="ital or">en une phrase,</span><br>pour ton signe.</div>`, t, 0)}
+      ${ap(`<p class="txt gris" style="margin-top:56px">Trouve le tien, puis envoie-le<br>à quelqu'un du même signe.</p>`, t, 0.6)}</div>`),
+    ...ORDRE.map((s, i) => (t) => M(`<div class="zone centre">
+      ${ap(`<div style="margin-bottom:30px">${constellation(s, 420, t + 99)}</div>`, t, 0)}
+      ${ap(`<div class="titre-m">${s}</div><p class="petit" style="margin-top:10px">${DATES[s]}</p>`, t, 0.2)}
+      ${ap(`<p class="titre-s ital" style="margin-top:60px">«&nbsp;${PHRASES[s].replace(/ ([^ ]+)$/, "&nbsp;$1")}&nbsp;»</p>`, t, 0.5)}</div>`)),
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre-s">Ça, c'est ton signe.<br><span class="ital or">Ton année vient de ta date<br>de naissance complète.</span></div>`, t, 0)}
+      ${ap(`<p class="txt" style="margin-top:60px">Ton chiffre 2027, ta carte<br>et tes mois forts :<br><span class="or">aperçu gratuit, lien en bio.</span></p>`, t, 0.6)}</div>`),
+  ],
+
+  // 3. Ce que tu reçois (diaporama produit, exemple fictif : Léa)
+  produit: [
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre-s" style="margin-bottom:56px">Voilà ce que tu reçois<br>quand tu calcules<br><span class="ital or">ton année 2027.</span></div>`, t, 0)}
+      ${ap(`<div style="transform:scale(.72);transform-origin:top center;height:680px;display:flex;justify-content:center">${carte("Léa", "Poissons", 1, "Le grand départ", t + 99)}</div>`, t, 0.3)}</div>`),
+    (t) => M(`<div class="zone centre">${ap(`<div class="etape">D'abord, gratuit</div><div class="titre-s" style="margin-bottom:46px">Ta carte 2027.</div>`, t, 0)}
+      ${ap(`<div style="display:flex;justify-content:center;transform:scale(.86);transform-origin:top center;height:800px">${carte("Léa", "Poissons", 1, "Le grand départ", t + 99)}</div>`, t, 0.3)}
+      ${ap(`<p class="petit" style="margin-top:34px">Ton signe, ton chiffre de l'année, ton thème.</p>`, t, 0.6)}</div>`),
+    (t) => M(`<div class="zone">${ap(`<div class="etape">Toujours gratuit</div><div class="titre-s">Ton énergie, mois par mois.</div>`, t, 0)}
+      ${ap(`<div style="margin-top:70px">${barres([4, 2, 5, 3, 4, 3, 2, 3, 5, 3, 4, 4])}</div>`, t, 0.3)}
+      ${ap(`<p class="txt" style="margin-top:50px">Les mois forts de Léa :<br><span class="or">mars et septembre.</span></p>`, t, 0.6)}</div>`),
+    (t) => M(`<div class="zone centre">${ap(`<div class="etape">Le rapport complet</div><div class="titre-s" style="margin-bottom:40px">Un livret écrit pour toi.</div>`, t, 0)}
+      ${ap(`<img class="page-pdf" src="pdf1.png" style="width:560px;transform:rotate(-2deg)">`, t, 0.3)}</div>`),
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre-s" style="margin-bottom:40px">12 mois, avec un<br>conseil concret chaque mois.</div>`, t, 0)}
+      ${ap(`<img class="page-pdf" src="pdf6.png" style="width:560px;transform:rotate(1.5deg)">`, t, 0.3)}</div>`),
+    (t) => M(`<div class="zone centre">${ap(`<div class="titre-m">L'aperçu est gratuit.</div>`, t, 0)}
+      ${ap(`<p class="txt" style="margin-top:46px">Le rapport complet : 6,99 €,<br>une seule fois, sans abonnement.<br>Reçu en une minute environ, en PDF.</p>`, t, 0.4)}
+      ${ap(`<p class="titre-s or ital" style="margin-top:60px">Lien en bio.</p>`, t, 0.8)}</div>`),
+  ],
+
+  // ===== Vidéos (texte à l'écran, son tendance ajouté dans TikTok) =====
+  // V1. Les 3 signes que 2027 va secouer (transits réels de 2027)
+  v_trois: { duree: 17, scenes: [
+    [0, 3, (t) => M(`<div class="zone centre">${ap(`<div class="titre">Les 3 signes<br>que 2027<br><span class="ital or">va secouer.</span></div>`, t, 0)}${ap(`<p class="txt gris" style="margin-top:50px">Reste jusqu'au 3e.</p>`, t, 1)}</div>`)],
+    [3, 7.5, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°3</div>`, t, 0)}${ap(constellation("Gémeaux", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Gémeaux</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Uranus est dans ton signe toute l'année.<br><span class="or">Changements soudains, et bienvenus.</span></p>`, t, 0.9)}</div>`)],
+    [7.5, 12, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°2</div>`, t, 0)}${ap(constellation("Bélier", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Bélier</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Saturne et Neptune chez toi.<br><span class="or">Tu construis enfin du durable.</span></p>`, t, 0.9)}</div>`)],
+    [12, 17, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°1</div>`, t, 0)}${ap(constellation("Lion", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Lion</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Jupiter dans ton signe jusqu'à l'été.<br><span class="or">Ton année de chance, à saisir tôt.</span></p>`, t, 0.9)}${ap(`<p class="petit" style="margin-top:44px">Ton année à toi : lien en bio.</p>`, t, 2.4)}</div>`)],
+  ] },
+  // V2. Ton chiffre 2027 en 15 secondes
+  v_chiffre: { duree: 16, scenes: [
+    [0, 3, (t) => M(`<div class="zone centre">${ap(`<div class="titre">Ton chiffre<br>de 2027<br><span class="ital or">en 15 secondes.</span></div>`, t, 0)}</div>`)],
+    [3, 7, (t) => M(`<div class="zone">${ap(`<div class="titre-s">Jour + mois de naissance<br>+ 2 + 0 + 2 + 7</div>`, t, 0)}${ap(`<p class="calc" style="margin-top:60px">14/03 → 1+4+0+3<br>+2+0+2+7 = <span class="or">19</span></p>`, t, 1)}</div>`)],
+    [7, 10.5, (t) => M(`<div class="zone">${ap(`<div class="titre-s">Réduis à un seul chiffre.</div>`, t, 0)}${ap(`<p class="calc" style="margin-top:60px">19 → 1+9 = 10<br>10 → 1+0 = <span class="or">1</span></p>`, t, 0.8)}</div>`)],
+    [10.5, 16, (t) => M(`<div class="zone">${ap(`<div style="transform:scale(.8);transform-origin:left top">${trio([1, 5, 8])}</div>`, t, 0)}${ap(`<p class="txt" style="margin-top:-60px">Les 9 chiffres et ta courbe<br>mois par mois : <span class="or">lien en bio.</span></p><p class="petit" style="margin-top:20px">Ton chiffre en commentaire ↓</p>`, t, 2)}</div>`)],
+  ] },
+};
+
+window.rendre = (post, n, t) => {
+  const p = POSTS[post];
+  if (Array.isArray(p)) { ciel(0, 11 + n * 7); document.getElementById("contenu").innerHTML = p[n](t); return p.length; }
+  ciel(t);
+  const sc = p.scenes.find(([a, b]) => t >= a && t < b) ?? p.scenes[p.scenes.length - 1];
+  const loc = t - sc[0];
+  // Fondu de sortie sur la dernière demi-seconde de chaque scène (sauf la dernière).
+  const fin = sc !== p.scenes[p.scenes.length - 1] ? Math.max(0, Math.min(1, (sc[1] - t) / 0.35)) : 1;
+  document.getElementById("contenu").innerHTML = `<div style="opacity:${fin}">${sc[2](loc)}</div>`;
+  return p.duree;
+};
+</script></body></html>
