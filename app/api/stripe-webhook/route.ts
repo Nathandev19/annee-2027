@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { stripe } from "@/lib/clients";
+import { db, stripe } from "@/lib/clients";
 import { assurerRapport } from "@/lib/commande";
 
 export const maxDuration = 300;
@@ -15,7 +15,16 @@ export async function POST(req: Request) {
   }
 
   if (event.type === "checkout.session.completed") {
-    const sessionId = event.data.object.id;
+    const session = event.data.object;
+    const sessionId = session.id;
+    // Suivi du trafic : l'achat, une seule fois par session même si Stripe renvoie l'événement.
+    await db()
+      .from("evenements")
+      .upsert(
+        { visiteur: session.metadata?.visiteur || `stripe:${sessionId}`, etape: "achat", montant: session.amount_total, commande: sessionId },
+        { onConflict: "commande", ignoreDuplicates: true },
+      )
+      .then(({ error }) => error && console.error("Suivi achat", error.message));
     // On répond tout de suite à Stripe, la génération continue en arrière-plan.
     after(() => assurerRapport(sessionId));
   }

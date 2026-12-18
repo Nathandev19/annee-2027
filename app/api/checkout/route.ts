@@ -8,6 +8,7 @@ export async function POST(req: Request) {
   const prenom = String(form.get("prenom") ?? "").trim().slice(0, 40);
   const dateNaissance = String(form.get("date_naissance") ?? "");
   const email = String(form.get("email") ?? "").trim();
+  const visiteur = String(form.get("visiteur") ?? "").slice(0, 64);
   const accord = form.get("accord") === "on";
   const envieBrute = String(form.get("envie") ?? "");
   const situationBrute = String(form.get("situation") ?? "");
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
       date_naissance: dateNaissance,
       envie,
       situation,
+      visiteur, // relie l'achat au parcours du visiteur (page /admin)
       // Preuve du consentement à l'exécution immédiate (renonciation au droit de rétractation).
       renonciation_retractation: new Date().toISOString(),
     },

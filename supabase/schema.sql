@@ -13,3 +13,22 @@ create table if not exists rapports (
 );
 -- Accès uniquement côté serveur (clé service_role) : on active RLS sans politique publique.
 alter table rapports enable row level security;
+
+-- Suivi du trafic (page /admin). Une ligne par étape franchie par un visiteur.
+create table if not exists evenements (
+  id bigserial primary key,
+  visiteur text not null,               -- id anonyme stocké dans le navigateur
+  etape text not null,                  -- accueil | prenom | date | signe | envie | coeur | apercu | paiement | annule | achat
+  source text,                          -- tiktok | instagram | google | direct | ...
+  referent text,                        -- domaine du site d'origine
+  utm_source text,
+  utm_medium text,
+  utm_campaign text,
+  utm_content text,
+  appareil text,                        -- mobile | ordinateur
+  montant integer,                      -- en centimes, pour les achats
+  commande text unique,                 -- session Stripe, pour ne compter un achat qu'une fois
+  cree_le timestamptz not null default now()
+);
+create index if not exists evenements_cree_le on evenements (cree_le);
+alter table evenements enable row level security;
