@@ -187,3 +187,8 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
   .mois-bloc, .fiche, .dates tr { break-inside: avoid; }
   .barre, .sommet .barre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Page d'attente après paiement */
+.attente { padding-top: 28px; }
+.attente .carte-annee { width: min(210px, 58vw); }
+.attente .calcul { text-align: left; font-size: 15px; gap: 9px; max-width: 340px; margin: 0 auto 16px; }

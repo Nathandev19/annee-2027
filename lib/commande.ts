@@ -2,10 +2,11 @@ import { db, stripe, resend, EXPEDITEUR } from "./clients";
 import { ENVIES, Envie, profilDepuis, SITUATIONS, Situation } from "./astro";
 import { genererRapport, Rapport } from "./report";
 import { SITE_URL } from "./config";
+import { nomFichierPdf, pdfRapport } from "./pdf";
 
 export type Etat =
   | { statut: "non_paye" }
-  | { statut: "en_cours" }
+  | { statut: "en_cours"; prenom?: string; dateNaissance?: string; avancement?: number }
   | { statut: "erreur" }
   | { statut: "pret"; prenom: string; dateNaissance: string; contenu: Rapport };
 
@@ -15,7 +16,11 @@ export async function lireCommande(sessionId: string): Promise<Etat> {
   if (data?.statut === "pret") {
     return { statut: "pret", prenom: data.prenom, dateNaissance: data.date_naissance, contenu: data.contenu };
   }
-  if (data?.statut === "en_cours") return { statut: "en_cours" };
+  if (data?.statut === "en_cours") {
+    // Pendant la génération, contenu ne contient que l'avancement (parties terminées sur 4).
+    const avancement = Number(data.contenu?.avancement ?? 0);
+    return { statut: "en_cours", prenom: data.prenom, dateNaissance: data.date_naissance, avancement };
+  }
   if (data?.statut === "erreur") return { statut: "erreur" };
   return { statut: "non_paye" };
 }
@@ -58,12 +63,14 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
   }
 
   try {
-    const contenu = await genererRapport(profilDepuis(prenom, dateNaissance), contexte);
+    const contenu = await genererRapport(profilDepuis(prenom, dateNaissance), contexte, (faites) => {
+      void base.from("rapports").update({ contenu: { avancement: faites } }).eq("session_id", sessionId).eq("statut", "en_cours").then(() => {});
+    });
     await base
       .from("rapports")
       .update({ statut: "pret", contenu, maj_le: new Date().toISOString() })
       .eq("session_id", sessionId);
-    await envoyerEmail(sessionId, email, prenom);
+    await envoyerEmail(sessionId, email, prenom, dateNaissance, contenu);
     return { statut: "pret", prenom, dateNaissance, contenu };
   } catch (e) {
     console.error("Échec génération", sessionId, e);
@@ -75,11 +82,19 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
   }
 }
 
-async function envoyerEmail(sessionId: string, email: string, prenom: string) {
+async function envoyerEmail(sessionId: string, email: string, prenom: string, dateNaissance: string, contenu: Rapport) {
   if (!email) return;
   const lien = `${SITE_URL}/rapport/${sessionId}`;
+  // Le PDF part en pièce jointe. S'il échoue, l'email part quand même avec le lien.
+  const pieces = await pdfRapport(prenom, dateNaissance, contenu)
+    .then((pdf) => [{ filename: nomFichierPdf(prenom), content: pdf }])
+    .catch((e) => {
+      console.error("Échec PDF pour l'email", sessionId, e);
+      return [];
+    });
   try {
     await resend().emails.send({
+      attachments: pieces,
       from: EXPEDITEUR(),
       to: email,
       subject: `${prenom}, ton année 2027 est prête`,
@@ -87,7 +102,7 @@ async function envoyerEmail(sessionId: string, email: string, prenom: string) {
         <h1 style="font-weight:normal">${escapeHtml(prenom)}, ton année 2027 est prête.</h1>
         <p>Ton rapport complet t'attend ici :</p>
         <p><a href="${lien}" style="display:inline-block;background:#141414;color:#ffffff;padding:14px 22px;border-radius:2px;text-decoration:none">Lire mon année 2027</a></p>
-        <p style="color:#666;font-size:13px">Garde cet email : ce lien est personnel et reste valable. Tu peux aussi enregistrer ton rapport en PDF depuis la page.</p>
+        <p style="color:#666;font-size:13px">Garde cet email : ce lien est personnel et reste valable. Ton rapport est aussi joint en PDF.</p>
       </div>`,
     });
     await db().from("rapports").update({ email_envoye: true }).eq("session_id", sessionId);

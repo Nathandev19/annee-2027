@@ -84,10 +84,47 @@ ${c.situation ? `Situation amoureuse : ${SITUATIONS[c.situation].toLowerCase()}.
 Respecte les longueurs indiquées dans le schéma.`;
 }
 
+// La génération est découpée en 4 parties écrites en parallèle : le rapport arrive environ 4 fois plus vite.
+const MoisSchema = RapportSchema.shape.mois.element;
+const PARTIES = [
+  {
+    nom: "ouverture",
+    schema: RapportSchema.pick({ titre: true, accroche: true, introduction: true, anneePersonnelle: true, motDeLAnnee: true, datesCles: true, messageFinal: true }),
+    consigne: "Écris seulement ces parties du rapport : titre, accroche, introduction, année personnelle, mot de l'année, 5 dates clés et lettre de fin.",
+  },
+  {
+    nom: "mois_1_6",
+    schema: z.object({ mois: z.array(MoisSchema).describe("Exactement 6 entrées, de Janvier à Juin 2027") }),
+    consigne: "Écris seulement les mois de Janvier à Juin 2027 (6 entrées).",
+  },
+  {
+    nom: "mois_7_12",
+    schema: z.object({ mois: z.array(MoisSchema).describe("Exactement 6 entrées, de Juillet à Décembre 2027") }),
+    consigne: "Écris seulement les mois de Juillet à Décembre 2027 (6 entrées).",
+  },
+  {
+    nom: "themes",
+    schema: RapportSchema.pick({ amour: true, argent: true, energie: true, aLacher: true, aOser: true }),
+    consigne: "Écris seulement ces parties du rapport : amour, argent et travail, énergie, 3 choses à lâcher et 3 choses à oser.",
+  },
+] as const;
+
 // Fournisseur choisi par les variables d'environnement :
 // OPENAI_API_KEY présente -> OpenAI, sinon Claude (ANTHROPIC_API_KEY).
-export async function genererRapport(p: Profil, c: Contexte = {}): Promise<Rapport> {
-  const rapport = process.env.OPENAI_API_KEY ? await viaOpenAI(p, c) : await viaClaude(p, c);
+// onPartie est appelé à chaque partie terminée (pour afficher l'avancement).
+export async function genererRapport(p: Profil, c: Contexte = {}, onPartie?: (faites: number) => void): Promise<Rapport> {
+  const appel = process.env.OPENAI_API_KEY ? viaOpenAI : viaClaude;
+  let faites = 0;
+  const resultats = await Promise.all(
+    PARTIES.map(async (partie) => {
+      const r = await appel(partie.schema, partie.nom, `${consigne(p, c)}\n\n${partie.consigne}`);
+      faites += 1;
+      onPartie?.(faites);
+      return r as Record<string, unknown>;
+    }),
+  );
+  const [ouverture, debut, fin, themes] = resultats as [Record<string, unknown>, { mois: Rapport["mois"] }, { mois: Rapport["mois"] }, Record<string, unknown>];
+  const rapport = { ...ouverture, ...themes, mois: [...debut.mois.slice(0, 6), ...fin.mois.slice(0, 6)] } as Rapport;
   if (rapport.mois.length !== 12) throw new Error("Rapport incomplet : il faut 12 mois");
   // La courbe affichée doit être exactement celle de l'aperçu gratuit.
   const calcul = moisDe2027(p.dateNaissance);
@@ -95,33 +132,40 @@ export async function genererRapport(p: Profil, c: Contexte = {}): Promise<Rappo
   return rapport;
 }
 
-async function viaOpenAI(p: Profil, c: Contexte): Promise<Rapport> {
+async function viaOpenAI(schema: z.ZodType, nom: string, input: string): Promise<unknown> {
   const client = new OpenAI();
-  const reponse = await client.responses.parse({
+  const base = {
     model: process.env.OPENAI_MODEL ?? "gpt-6.2-sol",
     instructions: SYSTEM,
-    input: consigne(p, c),
-    text: { format: zodTextFormat(RapportSchema, "rapport_annee_2027") },
-  });
-  if (!reponse.output_parsed) throw new Error(`Rapport vide (statut=${reponse.status})`);
+    input,
+    text: { format: zodTextFormat(schema as z.ZodObject, nom) },
+  };
+  // Réflexion courte : c'est elle qui faisait attendre plus d'une minute avant le premier mot.
+  const effort = process.env.OPENAI_EFFORT ?? "low";
+  let reponse;
+  try {
+    reponse = await client.responses.parse({ ...base, reasoning: { effort } } as Parameters<typeof client.responses.parse>[0]);
+  } catch (e) {
+    if (!/reasoning|effort/i.test(String(e))) throw e;
+    reponse = await client.responses.parse(base as Parameters<typeof client.responses.parse>[0]);
+  }
+  if (!reponse.output_parsed) throw new Error(`Rapport vide (${nom}, statut=${reponse.status})`);
   return reponse.output_parsed;
 }
 
-async function viaClaude(p: Profil, c: Contexte): Promise<Rapport> {
+async function viaClaude(schema: z.ZodType, nom: string, input: string): Promise<unknown> {
   const client = new Anthropic();
   // Si le modèle principal refuse, l'API relance automatiquement sur un modèle de secours.
   const reponse = await client.beta.messages.parse({
     model: "claude-opus-5-5",
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    max_tokens: 16000,
-    output_config: { effort: "medium", format: zodOutputFormat(RapportSchema) },
+    max_tokens: 8000,
+    output_config: { effort: "low", format: zodOutputFormat(schema as z.ZodObject) },
     system: SYSTEM,
-    messages: [{ role: "user", content: consigne(p, c) }],
+    messages: [{ role: "user", content: input }],
   });
-  if (reponse.stop_reason === "refusal") {
-    throw new Error("Génération refusée par le modèle");
-  }
-  if (!reponse.parsed_output) throw new Error(`Rapport vide (stop_reason=${reponse.stop_reason})`);
+  if (reponse.stop_reason === "refusal") throw new Error(`Génération refusée (${nom})`);
+  if (!reponse.parsed_output) throw new Error(`Rapport vide (${nom}, stop_reason=${reponse.stop_reason})`);
   return reponse.parsed_output;
 }
