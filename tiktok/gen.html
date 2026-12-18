@@ -45,6 +45,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--
 .mois-l { display: flex; gap: 14px; margin-top: 14px; }
 .mois-l span { flex: 1; text-align: center; font-size: 28px; color: var(--gris); }
 .page-pdf { width: 640px; box-shadow: 0 30px 90px rgba(0,0,0,.6); border: 1px solid rgba(201,167,106,.35); }
+.ligne-signe { display: flex; gap: 34px; align-items: center; padding: 36px 0; border-top: 1px solid rgba(236,228,210,.16); }
+.anim:first-child .ligne-signe { border-top: 0; }
+.ligne-signe .cs { flex: 0 0 200px; }
+.ligne-signe .nom { font-family: Titre; font-size: 66px; line-height: 1; }
+.ligne-signe .nom span { font-family: Texte; font-size: 26px; color: var(--gris); margin-left: 12px; }
+.ligne-signe .phrase { font-family: Titre; font-style: italic; font-size: 44px; line-height: 1.18; margin-top: 14px; color: var(--encre); }
 .anim { will-change: opacity, transform; }
 </style>
 <script src="constellations.js"></script>
@@ -142,13 +148,10 @@ const POSTS = {
   chiffre: [
     (t) => M(`<div class="zone centre">${ap(`<div class="titre">Ton année 2027<br><span class="ital or">tient en un chiffre.</span></div>`, t, 0)}
       ${ap(`<p class="txt gris" style="margin-top:50px">Calcule-le avec moi.<br>Ça prend 10 secondes.</p>`, t, 0.6)}</div>`),
-    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 1</div><div class="titre-m">Prends ton jour et ton mois de naissance.</div>`, t, 0)}
-      ${ap(`<p style="margin-top:70px"><span class="puce">1</span><span class="puce">4</span><span class="calc gris" style="margin:0 18px">/</span><span class="puce">0</span><span class="puce">3</span></p><p class="petit" style="margin-top:28px">Exemple : née le 14 mars</p>`, t, 0.5)}</div>`),
-    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 2</div><div class="titre-m">Ajoute 2027 et additionne tous les chiffres.</div>`, t, 0)}
-      ${ap(`<p class="calc" style="margin-top:70px">1 + 4 + 0 + 3<br><span class="gris">+</span> 2 + 0 + 2 + 7<br><span class="or">= 19</span></p>`, t, 0.5)}</div>`),
-    (t) => M(`<div class="zone">${ap(`<div class="etape">Étape 3</div><div class="titre-m">Réduis jusqu'à un seul chiffre.</div>`, t, 0)}
-      ${ap(`<p class="calc" style="margin-top:70px">19 → 1 + 9 = 10<br>10 → 1 + 0 = <span class="or">1</span></p>`, t, 0.5)}
-      ${ap(`<p class="txt gris" style="margin-top:50px">Née le 14 mars : année 1.<br>À toi. Slide suivante, ton chiffre.</p>`, t, 1.1)}</div>`),
+    (t) => M(`<div class="zone">${ap(`<div class="titre-s">Additionne ton jour et ton mois de naissance, puis 2 + 0 + 2 + 7.</div>`, t, 0)}
+      ${ap(`<p class="petit" style="margin-top:50px">Exemple : née le 14 mars</p><p class="calc" style="margin-top:14px">1 + 4 + 0 + 3 + 2 + 0 + 2 + 7<br>= <span class="or">19</span></p>`, t, 0.4)}
+      ${ap(`<div class="titre-s" style="margin-top:60px">Réduis à un seul chiffre.</div><p class="calc" style="margin-top:14px">19 → 1 + 9 = 10 → 1 + 0 = <span class="or">1</span></p>`, t, 0.8)}
+      ${ap(`<p class="txt gris" style="margin-top:40px">À toi. Slide suivante, ton chiffre.</p>`, t, 1.2)}</div>`),
     (t) => M(`<div class="zone">${ap(trio([1, 2, 3]), t, 0)}</div>`),
     (t) => M(`<div class="zone">${ap(trio([4, 5, 6]), t, 0)}</div>`),
     (t) => M(`<div class="zone">${ap(trio([7, 8, 9]), t, 0)}</div>`),
@@ -161,10 +164,9 @@ const POSTS = {
   signes: [
     (t) => M(`<div class="zone centre">${ap(`<div class="titre">2027<br><span class="ital or">en une phrase,</span><br>pour ton signe.</div>`, t, 0)}
       ${ap(`<p class="txt gris" style="margin-top:56px">Trouve le tien, puis envoie-le<br>à quelqu'un du même signe.</p>`, t, 0.6)}</div>`),
-    ...ORDRE.map((s, i) => (t) => M(`<div class="zone centre">
-      ${ap(`<div style="margin-bottom:30px">${constellation(s, 420, t + 99)}</div>`, t, 0)}
-      ${ap(`<div class="titre-m">${s}</div><p class="petit" style="margin-top:10px">${DATES[s]}</p>`, t, 0.2)}
-      ${ap(`<p class="titre-s ital" style="margin-top:60px">«&nbsp;${PHRASES[s].replace(/ ([^ ]+)$/, "&nbsp;$1")}&nbsp;»</p>`, t, 0.5)}</div>`)),
+    ...[0, 3, 6, 9].map((d) => (t) => M(`<div class="zone">${ORDRE.slice(d, d + 3).map((sg, k) => ap(`<div class="ligne-signe">
+      <div class="cs">${constellation(sg, 200, 99)}</div>
+      <div><div class="nom">${sg} <span>${DATES[sg]}</span></div><p class="phrase">«&nbsp;${PHRASES[sg].replace(/ ([^ ]+)$/, "&nbsp;$1")}&nbsp;»</p></div></div>`, t, k * 0.3)).join("")}</div>`)),
     (t) => M(`<div class="zone centre">${ap(`<div class="titre-s">Ça, c'est ton signe.<br><span class="ital or">Ton année vient de ta date<br>de naissance complète.</span></div>`, t, 0)}
       ${ap(`<p class="txt" style="margin-top:60px">Ton chiffre 2027, ta carte<br>et tes mois forts :<br><span class="or">aperçu gratuit, lien en bio.</span></p>`, t, 0.6)}</div>`),
   ],
