@@ -1,0 +1,30 @@
+{
+"titre": "Les 5 signes qui vont briller en 2027",
+"scenes": [
+ {"type": "intro", "phrases": [
+   ["Voici les 5 signes qui vont briller en 2027.", "Voici les cinq signes qui vont briller en deux mille vingt-sept."],
+   ["Et le numéro 1 va vivre une année historique. Reste jusqu'au bout.", "Et le numéro un va vivre une année historique. Reste jusqu'au bout."]]},
+ {"type": "signe", "rang": 5, "signe": "Sagittaire", "couleur": "#e8683a", "mots": ["Voyage", "Formation", "Carrière"], "phrases": [
+   ["Numéro 5 : le Sagittaire.", "Numéro cinq : le Sagittaire."],
+   ["Jusqu'à l'été, la chance passe par l'ailleurs : un voyage, une formation, une rencontre loin de chez toi.", null],
+   ["Et à la rentrée, ta carrière prend le relais.", null]]},
+ {"type": "signe", "rang": 4, "signe": "Vierge", "couleur": "#3f8f6b", "mots": ["Patience", "Jupiter", "Rentrée"], "phrases": [
+   ["Numéro 4 : la Vierge.", "Numéro quatre : la Vierge."],
+   ["Le début d'année est calme, presque trop. Mais fin juillet, Jupiter entre dans ton signe.", null],
+   ["Ta meilleure rentrée depuis 12 ans.", "Ta meilleure rentrée depuis douze ans."]]},
+ {"type": "signe", "rang": 3, "signe": "Cancer", "couleur": "#4a6fd1", "mots": ["Argent", "Récolte", "Ta valeur"], "phrases": [
+   ["Numéro 3 : le Cancer.", "Numéro trois : le Cancer."],
+   ["2027, c'est l'année où tu ramasses ce que tu as semé. Surtout côté argent.", "Deux mille vingt-sept, c'est l'année où tu ramasses ce que tu as semé. Surtout côté argent."],
+   ["Augmentation, nouveau client, rentrée d'argent : tu apprends enfin à demander ce que tu vaux.", null]]},
+ {"type": "signe", "rang": 2, "signe": "Scorpion", "couleur": "#b8324a", "mots": ["Promotion", "Reconnaissance", "Printemps"], "phrases": [
+   ["Numéro 2 : le Scorpion.", "Numéro deux : le Scorpion."],
+   ["Jupiter brille sur ta carrière. Promotion, reconnaissance, projet qui décolle.", null],
+   ["Le printemps est ta fenêtre : envoie la candidature, lance le projet.", null]]},
+ {"type": "signe", "rang": 1, "signe": "Lion", "couleur": "#d9a21b", "mots": ["Jupiter", "Éclipse du 2 août", "Nouveau départ"], "phrases": [
+   ["Et numéro 1 : le Lion.", "Et numéro un : le Lion."],
+   ["Jupiter est dans ton signe jusqu'à fin juillet. Et le 2 août, une éclipse totale de Soleil tombe pile dans ton signe.", "Jupiter est dans ton signe jusqu'à fin juillet. Et le deux août, une éclipse totale de Soleil tombe pile dans ton signe."],
+   ["Une page se tourne, et la suivante est à toi.", null]]},
+ {"type": "outro", "phrases": [
+   ["Ton signe n'est pas dans la liste ? Ton année complète, mois par mois, est en lien dans la bio.", null],
+   ["Dis-moi ton signe en commentaire.", null]]}
+]}
