@@ -41,6 +41,11 @@ export async function POST(req: Request) {
         },
       },
     ],
+    // Sur le relevé bancaire : « AIMERA* TON2027 » au lieu de « AIMERA » seul (évite les litiges « je ne reconnais pas ce paiement »).
+    payment_intent_data: {
+      statement_descriptor_suffix: "TON2027",
+      description: `${NOM_PRODUIT} : ${prenom}`,
+    },
     metadata: {
       prenom,
       date_naissance: dateNaissance,
