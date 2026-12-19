@@ -1,8 +1,9 @@
 # Génère la voix off (piper, voix fr siwis) et le minutage des mots : python3 voix.py PIPER MODELE SORTIE
 import json, subprocess, sys, wave, os
 piper, modele, out = sys.argv[1:4]
+SCRIPT = sys.argv[4] if len(sys.argv) > 4 else os.path.join(os.path.dirname(__file__) or '.', 'script.json')
 os.makedirs(out, exist_ok=True)
-S = json.load(open(os.path.join(os.path.dirname(__file__) or '.', 'script.json')))
+S = json.load(open(SCRIPT))
 PAUSE, FIN_SCENE, t, wavs, minutage = 0.28, 0.45, 0.6, [], []
 for si, sc in enumerate(S['scenes']):
     debut = t

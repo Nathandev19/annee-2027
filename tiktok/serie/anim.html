@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Gros; font-weight: 900; src: url(../../polices/InterDisplay-Black.otf); }
+@font-face { font-family: Gros; font-weight: 700; src: url(../../polices/InterDisplay-Bold.otf); }
+@font-face { font-family: Gros; font-weight: 500; src: url(../../polices/InterDisplay-Medium.otf); }
+html,body { margin:0; }
+#v { position:relative; width:1080px; height:1920px; overflow:hidden; font-family:Gros; color:#fff; }
+.abs { position:absolute; left:0; right:0; text-align:center; }
+.titre { font-weight:900; font-size:112px; line-height:.98; letter-spacing:-2px; text-transform:uppercase; }
+.badge { display:inline-block; background:#fff; color:#111; font-weight:900; font-size:120px; padding:6px 44px 10px; border-radius:28px; }
+.nom { font-weight:900; font-size:150px; letter-spacing:-3px; text-transform:uppercase; text-shadow:0 8px 0 rgba(0,0,0,.18); }
+.puce { display:inline-block; background:rgba(0,0,0,.28); border:3px solid rgba(255,255,255,.85); border-radius:60px; font-weight:700; font-size:42px; padding:14px 34px; margin:10px 10px; }
+.tampon { display:inline-block; border:5px solid #ffd84a; color:#ffd84a; font-weight:900; font-size:40px; letter-spacing:4px; padding:10px 26px; text-transform:uppercase; transform:rotate(-4deg); }
+.sous { position:absolute; left:60px; right:60px; top:1430px; text-align:center; font-weight:900; font-size:74px; line-height:1.15; text-transform:none; text-shadow:0 5px 14px rgba(0,0,0,.55); }
+.sous span { padding:0 10px; border-radius:12px; }
+.sous .on { background:#ffd84a; color:#111; text-shadow:none; }
+.grille { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px; width:820px; margin:0 auto; }
+.carte { overflow:hidden; white-space:nowrap; height:170px; border-radius:26px; display:flex; align-items:center; gap:26px; padding:0 30px; font-weight:900; font-size:64px; }
+.carte b { flex-shrink:0; background:#fff; color:#111; border-radius:16px; width:96px; height:96px; display:flex; align-items:center; justify-content:center; }
+.flou { filter:blur(14px); }
+.marque { position:absolute; bottom:70px; left:0; right:0; text-align:center; font-weight:500; font-size:30px; opacity:.7; letter-spacing:1px; }
+</style></head><body><div id="v"></div>
+<script src="../constellations.js"></script>
+<script>
+let M;
+window.charger = async (p) => { M = await (await fetch('file://' + p)).json(); return M.duree; };
+const cl = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - cl(x), 3);
+const pop = (x) => { x = cl(x); return x < 1 ? 1 + 0.18 * Math.sin(x * Math.PI) * (1 - x) + (ease(x) - 1) : 1; };
+function ap(html, t, t0, dy = 40) { const k = ease((t - t0) / 0.35); return `<div style="opacity:${k};transform:translateY(${(1 - k) * dy}px) scale(${pop((t - t0) / 0.5)})">${html}</div>`; }
+function constel(nom, taille, prog) {
+  const c = CONST[nom]; const n = c.l.length; let s = '';
+  c.l.forEach(([a, b], i) => { const k = cl(prog * n - i); if (k <= 0) return; const [x1, y1] = c.e[a], [x2, y2] = c.e[b];
+    s += `<line x1="${x1}" y1="${y1}" x2="${x1 + (x2 - x1) * k}" y2="${y1 + (y2 - y1) * k}" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>`; });
+  c.e.forEach(([x, y, r], i) => { const k = cl(prog * (n + 1) - i * n / c.e.length); s += `<circle cx="${x}" cy="${y}" r="${(1.2 + r * 0.9) * k}" fill="#fff"/>`; });
+  return `<svg viewBox="-5 -5 110 110" width="${taille}" height="${taille}">${s}</svg>`;
+}
+function sousTitres(t) {
+  const i = M.mots.findIndex(m => t >= m.a && t < m.b + 0.25);
+  if (i < 0) return '';
+  const m = M.mots[i];
+  const memes = M.mots.map((x, j) => [x, j]).filter(([x]) => x.s === m.s && x.p === m.p);
+  const pos = memes.findIndex(([, j]) => j === i); const deb = Math.floor(pos / 4) * 4;
+  return `<div class="sous">${memes.slice(deb, deb + 4).map(([x, j]) => `<span class="${j === i ? 'on' : ''}">${x.mot}</span>`).join(' ')}</div>`;
+}
+window.rendre = (t) => {
+  const si = M.scenes.findIndex(s => t >= s.a && t < s.b); const sc = M.scenes[si < 0 ? M.scenes.length - 1 : si];
+  const lt = t - sc.a; const v = document.getElementById('v'); let h = '';
+  const idx = M.scenes.indexOf(sc);
+  const phraseT = (p) => (M.mots.find(m => m.s === idx && m.p === p) || { a: 1e9 }).a - sc.a;
+  v.style.background = `radial-gradient(circle at 50% 38%, ${sc.couleur}, color-mix(in srgb, ${sc.couleur} 45%, #000) 90%)`;
+  const petit = `<div class="abs" style="top:110px;font-weight:700;font-size:40px;letter-spacing:3px;opacity:.85;text-transform:uppercase">${sc.signe} · 2027</div>`;
+  if (sc.type === 'intro') {
+    h += `<div class="abs" style="top:170px">${ap('<span class="tampon">Ton 2027 mois par mois</span>', lt, 0.1)}</div>`;
+    h += `<div class="abs titre" style="top:300px;font-size:120px">${ap('Tu es', lt, 0.2)}</div>`;
+    h += `<div class="abs nom" style="top:440px;font-size:170px">${ap(sc.signe + ' ?', lt, 0.45)}</div>`;
+    h += `<div class="abs" style="top:720px"><div style="display:inline-block;border-radius:50%;background:rgba(255,255,255,.12);padding:40px">${constel(sc.signe, 520, lt / 2)}</div></div>`;
+  } else if (sc.type === 'saison') {
+    const n = idx;
+    h += petit;
+    h += `<div class="abs" style="top:220px">${ap(`<span class="badge" style="font-size:64px;padding:14px 40px">${['', 'Hiver', 'Printemps', 'Été', 'Automne'][n]}</span>`, lt, 0.05)}</div>`;
+    h += `<div class="abs titre" style="top:420px;font-size:104px">${ap(sc.label.replace(' → ', '<br>→ '), lt, 0.25)}</div>`;
+    h += `<div class="abs" style="top:780px"><div style="display:inline-block;border-radius:50%;background:rgba(255,255,255,.10);padding:30px;opacity:.9">${constel(sc.signe, 300, 1)}</div></div>`;
+    h += `<div class="abs" style="top:1190px;padding:0 60px">${sc.mots.map((w, k) => `<div style="display:inline-block">${ap(`<span class="puce" style="font-size:52px">${w}</span>`, lt, 0.8 + k * 1.4)}</div>`).join('')}</div>`;
+  } else if (sc.type === 'cle') {
+    h += petit;
+    h += `<div class="abs" style="top:260px">${ap('<span class="tampon">Ton mois clé</span>', lt, 0.05)}</div>`;
+    h += `<div class="abs nom" style="top:420px;font-size:${sc.mois.length > 7 ? 140 : 190}px;color:#ffd84a">${ap(sc.mois, lt, 0.5)}</div>`;
+    h += `<div class="abs" style="top:760px"><div style="display:inline-block;border-radius:50%;background:rgba(255,215,74,.16);padding:40px">${constel(sc.signe, 420, 1)}</div></div>`;
+  } else {
+    h += petit;
+    h += `<div class="abs titre" style="top:300px;font-size:84px">${ap('Ton année exacte', lt, 0.1)}${ap('<span style="color:#ffd84a">dépend de ta date</span>', lt, 0.5)}</div>`;
+    h += `<div class="abs" style="top:700px;font-weight:700;font-size:62px;line-height:1.25">${ap('Ton rapport complet,<br>mois par mois', lt, 2.2)}${ap('<div style="margin-top:40px"><span class="badge" style="font-size:64px;padding:16px 40px">lien en bio ↓</span></div>', lt, 3.2)}</div>`;
+  }
+  h += sousTitres(t);
+  const fin = si >= 0 && si < M.scenes.length - 1 ? cl((sc.b - t) / 0.25) : 1;
+  v.innerHTML = `<div style="position:absolute;inset:0;opacity:${fin}">${h}</div>`;
+  return M.duree;
+};
+</script></body></html>
