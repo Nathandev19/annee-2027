@@ -25,6 +25,8 @@ export function exclure() {
 export function estExclu(): boolean {
   try {
     if (new URLSearchParams(location.search).has("nosuivi")) exclure();
+    // Navigateurs pilotés (tests automatisés, captures Vercel, robots) : jamais comptés.
+    if (navigator.webdriver || /HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel|bot|crawl|spider/i.test(navigator.userAgent)) return true;
     return localStorage.getItem(CLE_EXCLU) === "1";
   } catch {
     return false;
