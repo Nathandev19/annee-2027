@@ -1,0 +1,120 @@
+{
+ "titre": "Les 3 couples faits pour durer",
+ "tampon": "Compatibilités",
+ "titre_lignes": [
+  "Les 3 couples",
+  "faits pour",
+  "durer"
+ ],
+ "outro_lignes": [
+  "Ton couple",
+  "est dedans ?"
+ ],
+ "outro_sous": "Ton année 2027<br>en amour, mois par mois",
+ "scenes": [
+  {
+   "type": "intro",
+   "phrases": [
+    [
+     "Attends… voici les 3 couples de signes faits pour durer.",
+     null
+    ],
+    [
+     "Et le numéro 1… c'est le couple que tout le monde envie.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 3,
+   "signe": "Taureau",
+   "couleur": "#3f8f6b",
+   "mots": [
+    "Cocon",
+    "Fidélité",
+    "Zéro drame"
+   ],
+   "phrases": [
+    [
+     "Numéro 3 : le Taureau et le Cancer.",
+     null
+    ],
+    [
+     "Un foyer, des plats maison, des dimanches au lit.",
+     null
+    ],
+    [
+     "Ensemble, ils construisent un vrai cocon. Et zéro drame.",
+     null
+    ]
+   ],
+   "signe2": "Cancer"
+  },
+  {
+   "type": "signe",
+   "rang": 2,
+   "signe": "Scorpion",
+   "couleur": "#4a6fd1",
+   "mots": [
+    "Fusion",
+    "Intuition",
+    "Pour la vie"
+   ],
+   "phrases": [
+    [
+     "Numéro 2 : le Scorpion et le Poissons.",
+     null
+    ],
+    [
+     "Ils se comprennent sans parler. Un regard, et c'est réglé.",
+     null
+    ],
+    [
+     "C'est intense… mais c'est pour la vie.",
+     null
+    ]
+   ],
+   "signe2": "Poissons"
+  },
+  {
+   "type": "signe",
+   "rang": 1,
+   "signe": "Vierge",
+   "couleur": "#b8324a",
+   "mots": [
+    "Loyauté",
+    "Projets",
+    "Confiance"
+   ],
+   "phrases": [
+    [
+     "Et numéro 1 : la Vierge et le Capricorne.",
+     null
+    ],
+    [
+     "Le plan à dix ans est déjà fait. La maison, les projets, tout.",
+     null
+    ],
+    [
+     "Et le pire ? Ils vont vraiment le tenir.",
+     null
+    ]
+   ],
+   "signe2": "Capricorne"
+  },
+  {
+   "type": "outro",
+   "phrases": [
+    [
+     "Identifie ta moitié en commentaire.",
+     null
+    ],
+    [
+     "Et ton aperçu 2027 est offert, lien en bio.",
+     null
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,117 @@
+{
+ "titre": "Les 3 signes les plus chanceux en 2027",
+ "tampon": "Classement 2027",
+ "titre_lignes": [
+  "Les 3 signes",
+  "les plus chanceux",
+  "en 2027"
+ ],
+ "outro_lignes": [
+  "Ton signe",
+  "n'y est pas ?"
+ ],
+ "outro_sous": "Ton mois clé 2027<br>t'attend",
+ "scenes": [
+  {
+   "type": "intro",
+   "phrases": [
+    [
+     "Attends… voici les 3 signes les plus chanceux en 2027.",
+     null
+    ],
+    [
+     "Et le numéro 1… il commence un cycle de chance de douze ans.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 3,
+   "signe": "Sagittaire",
+   "couleur": "#e8683a",
+   "mots": [
+    "Voyages",
+    "Rencontres",
+    "Oui à tout"
+   ],
+   "phrases": [
+    [
+     "Numéro 3 : le Sagittaire.",
+     null
+    ],
+    [
+     "Jupiter en Lion t'ouvre la route : voyages, rencontres, projets loin de chez toi.",
+     null
+    ],
+    [
+     "En 2027, tu dis oui à tout. Et tu as raison.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 2,
+   "signe": "Lion",
+   "couleur": "#d9a21b",
+   "mots": [
+    "Jupiter",
+    "Avant juillet",
+    "Carrière"
+   ],
+   "phrases": [
+    [
+     "Numéro 2 : le Lion.",
+     null
+    ],
+    [
+     "Jupiter est dans ton signe jusqu'à l'été.",
+     null
+    ],
+    [
+     "Tout ce que tu lances avant juillet a une chance énorme de marcher.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 1,
+   "signe": "Vierge",
+   "couleur": "#3f8f6b",
+   "mots": [
+    "26 juillet",
+    "12 ans",
+    "Nouveau cycle"
+   ],
+   "phrases": [
+    [
+     "Et numéro 1 : la Vierge.",
+     null
+    ],
+    [
+     "Le 26 juillet, Jupiter entre dans ton signe. Ça n'arrive que tous les douze ans.",
+     null
+    ],
+    [
+     "Ta chance revient. Et cette fois, elle reste.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "outro",
+   "phrases": [
+    [
+     "Ton signe n'est pas dans la liste ? Ton mois clé est offert, lien en bio.",
+     null
+    ],
+    [
+     "Dis-moi ton signe en commentaire.",
+     null
+    ]
+   ]
+  }
+ ]
+}

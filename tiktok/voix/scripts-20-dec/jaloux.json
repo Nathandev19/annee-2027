@@ -1,0 +1,117 @@
+{
+ "titre": "Les 3 signes les plus jaloux",
+ "tampon": "Classement",
+ "titre_lignes": [
+  "Les 3 signes",
+  "les plus",
+  "jaloux"
+ ],
+ "outro_lignes": [
+  "Ton signe",
+  "est dedans ?"
+ ],
+ "outro_sous": "Ton année 2027,<br>mois par mois",
+ "scenes": [
+  {
+   "type": "intro",
+   "phrases": [
+    [
+     "Attends… voici les 3 signes les plus jaloux du zodiaque.",
+     null
+    ],
+    [
+     "Et le numéro 1… il ne l'avouera jamais. Reste jusqu'au bout.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 3,
+   "signe": "Taureau",
+   "couleur": "#3f8f6b",
+   "mots": [
+    "Possessif",
+    "Fidèle",
+    "Rancunier"
+   ],
+   "phrases": [
+    [
+     "Numéro 3 : le Taureau.",
+     null
+    ],
+    [
+     "Ce qui est à lui est à lui. Même ton ex de 2019, il s'en souvient encore.",
+     null
+    ],
+    [
+     "Mais quand il t'aime, c'est pour de vrai.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 2,
+   "signe": "Lion",
+   "couleur": "#d9a21b",
+   "mots": [
+    "Attention",
+    "Fierté",
+    "Regards"
+   ],
+   "phrases": [
+    [
+     "Numéro 2 : le Lion.",
+     null
+    ],
+    [
+     "Il veut toute ton attention. Pas la moitié. Toute.",
+     null
+    ],
+    [
+     "Si tu regardes ailleurs… il le voit tout de suite.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "signe",
+   "rang": 1,
+   "signe": "Scorpion",
+   "couleur": "#b8324a",
+   "mots": [
+    "Silence",
+    "Mémoire",
+    "Intensité"
+   ],
+   "phrases": [
+    [
+     "Et numéro 1 : le Scorpion.",
+     null
+    ],
+    [
+     "Lui, il ne fait pas de scène. Il a déjà tout vu, tout lu, tout compris.",
+     null
+    ],
+    [
+     "Et il garde tout… pour le bon moment.",
+     null
+    ]
+   ]
+  },
+  {
+   "type": "outro",
+   "phrases": [
+    [
+     "Tu es dans le classement ? Dis-le en commentaire.",
+     null
+    ],
+    [
+     "Et ton aperçu 2027 est offert, lien en bio.",
+     null
+    ]
+   ]
+  }
+ ]
+}
