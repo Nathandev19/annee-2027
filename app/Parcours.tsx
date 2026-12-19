@@ -6,6 +6,8 @@ import { idVisiteur, suivre } from "@/lib/suivi-client";
 import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, SIGNES_PERIODES } from "./Composants";
 
 const CLE = "annee2027-parcours";
+// Progression en cours, gardée pour l'onglet : un aller-retour sur /exemple ne fait pas tout recommencer.
+const CLE_EN_COURS = "annee2027-en-cours";
 const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
 // Nom de chaque écran dans le suivi du trafic (/admin). L'écran 6 (calcul) est automatique.
 const NOMS_SUIVI: Record<number, string> = { 0: "accueil", 1: "prenom", 2: "date", 3: "signe", 4: "envie", 5: "coeur", 7: "apercu" };
@@ -33,6 +35,33 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
   const [probleme, setProbleme] = useState("");
   const [calcul, setCalcul] = useState(0);
   const [envoi, setEnvoi] = useState(false);
+
+  // Retour en arrière (ex. après « Voir un exemple ») : on reprend là où on en était.
+  const [restaure, setRestaure] = useState(false);
+  useEffect(() => {
+    if (annule || erreur) return setRestaure(true);
+    try {
+      const s = JSON.parse(sessionStorage.getItem(CLE_EN_COURS) ?? "null");
+      if (s && s.etape > 0) {
+        setEtat(s.etat);
+        setChoisi(s.choisi ?? "");
+        setDateTexte(s.dateTexte ?? "");
+        let e = Math.min(s.etape, 7);
+        if (e >= 3) {
+          try { setProfil(profilDepuis(s.etat.prenom, s.etat.date)); } catch { e = 2; }
+        }
+        setEtape(e === 6 ? 7 : e);
+      }
+    } catch {}
+    setRestaure(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!restaure) return;
+    try {
+      sessionStorage.setItem(CLE_EN_COURS, JSON.stringify({ etape, etat, choisi, dateTexte }));
+    } catch {}
+  }, [restaure, etape, etat, choisi, dateTexte]);
 
   // Retour depuis Stripe (annulé ou erreur) : on réaffiche directement le résultat.
   useEffect(() => {
