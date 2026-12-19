@@ -16,15 +16,22 @@ export type Source = {
 };
 
 // Navigateurs de l'équipe (ouverture de /admin ou lien ?nosuivi=1) : jamais comptés.
+// Seul le vrai site compte : pas les prévisualisations Vercel, ni le local.
+const HOTES_SUIVIS = new Set(["ton2027.app", "www.ton2027.app"]);
+
 export function exclure() {
   try {
     localStorage.setItem(CLE_EXCLU, "1");
   } catch {}
+  // Cookie en plus du localStorage : le serveur le voit aussi et refuse l'enregistrement.
+  document.cookie = `${CLE_EXCLU}=1; path=/; max-age=${60 * 60 * 24 * 365 * 5}; SameSite=Lax; Secure`;
 }
 
 export function estExclu(): boolean {
   try {
     if (new URLSearchParams(location.search).has("nosuivi")) exclure();
+    if (!HOTES_SUIVIS.has(location.hostname)) return true;
+    if (document.cookie.includes(`${CLE_EXCLU}=1`)) return true;
     // Navigateurs pilotés (tests automatisés, captures Vercel, robots) : jamais comptés.
     if (navigator.webdriver || /HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel|bot|crawl|spider/i.test(navigator.userAgent)) return true;
     return localStorage.getItem(CLE_EXCLU) === "1";
@@ -93,9 +100,36 @@ function sourceVisiteur(): Source {
   return s;
 }
 
+// Un visiteur n'est compté qu'après un signe humain : toucher, défiler, taper, ou 4 s d'onglet visible.
+// Les robots et captures qui chargent la page puis repartent ne sont donc jamais enregistrés.
+let humain: Promise<void> | null = null;
+function attendreHumain(): Promise<void> {
+  if (humain) return humain;
+  humain = new Promise((ok) => {
+    const evts = ["pointerdown", "touchstart", "keydown", "scroll", "wheel"];
+    let visible = 0;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") visible += 500;
+      if (visible >= 4000) fin();
+    }, 500);
+    function fin() {
+      clearInterval(t);
+      evts.forEach((e) => removeEventListener(e, fin, true));
+      ok();
+    }
+    evts.forEach((e) => addEventListener(e, fin, { capture: true, passive: true }));
+  });
+  return humain;
+}
+
 export function suivre(etape: string) {
   if (typeof window === "undefined" || dejaEnvoye.has(etape) || estExclu()) return;
   dejaEnvoye.add(etape);
+  void attendreHumain().then(() => envoyer(etape));
+}
+
+function envoyer(etape: string) {
+  if (estExclu()) return;
   const corps = JSON.stringify({
     visiteur: idVisiteur(),
     etape,
