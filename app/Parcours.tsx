@@ -133,6 +133,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
           <h2>{choisi ? <>{choisi}, comment tu t'appelles&nbsp;?</> : <>Comment tu t'appelles&nbsp;?</>}</h2>
           <input type="text" value={etat.prenom} autoFocus maxLength={40} autoComplete="given-name" placeholder="Ton prénom"
             onChange={(e) => setEtat({ ...etat, prenom: e.target.value })} />
+          <p className="indice">Il sera écrit sur ta <span className="accent-or">carte 2027</span>, à garder ou à partager.</p>
           {probleme && <p className="erreur">{probleme}</p>}
           <button className="bouton bouton-large" type="submit">Continuer</button>
         </form>
@@ -141,7 +142,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
       {etape === 2 && (
         <form className="ecran" onSubmit={suivant}>
           <h2>{etat.prenom}, quelle est ta date de naissance&nbsp;?</h2>
-          <p className="petit">Elle sert à calculer ton signe, ton chemin de vie et ton année personnelle.</p>
+          <p className="indice">C'est elle qui donne ton <span className="accent-or">chiffre de l'année</span>, celui qui colore tes 12 mois. Pas d'inscription.</p>
           <input type="text" inputMode="numeric" autoComplete="bday" autoFocus placeholder="JJ / MM / AAAA" value={dateTexte}
             aria-label="Date de naissance, jour mois année" onChange={(e) => setDateTexte(formaterDate(e.target.value))} />
           {probleme && <p className="erreur">{probleme}</p>}
@@ -160,14 +161,15 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
             Signe {profil.signe.element === "Eau" || profil.signe.element === "Air" ? "d'" : "de "}
             {profil.signe.element}, gouverné par {profil.signe.planete}. Ton chemin de vie est le {profil.cheminDeVie}.
           </p>
-          <button className="bouton bouton-large" onClick={() => suivant()}>Continuer</button>
+          <p className="indice">Ton chiffre de l'année est calculé. Encore <strong>2 questions</strong> pour trouver ton <span className="accent-or">mois clé</span>.</p>
+          <button className="bouton bouton-large" onClick={() => suivant()}>Voir la suite</button>
         </div>
       )}
 
       {etape === 4 && (
         <div className="ecran">
           <h2>Qu'est-ce que tu veux le plus en 2027&nbsp;?</h2>
-          <p className="petit">Ton rapport mettra l'accent dessus.</p>
+          <p className="indice">On cherche ton <span className="accent-or">mois clé</span> pour ça, et ton rapport mettra l'accent dessus.</p>
           <div className="choix">
             {(Object.keys(ENVIES) as Envie[]).map((k) => (
               <button key={k} className={`choix-btn${etat.envie === k ? " actif" : ""}`}
@@ -182,7 +184,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
       {etape === 5 && (
         <div className="ecran">
           <h2>Et côté cœur, aujourd'hui&nbsp;?</h2>
-          <p className="petit">Pour adapter la partie amour.</p>
+          <p className="indice">Dernière question, pour adapter la partie amour.</p>
           <div className="choix">
             {(Object.keys(SITUATIONS) as Situation[]).map((k) => (
               <button key={k} className={`choix-btn${etat.situation === k ? " actif" : ""}`}
@@ -202,6 +204,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
               <li key={t} className={i < calcul ? "fait" : i === calcul ? "encours" : ""}>{t}</li>
             ))}
           </ul>
+          <p className="indice">Ta carte 2027 arrive…</p>
         </div>
       )}
 
@@ -220,8 +223,18 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   const [visiteur, setVisiteur] = useState("");
   useEffect(() => setVisiteur(idVisiteur()), []);
   const cle = etat.envie ? moisCle(profil.dateNaissance, etat.envie) : null;
+  // Barre d'achat collée en bas tant que l'offre n'est pas à l'écran (mobile).
+  const [offreVisible, setOffreVisible] = useState(true);
+  useEffect(() => {
+    const cible = document.getElementById("commande");
+    if (!cible || !("IntersectionObserver" in window)) return;
+    const o = new IntersectionObserver(([e]) => setOffreVisible(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0.05 });
+    o.observe(cible);
+    return () => o.disconnect();
+  }, []);
   return (
     <div className="resultat">
+      <p className="etiquette centre">Ta carte 2027 est prête</p>
       <CarteAnnee p={profil} />
       <p className="petit centre">Fais une capture de ta carte, c'est cadeau.</p>
 
@@ -255,18 +268,35 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
             <p className="floute" aria-hidden>{FAUX_TEXTE}</p>
           </div>
         ))}
+        {mois.slice(3).map((m, i) => (
+          <div className="ligne-mois verrouille" key={m.numero}>
+            <div className="nom">{MOIS_LONGS[i + 3]}</div>
+            <div><span className="floute" aria-hidden>{m.theme}</span> <Cadenas /></div>
+          </div>
+        ))}
+        <div className="teasers">
+          <div>
+            <div className="fiche-leg">Ton mot de l'année</div>
+            <div className="mot-cache" aria-hidden>Mot secret</div>
+          </div>
+          <div>
+            <div className="fiche-leg">Ta date la plus forte</div>
+            <div className="mot-cache" aria-hidden>Date clé</div>
+          </div>
+        </div>
         <p className="verrou">
           <Cadenas />
-          Les 9 autres mois, l'amour, l'argent, tes 5 dates clés et ton mot de l'année sont dans ton rapport.
+          Tes 12 mois en détail, l'amour, l'argent, tes 5 dates clés, 3 choses à oser et ton mot de l'année sont dans ton rapport.
         </p>
       </div>
 
       <div id="commande" className="offre">
-        <h3>Ton rapport 2027 complet</h3>
+        <h3>{profil.prenom}, débloque ton année <span className="accent-or">complète</span></h3>
         <ul className="inclus">
           <li>Tes 12 mois, avec un conseil concret chaque mois</li>
           <li>{etat.situation === "couple" ? "Ton couple en 2027" : "L'amour en 2027"}, l'argent et le travail, ton énergie</li>
-          <li>Tes 5 dates clés et ton mot de l'année</li>
+          {cle && etat.envie && <li>Ce qu'il faut faire en <strong>{cle}</strong>, ton mois clé</li>}
+          <li>Tes 5 dates clés, 3 choses à oser, 3 à lâcher et ton mot de l'année</li>
           <li>Prêt en 2 minutes, envoyé par email, à garder en PDF</li>
         </ul>
         {erreur && (
@@ -281,7 +311,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           <input type="hidden" name="visiteur" value={visiteur} />
           <label>
             Ton email, pour recevoir ton rapport
-            <input type="email" name="email" required autoComplete="email" />
+            <input type="email" name="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" />
           </label>
           <label className="case">
             <input type="checkbox" name="accord" required />
@@ -292,9 +322,18 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           <button className="bouton bouton-large" type="submit" disabled={envoi}>
             {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport · ${prix.replace(" ", "\u00a0")}`}
           </button>
-          <p className="petit centre">Paiement unique, sans abonnement. Carte, Apple Pay ou Google Pay via Stripe.</p>
+          <p className="petit centre confiance"><Cadenas /> Paiement sécurisé par Stripe · une seule fois, sans abonnement</p>
+          <p className="petit centre">Carte, Apple Pay ou Google Pay. Pas reçu ? On le renvoie ou on te rembourse.</p>
         </form>
       </div>
+
+      {!offreVisible && (
+        <div className="barre-achat">
+          <button className="bouton bouton-large" onClick={() => document.getElementById("commande")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            Débloquer mon année · {prix.replace(" ", "\u00a0")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

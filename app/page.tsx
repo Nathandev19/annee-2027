@@ -11,6 +11,11 @@ function signeDepuisLien(v?: string): string | undefined {
   if (!v) return undefined;
   return SIGNES_PERIODES.find(([nom]) => sansAccent(nom) === sansAccent(v))?.[0];
 }
+// Jours restants avant le 1er janvier 2027, heure de Paris (0 une fois l'année commencée).
+function joursAvant2027(): number {
+  const auj = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  return Math.round((Date.UTC(2027, 0, 1) - Date.parse(auj)) / 86400000);
+}
 const LEA = profilDepuis("Léa", exemple.dateNaissance);
 
 const FAQ = [
@@ -27,6 +32,7 @@ export default async function Accueil({
 }) {
   const { erreur, annule, signe: signeLien } = await searchParams;
   const signe = signeDepuisLien(signeLien);
+  const avant2027 = joursAvant2027();
   const ex = exemple.contenu;
   return (
     <main className="page">
@@ -36,8 +42,11 @@ export default async function Accueil({
         </div>
 
         <section className="hero centre">
-          <h1>{signe ? <><span className="accent-or">{signe}</span>, que te réserve 2027&nbsp;?</> : <>Que te réserve 2027&nbsp;?</>}</h1>
-          <p>Ton chiffre de l'année, tes mois forts et ton mois clé, calculés avec ta date de naissance.</p>
+          {avant2027 > 0 && (
+            <p className="compte">{avant2027 === 1 ? "2027 commence demain" : `2027 commence dans ${avant2027} jours`}</p>
+          )}
+          <h1>{signe ? <><span className="accent-or">{signe}</span>, que te réserve 2027&nbsp;?</> : <>Que te réserve <span className="accent-or">2027</span>&nbsp;?</>}</h1>
+          <p>Ton chiffre de l'année, tes mois forts et ton <span className="accent-or">mois clé</span>, calculés avec ta date de naissance.</p>
         </section>
 
         <Parcours prix={PRIX_AFFICHE} erreur={erreur} annule={!!annule} signeInitial={signe} />
