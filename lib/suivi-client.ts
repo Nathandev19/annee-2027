@@ -3,6 +3,7 @@
 
 const CLE_VISITEUR = "annee2027-visiteur";
 const CLE_SOURCE = "annee2027-source";
+const CLE_EXCLU = "annee2027-exclu";
 const dejaEnvoye = new Set<string>();
 
 export type Source = {
@@ -14,7 +15,24 @@ export type Source = {
   utm_content?: string;
 };
 
+// Navigateurs de l'équipe (ouverture de /admin ou lien ?nosuivi=1) : jamais comptés.
+export function exclure() {
+  try {
+    localStorage.setItem(CLE_EXCLU, "1");
+  } catch {}
+}
+
+export function estExclu(): boolean {
+  try {
+    if (new URLSearchParams(location.search).has("nosuivi")) exclure();
+    return localStorage.getItem(CLE_EXCLU) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function idVisiteur(): string {
+  if (estExclu()) return "exclu";
   try {
     let id = localStorage.getItem(CLE_VISITEUR);
     if (!id) {
@@ -74,7 +92,7 @@ function sourceVisiteur(): Source {
 }
 
 export function suivre(etape: string) {
-  if (typeof window === "undefined" || dejaEnvoye.has(etape)) return;
+  if (typeof window === "undefined" || dejaEnvoye.has(etape) || estExclu()) return;
   dejaEnvoye.add(etape);
   const corps = JSON.stringify({
     visiteur: idVisiteur(),

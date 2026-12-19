@@ -1,9 +1,10 @@
 .admin { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; position: relative; }
 .admin header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .admin header h1 { font-size: 40px; margin: 0; }
-.admin nav { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-.admin nav a, .admin .lien { padding: 6px 12px; border: 1px solid var(--filet); border-radius: 4px; text-decoration: none; color: var(--gris); background: none; font: inherit; cursor: pointer; }
-.admin nav a.actif { color: #14110b; background: var(--or); border-color: var(--or); }
+.admin .periodes { display: flex; gap: 6px; flex-wrap: wrap; font-size: 14px; position: sticky; top: 0; z-index: 2; padding: 10px 0; background: var(--papier); }
+.admin .periodes button, .admin .lien { padding: 6px 12px; border: 1px solid var(--filet); border-radius: 4px; text-decoration: none; color: var(--gris); background: none; font: inherit; cursor: pointer; }
+.admin .periodes button { transition: background .2s, color .2s, border-color .2s; }
+.admin .periodes button.actif { color: #14110b; background: var(--or); border-color: var(--or); }
 .admin section { border-top: 1px solid var(--filet); padding-top: 14px; margin-top: 28px; }
 .admin h2 { font-size: 26px; }
 .admin .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; border: 0; margin-top: 0; padding: 0; }
@@ -30,3 +31,7 @@
   .admin .ligne .barre { grid-column: 1 / -1; grid-row: 2; }
   .admin table { font-size: 12px; }
 }
+.admin .contenu { transition: opacity .25s ease; }
+.admin .contenu.charge { opacity: .45; pointer-events: none; }
+.admin .barre i { transition: width .5s ease; }
+.admin .contenu section:first-child { margin-top: 10px; }

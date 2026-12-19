@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const session = event.data.object;
     const sessionId = session.id;
     // Suivi du trafic : l'achat, une seule fois par session même si Stripe renvoie l'événement.
-    await db()
+    if (session.metadata?.visiteur !== "exclu") await db()
       .from("evenements")
       .upsert(
         { visiteur: session.metadata?.visiteur || `stripe:${sessionId}`, etape: "achat", montant: session.amount_total, commande: sessionId },
