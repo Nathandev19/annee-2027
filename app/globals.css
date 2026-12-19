@@ -3,7 +3,7 @@
 :root {
   --papier: #0b0e1a;
   --encre: #ece4d2;
-  --gris: #a19fae;
+  --gris: #b3b0c0;
   --filet: rgba(236, 228, 210, .16);
   --fond-2: #131729;
   --or: #c9a76a;
@@ -17,26 +17,26 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--papier); color: var(--encre); font-family: var(--f-texte), system-ui, sans-serif; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body { background: var(--papier); color: var(--encre); font-family: var(--f-texte), system-ui, sans-serif; font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4 { font-family: var(--f-titre), Georgia, serif; font-weight: 400; line-height: 1.05; margin: 0 0 .4em; letter-spacing: -.01em; }
-h2 { font-size: 34px; }
+h2 { font-size: 32px; }
 h3 { font-size: 26px; }
 a { color: var(--encre); text-underline-offset: 3px; }
 p { margin: 0 0 1em; }
-.page { max-width: 640px; margin: 0 auto; padding: 20px 20px 60px; }
+.page { max-width: 640px; margin: 0 auto; padding: 16px 18px 60px; padding-bottom: max(60px, env(safe-area-inset-bottom)); }
 .centre { text-align: center; }
-.petit { font-size: 13px; color: var(--gris); }
+.petit { font-size: 14px; color: var(--gris); }
 .accent { color: var(--accent); }
 .nowrap { white-space: nowrap; }
 
 /* En-tête du site */
-.marque { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--filet); padding-bottom: 10px; margin-bottom: 28px; font-size: 13px; }
+.marque { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--filet); padding-bottom: 10px; margin-bottom: 20px; font-size: 13px; }
 .marque strong { font-family: var(--f-titre), serif; font-weight: 400; font-size: 22px; }
 
 /* Accueil */
-.hero h1 { font-size: clamp(48px, 14vw, 78px); line-height: .95; margin: 4px 0 14px; }
+.hero h1 { font-size: clamp(42px, 12vw, 72px); line-height: 1; letter-spacing: -.02em; margin: 4px 0 12px; }
 .hero h1 em { font-style: italic; }
-.hero p { font-size: 18px; color: var(--gris); max-width: 24em; margin-left: auto; margin-right: auto; }
+.hero p { font-size: 17px; line-height: 1.5; margin-bottom: 20px; color: var(--gris); max-width: 24em; margin-left: auto; margin-right: auto; }
 .bloc { border-top: 1px solid var(--filet); padding-top: 18px; margin-top: 40px; }
 .bloc > h2:first-child { margin-top: 0; }
 
@@ -192,3 +192,28 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .attente { padding-top: 28px; }
 .attente .carte-annee { width: min(210px, 58vw); }
 .attente .calcul { text-align: left; font-size: 15px; gap: 9px; max-width: 340px; margin: 0 auto 16px; }
+
+/* Accueil optimisé mobile (trafic TikTok) : action visible dès le premier écran */
+.accent-or { color: var(--or); }
+.consigne { font-size: 15px; font-weight: 500; margin: 0; }
+.reassurance { font-size: 13px; color: var(--gris); margin: 0; letter-spacing: .01em; }
+.lien { font: inherit; font-size: 15px; background: none; border: 0; color: var(--encre); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px; justify-self: center; }
+.signes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.signe-btn { font: inherit; color: var(--encre); background: var(--fond-2); border: 1px solid var(--filet); border-radius: 6px; padding: 10px 4px 9px;
+  display: grid; justify-items: center; gap: 1px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s, transform .1s; touch-action: manipulation; }
+.signe-btn:hover, .signe-btn.actif { border-color: var(--or); }
+.signe-btn:active { transform: scale(.97); }
+.signe-glyphe { font-family: 'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols', serif; font-size: 24px; line-height: 1.15; color: var(--or); }
+.signe-nom { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.signe-dates { font-size: 11px; color: var(--gris); line-height: 1.2; white-space: nowrap; }
+.apercu-gratuit { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: start; }
+.apercu-carte { width: 132px; height: 218px; overflow: hidden; }
+.apercu-carte .carte-annee { width: 300px; transform: scale(.44); transform-origin: top left; margin: 0; }
+.etiquette { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--or); margin: 0 0 8px; }
+.apercu-gratuit .inclus { margin-bottom: 16px; font-size: 15px; line-height: 1.45; }
+.relance { margin-top: 44px; display: grid; gap: 12px; }
+.relance h2 { margin: 0; }
+@media (max-width: 360px) { .signe-dates { font-size: 10px; } .apercu-gratuit { grid-template-columns: 1fr; } .apercu-carte { margin: 0 auto; } }
+/* Pendant les questions, on cache le reste de la page pour garder l'attention sur le quiz. */
+.page:has(.parcours[data-etape="1"], .parcours[data-etape="2"], .parcours[data-etape="3"], .parcours[data-etape="4"], .parcours[data-etape="5"], .parcours[data-etape="6"]) :is(.bloc, .relance) { display: none; }
+.page:has(.parcours[data-etape="7"]) .decouvrir { display: none; }
