@@ -7,6 +7,14 @@ export const MOIS_LONGS = [
 ];
 const ORDRE = ["Bélier", "Taureau", "Gémeaux", "Cancer", "Lion", "Vierge", "Balance", "Scorpion", "Sagittaire", "Capricorne", "Verseau", "Poissons"];
 
+// Ordre de la grille d'accueil (année civile) et dates approximatives de chaque signe.
+export const SIGNES_PERIODES: [string, string][] = [
+  ["Bélier", "21 mars – 19 avr."], ["Taureau", "20 avr. – 20 mai"], ["Gémeaux", "21 mai – 20 juin"],
+  ["Cancer", "21 juin – 22 juil."], ["Lion", "23 juil. – 22 août"], ["Vierge", "23 août – 22 sept."],
+  ["Balance", "23 sept. – 22 oct."], ["Scorpion", "23 oct. – 21 nov."], ["Sagittaire", "22 nov. – 21 déc."],
+  ["Capricorne", "22 déc. – 19 janv."], ["Verseau", "20 janv. – 18 févr."], ["Poissons", "19 févr. – 20 mars"],
+];
+
 export function classeElement(element: string): string {
   return { Feu: "el-feu", Terre: "el-terre", Air: "el-air", Eau: "el-eau" }[element] ?? "";
 }

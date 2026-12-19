@@ -1,8 +1,17 @@
 import Link from "next/link";
 import exemple from "@/content/exemple.json";
 import { LEGAL, PRIX_AFFICHE } from "@/lib/config";
+import { profilDepuis } from "@/lib/astro";
 import Parcours from "./Parcours";
-import { Roue } from "./Composants";
+import { CarteAnnee, SIGNES_PERIODES } from "./Composants";
+
+// ?signe=scorpion (lien de la série TikTok) : l'accueil s'adresse directement à ce signe.
+const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function signeDepuisLien(v?: string): string | undefined {
+  if (!v) return undefined;
+  return SIGNES_PERIODES.find(([nom]) => sansAccent(nom) === sansAccent(v))?.[0];
+}
+const LEA = profilDepuis("Léa", exemple.dateNaissance);
 
 const FAQ = [
   ["C'est quoi, exactement ?", "Un rapport personnel sur ton année 2027, écrit à partir de ton signe et de ta numérologie : tes 12 mois, l'amour, l'argent, tes dates clés. C'est un divertissement, à lire comme un horoscope très détaillé."],
@@ -14,9 +23,10 @@ const FAQ = [
 export default async function Accueil({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; annule?: string }>;
+  searchParams: Promise<{ erreur?: string; annule?: string; signe?: string }>;
 }) {
-  const { erreur, annule } = await searchParams;
+  const { erreur, annule, signe: signeLien } = await searchParams;
+  const signe = signeDepuisLien(signeLien);
   const ex = exemple.contenu;
   return (
     <main className="page">
@@ -26,20 +36,34 @@ export default async function Accueil({
         </div>
 
         <section className="hero centre">
-          <Roue petite />
-          <h1>Que te réserve 2027&nbsp;?</h1>
-          <p>Ton signe et ta date de naissance révèlent ton chiffre de l'année, tes mois forts et ton mois clé.</p>
+          <h1>{signe ? <><span className="accent-or">{signe}</span>, que te réserve 2027&nbsp;?</> : <>Que te réserve 2027&nbsp;?</>}</h1>
+          <p>Ton chiffre de l'année, tes mois forts et ton mois clé, calculés avec ta date de naissance.</p>
         </section>
 
-        <Parcours prix={PRIX_AFFICHE} erreur={erreur} annule={!!annule} />
+        <Parcours prix={PRIX_AFFICHE} erreur={erreur} annule={!!annule} signeInitial={signe} />
 
-        <section className="bloc">
-          <h2>Comment c'est calculé</h2>
-          <p>
-            Ton signe vient de ton jour de naissance. Ton chemin de vie et ton année personnelle se calculent en additionnant les
-            chiffres de ta date de naissance, selon la numérologie classique. Chaque mois de 2027 a ensuite son propre chiffre, qui
-            donne sa couleur et ton niveau d'énergie. Le rapport est écrit à partir de tout ça, pour toi.
-          </p>
+        <section className="bloc decouvrir">
+          <h2>Ce que tu découvres</h2>
+          <div className="apercu-gratuit">
+            <div className="apercu-carte" aria-hidden>
+              <CarteAnnee p={LEA} />
+            </div>
+            <div>
+              <p className="etiquette">Gratuit, tout de suite</p>
+              <ul className="inclus">
+                <li>Ta carte 2027 à capturer</li>
+                <li>Ton chiffre de l'année et ce qu'il annonce</li>
+                <li>Ta courbe d'énergie sur 12 mois</li>
+                <li>Ton mois clé pour ce que tu veux le plus</li>
+              </ul>
+              <p className="etiquette">Rapport complet · {PRIX_AFFICHE}</p>
+              <ul className="inclus">
+                <li>Tes 12 mois en détail, avec un conseil chaque mois</li>
+                <li>Amour, argent, travail, et tes 5 dates clés</li>
+                <li>En 2 minutes, par email et en PDF</li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section className="bloc">
@@ -56,6 +80,15 @@ export default async function Accueil({
         </section>
 
         <section className="bloc">
+          <h2>Comment c'est calculé</h2>
+          <p>
+            Ton signe vient de ton jour de naissance. Ton chemin de vie et ton année personnelle se calculent en additionnant les
+            chiffres de ta date de naissance, selon la numérologie classique. Chaque mois de 2027 a ensuite son propre chiffre, qui
+            donne sa couleur et ton niveau d'énergie. Le rapport est écrit à partir de tout ça, pour toi.
+          </p>
+        </section>
+
+        <section className="bloc">
           <h2>Questions</h2>
           {FAQ.map(([q, r]) => (
             <details key={q} className="faq">
@@ -63,6 +96,12 @@ export default async function Accueil({
               <p>{r}</p>
             </details>
           ))}
+        </section>
+
+        <section className="centre relance">
+          <h2>À toi de voir ton année</h2>
+          <a href="#parcours" className="bouton bouton-large">Choisir mon signe</a>
+          <p className="reassurance">Aperçu gratuit · 1 minute · sans inscription</p>
         </section>
 
         <footer>

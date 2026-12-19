@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ENVIES, Envie, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { ENVIES, Envie, GLYPHES, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
 import { idVisiteur, suivre } from "@/lib/suivi-client";
-import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau } from "./Composants";
+import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, SIGNES_PERIODES } from "./Composants";
 
 const CLE = "annee2027-parcours";
 const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
@@ -13,9 +13,22 @@ const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année per
 
 type Etat = { prenom: string; date: string; envie?: Envie; situation?: Situation };
 
-export default function Parcours({ prix, erreur, annule }: { prix: string; erreur?: string; annule?: boolean }) {
+// "14032001" -> "14 / 03 / 2001" pendant la frappe (clavier numérique, pas de calendrier à faire défiler).
+function formaterDate(brut: string): string {
+  const c = brut.replace(/\D/g, "").slice(0, 8);
+  return [c.slice(0, 2), c.slice(2, 4), c.slice(4)].filter(Boolean).join(" / ");
+}
+function dateIso(texte: string): string {
+  const c = texte.replace(/\D/g, "");
+  return c.length === 8 ? `${c.slice(4)}-${c.slice(2, 4)}-${c.slice(0, 2)}` : "";
+}
+
+export default function Parcours({ prix, erreur, annule, signeInitial }: { prix: string; erreur?: string; annule?: boolean; signeInitial?: string }) {
   const [etape, setEtape] = useState(0);
   const [etat, setEtat] = useState<Etat>({ prenom: "", date: "" });
+  const [choisi, setChoisi] = useState(signeInitial ?? "");
+  const [grille, setGrille] = useState(!signeInitial);
+  const [dateTexte, setDateTexte] = useState("");
   const [profil, setProfil] = useState<Profil | null>(null);
   const [probleme, setProbleme] = useState("");
   const [calcul, setCalcul] = useState(0);
@@ -62,10 +75,12 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
       setEtat({ ...etat, prenom: etat.prenom.trim() });
     }
     if (etape === 2) {
+      const iso = dateIso(dateTexte);
       try {
-        setProfil(profilDepuis(etat.prenom, etat.date));
+        setProfil(profilDepuis(etat.prenom, iso));
+        setEtat({ ...etat, date: iso });
       } catch {
-        return setProbleme("Cette date de naissance n'est pas valide.");
+        return setProbleme("Écris ta date comme ça : 14 / 03 / 2001.");
       }
     }
     setProbleme("");
@@ -76,7 +91,7 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
   const el = profil ? classeElement(profil.signe.element) : "";
 
   return (
-    <div id="parcours" className={`parcours ${el}`}>
+    <div id="parcours" className={`parcours ${el}`} data-etape={etape}>
       {etape >= 1 && etape <= 6 && (
         <div className="progression" aria-hidden>
           <div style={{ width: `${progression * 100}%` }} />
@@ -85,14 +100,37 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
 
       {etape === 0 && (
         <div className="ecran centre">
-          <button className="bouton bouton-large" onClick={() => setEtape(1)}>Découvrir mon année 2027</button>
-          <p className="petit">1 minute · aperçu gratuit, sans inscription</p>
+          {!grille && choisi && (
+            <>
+              <button className="bouton bouton-large" onClick={() => setEtape(1)}>
+                Voir mon année 2027 <span className="nowrap">{GLYPHES[choisi]} {choisi}</span>
+              </button>
+              <button className="lien" onClick={() => setGrille(true)}>Pas {choisi}&nbsp;? Choisis ton signe</button>
+            </>
+          )}
+          {grille && (
+            <>
+              <p className="consigne">Choisis ton signe pour commencer</p>
+              <div className="signes">
+                {SIGNES_PERIODES.map(([nom, periode]) => (
+                  <button key={nom} className={`signe-btn${choisi === nom ? " actif" : ""}`}
+                    onClick={() => { setChoisi(nom); setEtape(1); }}>
+                    <span className="signe-glyphe">{GLYPHES[nom]}</span>
+                    <span className="signe-nom">{nom}</span>
+                    <span className="signe-dates">{periode}</span>
+                  </button>
+                ))}
+              </div>
+              <button className="lien" onClick={() => setEtape(1)}>Je ne connais pas mon signe</button>
+            </>
+          )}
+          <p className="reassurance">Gratuit · 1 minute · sans inscription</p>
         </div>
       )}
 
       {etape === 1 && (
         <form className="ecran" onSubmit={suivant}>
-          <h2>Comment tu t'appelles&nbsp;?</h2>
+          <h2>{choisi ? <>{choisi}, comment tu t'appelles&nbsp;?</> : <>Comment tu t'appelles&nbsp;?</>}</h2>
           <input type="text" value={etat.prenom} autoFocus maxLength={40} autoComplete="given-name" placeholder="Ton prénom"
             onChange={(e) => setEtat({ ...etat, prenom: e.target.value })} />
           {probleme && <p className="erreur">{probleme}</p>}
@@ -104,7 +142,8 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
         <form className="ecran" onSubmit={suivant}>
           <h2>{etat.prenom}, quelle est ta date de naissance&nbsp;?</h2>
           <p className="petit">Elle sert à calculer ton signe, ton chemin de vie et ton année personnelle.</p>
-          <input type="date" value={etat.date} min="1920-01-01" max="2020-12-31" onChange={(e) => setEtat({ ...etat, date: e.target.value })} />
+          <input type="text" inputMode="numeric" autoComplete="bday" autoFocus placeholder="JJ / MM / AAAA" value={dateTexte}
+            aria-label="Date de naissance, jour mois année" onChange={(e) => setDateTexte(formaterDate(e.target.value))} />
           {probleme && <p className="erreur">{probleme}</p>}
           <button className="bouton bouton-large" type="submit">Continuer</button>
         </form>
@@ -114,6 +153,9 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
         <div className="ecran centre">
           <Constellation signe={profil.signe.nom} taille={200} />
           <h2>Tu es {profil.signe.nom}</h2>
+          {choisi && choisi !== profil.signe.nom && (
+            <p className="petit">Ta date de naissance te place en {profil.signe.nom}, pas en {choisi}. On part sur le bon signe.</p>
+          )}
           <p>
             Signe {profil.signe.element === "Eau" || profil.signe.element === "Air" ? "d'" : "de "}
             {profil.signe.element}, gouverné par {profil.signe.planete}. Ton chemin de vie est le {profil.cheminDeVie}.
