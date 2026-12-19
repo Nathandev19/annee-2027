@@ -202,6 +202,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <section className="kpis">
         <div><span>Visiteurs</span><strong>{humains.length}</strong></div>
         <div><span>Aperçus vus</span><strong>{nb("apercu")}</strong><em>{pct(nb("apercu"), humains.length)}</em></div>
+        <div><span>Emails récupérés</span><strong>{nb("cadeau")}</strong><em>{pct(nb("cadeau"), humains.length)}</em></div>
         <div><span>Paiements lancés</span><strong>{nb("paiement")}</strong></div>
         <div><span>Ventes</span><strong>{ventes}</strong><em>{pct(nb("achat"), humains.length)} des visiteurs</em></div>
         <div><span>Chiffre d'affaires</span><strong>{euros(ca)}</strong></div>
