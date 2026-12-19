@@ -2,10 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ENVIES, Envie, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { idVisiteur, suivre } from "@/lib/suivi-client";
 import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau } from "./Composants";
 
 const CLE = "annee2027-parcours";
 const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
+// Nom de chaque écran dans le suivi du trafic (/admin). L'écran 6 (calcul) est automatique.
+const NOMS_SUIVI: Record<number, string> = { 0: "accueil", 1: "prenom", 2: "date", 3: "signe", 4: "envie", 5: "coeur", 7: "apercu" };
 const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année personnelle 2027", "Tes 12 mois personnels", "Ton mois clé"];
 
 type Etat = { prenom: string; date: string; envie?: Envie; situation?: Situation };
@@ -38,6 +41,14 @@ export default function Parcours({ prix, erreur, annule }: { prix: string; erreu
     const fin = setTimeout(() => setEtape(7), 650 * (ETAPES_CALCUL.length + 1));
     return () => { clearInterval(t); clearTimeout(fin); };
   }, [etape]);
+
+  useEffect(() => {
+    if (NOMS_SUIVI[etape]) suivre(NOMS_SUIVI[etape]);
+  }, [etape]);
+
+  useEffect(() => {
+    if (annule) suivre("annule");
+  }, [annule]);
 
   useEffect(() => {
     if (etape > 0) document.getElementById("parcours")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -164,6 +175,8 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   const energies = mois.map((m) => m.energie);
   const min = Math.min(...energies);
   const calmes = energies.flatMap((e, i) => (e === min ? [MOIS_LONGS[i]] : []));
+  const [visiteur, setVisiteur] = useState("");
+  useEffect(() => setVisiteur(idVisiteur()), []);
   const cle = etat.envie ? moisCle(profil.dateNaissance, etat.envie) : null;
   return (
     <div className="resultat">
@@ -218,11 +231,12 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
         )}
         {annule && <p className="petit">Paiement annulé. Tout est resté là, tu peux reprendre quand tu veux.</p>}
-        <form className="commande" action="/api/checkout" method="post" onSubmit={() => setEnvoi(true)}>
+        <form className="commande" action="/api/checkout" method="post" onSubmit={() => { setEnvoi(true); suivre("paiement"); }}>
           <input type="hidden" name="prenom" value={profil.prenom} />
           <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
           <input type="hidden" name="envie" value={etat.envie ?? ""} />
           <input type="hidden" name="situation" value={etat.situation ?? ""} />
+          <input type="hidden" name="visiteur" value={visiteur} />
           <label>
             Ton email, pour recevoir ton rapport
             <input type="email" name="email" required autoComplete="email" />
