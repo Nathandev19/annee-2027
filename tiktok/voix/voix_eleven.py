@@ -5,8 +5,9 @@ voix, out, script = sys.argv[1:4]
 os.makedirs(out, exist_ok=True)
 S = json.load(open(script))
 PAUSE, FIN_SCENE, t, pistes, minutage = 0.25, 0.4, 0.5, [], []
-def tts(texte, f):
-    corps = json.dumps({"text": texte, "model_id": "eleven_multilingual_v2", "language_code": "fr",
+def tts(texte, f, avant="", apres=""):
+    # avant/apres : phrases voisines, pour une intonation continue d'une phrase à l'autre.
+    corps = json.dumps({"text": texte, "previous_text": avant, "next_text": apres, "model_id": "eleven_multilingual_v2", "language_code": "fr",
                         "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.3, "speed": 1.05}}).encode()
     req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voix}/with-timestamps?output_format=mp3_44100_128",
                                  data=corps, headers={"Content-Type": "application/json"})
@@ -15,12 +16,14 @@ def tts(texte, f):
     return r["alignment"]
 def duree(f):
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True).stdout)
+toutes = [aff for sc in S["scenes"] for aff, _ in sc["phrases"]]
+k = 0
 for si, sc in enumerate(S["scenes"]):
     debut = t
     for pi, (aff, dit) in enumerate(sc["phrases"]):
         f = f"{out}/s{si}_{pi}.mp3"
         dit = None  # ElevenLabs lit bien les nombres : on lit le texte affiché, pour un calage exact.
-        al = tts(aff, f)
+        al = tts(aff, f, " ".join(toutes[max(0, k - 2):k]), toutes[k + 1] if k + 1 < len(toutes) else ""); k += 1
         d = duree(f)
         mots = []
         for m in aff.split():
