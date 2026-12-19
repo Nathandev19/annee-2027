@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/lib/clients";
 import { estAdmin } from "@/lib/admin";
 import { connexion, deconnexion } from "./actions";
+import { Contenu, Exclure } from "./Client";
 import "./admin.css";
 
 export const metadata: Metadata = { title: "Admin · Ton année 2027", robots: { index: false, follow: false } };
@@ -88,6 +88,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   if (!(await estAdmin())) {
     return (
       <main className="admin connexion">
+        <Exclure />
         <h1>Admin</h1>
         <form action={connexion}>
           <input type="password" name="mdp" placeholder="Mot de passe" autoFocus autoComplete="current-password" />
@@ -188,19 +189,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <main className="admin">
+      <Exclure />
       <header>
         <h1>Trafic</h1>
-        <nav>
-          {Object.entries(PERIODES).map(([k, [label]]) => (
-            <Link key={k} href={`/admin?p=${k}`} className={k === periode ? "actif" : ""}>
-              {label}
-            </Link>
-          ))}
-          <form action={deconnexion}>
-            <button className="lien">Sortir</button>
-          </form>
-        </nav>
+        <form action={deconnexion}>
+          <button className="lien">Sortir</button>
+        </form>
       </header>
+
+      <Contenu periodes={Object.entries(PERIODES).map(([k, [label]]) => [k, label])} actuelle={periode}>
 
       <section className="kpis">
         <div><span>Visiteurs</span><strong>{humains.length}</strong></div>
@@ -281,6 +278,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </table>
         {!ventesRecentes?.length && <p className="petit">Aucune commande sur cette période.</p>}
       </section>
+      </Contenu>
     </main>
   );
 }
