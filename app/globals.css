@@ -217,3 +217,23 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 /* Pendant les questions, on cache le reste de la page pour garder l'attention sur le quiz. */
 .page:has(.parcours[data-etape="1"], .parcours[data-etape="2"], .parcours[data-etape="3"], .parcours[data-etape="4"], .parcours[data-etape="5"], .parcours[data-etape="6"]) :is(.bloc, .relance) { display: none; }
 .page:has(.parcours[data-etape="7"]) .decouvrir { display: none; }
+
+/* Textes d'envie sous chaque étape */
+.indice { font-size: 15px; color: var(--gris); margin: 0; line-height: 1.5; }
+.indice strong { color: var(--encre); font-weight: 600; }
+.hero .compte { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--or);
+  border: 1px solid rgba(201,167,106,.45); border-radius: 999px; padding: 4px 12px; margin: 0 0 12px; }
+/* Mois verrouillés et teasers floutés */
+.ligne-mois.verrouille { padding: 10px 0; align-items: center; }
+.ligne-mois.verrouille .floute { grid-column: auto; font-family: var(--f-titre), serif; font-size: 18px; color: var(--encre); }
+.ligne-mois.verrouille svg { vertical-align: -2px; margin-left: 6px; color: var(--or); }
+.teasers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.teasers > div { border: 1px dashed rgba(201,167,106,.5); border-radius: 6px; padding: 12px; }
+.mot-cache { font-family: var(--f-titre), serif; font-size: 26px; color: var(--accent); filter: blur(7px); user-select: none; }
+.confiance svg { vertical-align: -3px; margin-right: 4px; }
+.offre h3 { font-size: 28px; }
+/* Barre d'achat collée en bas de l'écran sur le résultat */
+.barre-achat { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(11,14,26,0), rgba(11,14,26,.92) 30%); animation: entree .3s ease; }
+.barre-achat .bouton { max-width: 608px; margin: 0 auto; display: block; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.page:has(.parcours[data-etape="7"]) .relance { display: none; }
