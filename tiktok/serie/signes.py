@@ -88,14 +88,20 @@ S = {
 }
 SAISONS = ["Janvier → Mars", "Avril → Juin", "Juillet → Septembre", "Octobre → Décembre"]
 def dit(s): return s.replace("2027", "deux mille vingt-sept")
+# Version parlée : on raconte au lieu de lister (« Début d'année… » plutôt que « De janvier à mars, »).
+ORAL = [("De janvier à mars, ", "Début d'année… "), ("D'avril à juin, ", "Au printemps, "),
+        ("De juillet à septembre, ", "Cet été… "), ("D'octobre à décembre, ", "Et à l'automne, ")]
+def oral(txt, k):
+    a, b = ORAL[k]
+    return b + txt[len(a):] if txt.startswith(a) else txt
 def script(nom):
     art, coul, h, p, e, a, cle, raison, mots = S[nom]
     phr = lambda x: [x, dit(x) if "2027" in x else None]
-    sc = [{"type": "intro", "signe": nom, "couleur": coul, "phrases": [phr(f"Tu es {nom} ? Alors voilà à quoi va ressembler ton 2027, mois par mois.")]}]
-    for lab, txt, m in zip(SAISONS, [h, p, e, a], mots):
-        sc.append({"type": "saison", "signe": nom, "couleur": coul, "label": lab, "mots": m, "phrases": [phr(txt)]})
-    sc.append({"type": "cle", "signe": nom, "couleur": coul, "mois": cle, "phrases": [phr(f"Ton mois clé : {cle.lower()}."), phr(raison)]})
-    sc.append({"type": "outro", "signe": nom, "couleur": coul, "phrases": [phr("Ton année exacte dépend de ta date de naissance. Ton rapport complet est en lien dans la bio."), phr(f"Écris {nom} en commentaire si c'est toi.")]})
+    sc = [{"type": "intro", "signe": nom, "couleur": coul, "phrases": [phr(f"Attends… t'es {nom} ? Reste deux secondes, parce que ton 2027… il va te surprendre.")]}]
+    for k, (lab, txt, m) in enumerate(zip(SAISONS, [h, p, e, a], mots)):
+        sc.append({"type": "saison", "signe": nom, "couleur": coul, "label": lab, "mots": m, "phrases": [phr(oral(txt, k))]})
+    sc.append({"type": "cle", "signe": nom, "couleur": coul, "mois": cle, "phrases": [phr(f"Et ton mois clé… c'est {cle.lower()}."), phr(raison)]})
+    sc.append({"type": "outro", "signe": nom, "couleur": coul, "phrases": [phr("Après, ton année exacte dépend de ta date de naissance. Ton rapport complet, il est en lien dans la bio."), phr(f"Et si t'es {nom}, écris-le en commentaire.")]})
     return {"titre": f"Tu es {nom} ? Ton 2027", "scenes": sc}
 if __name__ == "__main__":
     import json, sys, os
