@@ -33,7 +33,7 @@ export function estExclu(): boolean {
     if (!HOTES_SUIVIS.has(location.hostname)) return true;
     if (document.cookie.includes(`${CLE_EXCLU}=1`)) return true;
     // Navigateurs pilotés (tests automatisés, captures Vercel, robots) : jamais comptés.
-    if (navigator.webdriver || /HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel|bot|crawl|spider/i.test(navigator.userAgent)) return true;
+    if (navigator.webdriver || /HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel|Claude\/|bot|crawl|spider/i.test(navigator.userAgent)) return true;
     return localStorage.getItem(CLE_EXCLU) === "1";
   } catch {
     return false;

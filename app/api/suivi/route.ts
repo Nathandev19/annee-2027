@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!/^https:\/\/(www\.)?ton2027\.app(\/|$)/.test(origine)) return NextResponse.json({ ok: true });
   if (!h.get("accept-language")) return NextResponse.json({ ok: true });
   // Les robots (prévisualisations de liens, crawlers) faussent les chiffres.
-  if (/bot|crawl|spider|preview|facebookexternalhit|HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel/i.test(req.headers.get("user-agent") ?? "")) {
+  if (/bot|crawl|spider|preview|facebookexternalhit|HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel|Claude\//i.test(req.headers.get("user-agent") ?? "")) {
     return NextResponse.json({ ok: true });
   }
   const { error } = await db().from("evenements").insert({
