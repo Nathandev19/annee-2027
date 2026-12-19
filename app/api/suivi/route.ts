@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const visiteur = court(b.visiteur, 64);
   if (!ETAPES.has(etape) || !visiteur || visiteur === "exclu") return NextResponse.json({ ok: false }, { status: 400 });
   // Les robots (prévisualisations de liens, crawlers) faussent les chiffres.
-  if (/bot|crawl|spider|preview|facebookexternalhit/i.test(req.headers.get("user-agent") ?? "")) {
+  if (/bot|crawl|spider|preview|facebookexternalhit|HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel/i.test(req.headers.get("user-agent") ?? "")) {
     return NextResponse.json({ ok: true });
   }
   const { error } = await db().from("evenements").insert({
