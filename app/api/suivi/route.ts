@@ -14,6 +14,13 @@ export async function POST(req: Request) {
   const etape = String(b.etape ?? "");
   const visiteur = court(b.visiteur, 64);
   if (!ETAPES.has(etape) || !visiteur || visiteur === "exclu") return NextResponse.json({ ok: false }, { status: 400 });
+  // Seuls les vrais visiteurs du vrai site comptent : pas les prévisualisations, pas l'équipe, pas les robots.
+  const h = req.headers;
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true });
+  if ((h.get("cookie") ?? "").includes("annee2027-exclu=1")) return NextResponse.json({ ok: true });
+  const origine = h.get("origin") ?? h.get("referer") ?? "";
+  if (!/^https:\/\/(www\.)?ton2027\.app(\/|$)/.test(origine)) return NextResponse.json({ ok: true });
+  if (!h.get("accept-language")) return NextResponse.json({ ok: true });
   // Les robots (prévisualisations de liens, crawlers) faussent les chiffres.
   if (/bot|crawl|spider|preview|facebookexternalhit|HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel/i.test(req.headers.get("user-agent") ?? "")) {
     return NextResponse.json({ ok: true });
