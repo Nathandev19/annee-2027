@@ -60,17 +60,23 @@ function maison(S, fac, cote, z, larg = 4.2, haut = 6.3, prof = 7) {
   // cheminée
   boite(S, 0.6, 1.4, 0.6, coul(0x8a6d5c), x + cote * 1.2, haut + 1.6, z + 0.9);
 }
+let HALO = null;
 function lampadaire(S, x, z, lumiere) {
   boite(S, 0.12, 3.6, 0.12, coul(0x23262a, 0.5), x, 1.8, z);
   boite(S, 0.5, 0.1, 0.12, coul(0x23262a, 0.5), x - Math.sign(x) * 0.25, 3.6, z);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1cf }));
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1cf, fog: false }));
   b.position.set(x - Math.sign(x) * 0.45, 3.45, z); S.add(b);
   const l = new THREE.PointLight(0xffc98a, lumiere ? 4 : 0, 9, 1.6); l.position.copy(b.position); S.add(l);
   // cône de lumière visible (allumé seulement la nuit)
   const cg = new THREE.ConeGeometry(2.0, 3.4, 24, 1, true); cg.translate(0, -1.7, 0);
   const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   cone.position.copy(b.position); cone.visible = false; S.add(cone);
-  (S.userData.lampes = S.userData.lampes || []).push({ l, cone, jour: lumiere ? 4 : 0, b });
+  // halo lumineux autour de l'ampoule (visible la nuit, la brume « s'allume »)
+  if (!HALO) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.15, 'rgba(255,255,255,.55)'); r.addColorStop(0.45, 'rgba(255,255,255,.14)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); HALO = new THREE.CanvasTexture(c); }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color: 0xb8c8ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.scale.setScalar(3.2); halo.position.copy(b.position); halo.visible = false; S.add(halo);
+  (S.userData.lampes = S.userData.lampes || []).push({ l, cone, jour: lumiere ? 4 : 0, b, halo });
 }
 function banc(S, x, z, rot = 0) {
   const g = new THREE.Group(); const bois = coul(0x7a5236), fer = coul(0x2b2b2b, 0.5);
