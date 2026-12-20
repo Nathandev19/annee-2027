@@ -1,0 +1,153 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; }
+  #decor { position: absolute; left: -100px; top: 0; width: 1280px; height: 1920px; object-fit: cover; }
+  canvas, svg.couche { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  #st { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font: 900 84px/1.12 "Liberation Sans", Arial, sans-serif;
+        color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; letter-spacing: 1px; }
+  #st b { color: #ffd400; }
+  #hud { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
+  .pastille { display: inline-block; background: #111; color: #fff; font: 800 34px "Liberation Sans", Arial; padding: 12px 26px; border-radius: 40px; letter-spacing: 2px; }
+  .pastille i { font-style: normal; color: #ffd400; }
+  #titre { position: absolute; left: 70px; right: 70px; top: 220px; text-align: center; font: 900 78px/1.1 "Liberation Sans", Arial;
+           color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; }
+</style></head>
+<body>
+<div id="scene">
+  <img id="decor">
+  <canvas id="brumeA" width="1080" height="1920"></canvas>
+  <svg class="couche" id="persosA" viewBox="0 0 1080 1920"></svg>
+  <canvas id="brumeB" width="1080" height="1920"></canvas>
+  <svg class="couche" id="persosB" viewBox="0 0 1080 1920"></svg>
+</div>
+<div id="hud"></div><div id="titre"></div><div id="st"></div>
+<script src="marionnette.js"></script>
+<script src="persos.js"></script>
+<script>
+let PLAN, M, DECORS = {}, PLANS = [], GROUPES = [];
+const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const lerp = (a, b, k) => a + (b - a) * k;
+const L = (a, b, k) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : lerp(a, b, k);
+const val = (v, k) => (v && typeof v === "object" && "de" in v) ? L(v.de, v.a, ease(k)) : v;
+
+window.charger = async function (chemin) {
+  PLAN = await (await fetch("file://" + chemin)).json();
+  M = await (await fetch("file://" + PLAN.minutage)).json();
+  // instants des plans : chaque plan couvre une part de sa scène (phrase)
+  const parScene = {};
+  PLAN.plans.forEach((p) => (parScene[p.scene] = (parScene[p.scene] || 0) + (p.poids || 1)));
+  const fait = {};
+  for (const p of PLAN.plans) {
+    const sc = M.scenes[p.scene], d = sc.b - sc.a, tot = parScene[p.scene];
+    const deb = sc.a + d * (fait[p.scene] || 0) / tot;
+    fait[p.scene] = (fait[p.scene] || 0) + (p.poids || 1);
+    PLANS.push({ ...p, a: deb, b: sc.a + d * fait[p.scene] / tot });
+  }
+  for (const k of new Set(PLAN.plans.map((p) => p.decor))) {
+    const im = new Image(); im.src = "file://" + PLAN.decors + "/" + k + ".png"; await im.decode(); DECORS[k] = im.src;
+  }
+  // sous-titres : 3 mots max, coupés à la ponctuation
+  let g = [];
+  M.mots.forEach((m, i) => {
+    g.push(i); const n = M.mots[i + 1];
+    if (g.length === 3 || /[.,:;?!…]$/.test(m.mot) || !n || n.p !== m.p || n.s !== m.s) { GROUPES.push(g); g = []; }
+  });
+  document.getElementById("hud").innerHTML = PLAN.hud ? `<span class="pastille">${PLAN.hud}</span>` : "";
+  return M.duree;
+};
+
+function bouche(t, parle) {
+  if (!parle) return 0;
+  for (const m of M.mots) if (t >= m.a && t <= m.b) return 0.25 + 0.75 * Math.abs(Math.sin((t - m.a) * Math.PI * 6.5));
+  return 0;
+}
+function cligne(t, graine) {
+  const per = 3.1 + graine * 0.7, x = (t + graine * 1.3) % per;
+  return x < 0.14 ? Math.sin(x / 0.14 * Math.PI) : 0;
+}
+
+function brume(cv, b, k, t, persos) {
+  const c = cv.getContext("2d"); c.clearRect(0, 0, 1080, 1920);
+  if (!b) return;
+  const dens = val(b.densite, k) ?? 0.8;
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = `rgba(222,225,238,${dens})`; c.fillRect(0, 0, 1080, 1920);
+  // nappes en aplat avec contour (style dessin)
+  if (b.nappes !== false) {
+    const sol = b.sol ?? 1600;
+    for (let r = 0; r < 3; r++) for (let i = -1; i < 7; i++) {
+      const h = Math.abs(Math.sin(i * 12.9898 + r * 78.233) * 43758.5453) % 1;
+      const x = ((i * 230 + t * (14 + r * 9) + r * 110 + h * 80) % 1610) - 260, y = sol - r * 190 + (h - 0.5) * 90;
+      c.beginPath(); c.ellipse(x, y, 170 + h * 120, 110 + h * 60, 0, 0, Math.PI * 2);
+      c.fillStyle = `rgba(218,219,236,${Math.min(1, dens + 0.1)})`; c.fill();
+      c.lineWidth = 6; c.strokeStyle = `rgba(160,162,195,${Math.min(0.7, dens * 0.8)})`; c.stroke();
+    }
+  }
+  // trouées autour des persos qui aiment
+  for (const tr of b.trous || []) {
+    const p = tr.perso ? persos[tr.perso] : null;
+    const x = p ? p.x : tr.x, y = p ? p.y - (tr.dy ?? 450) : tr.y;
+    const R = val(tr.r, k);
+    if (R <= 1) continue;
+    c.globalCompositeOperation = "destination-out";
+    if (tr.couloir) {
+      c.beginPath(); c.moveTo(540 - R * 0.15, tr.couloir[0]); c.lineTo(540 + R * 0.15, tr.couloir[0]); c.lineTo(540 + R, 1920); c.lineTo(540 - R, 1920); c.closePath();
+      c.fillStyle = "rgba(0,0,0,1)"; c.fill();
+    } else {
+      const gr = c.createRadialGradient(x, y, R * 0.55, x, y, R);
+      gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = gr; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    }
+    c.globalCompositeOperation = "source-over";
+    const lu = tr.lumiere ?? 0.3;
+    if (lu > 0) {
+      const g2 = tr.couloir ? c.createLinearGradient(0, tr.couloir[0], 0, 1920) : c.createRadialGradient(x, y, 0, x, y, R);
+      g2.addColorStop(0, `rgba(255,214,120,${lu})`); g2.addColorStop(1, "rgba(255,214,120,0)");
+      c.fillStyle = g2;
+      if (tr.couloir) { c.beginPath(); c.moveTo(540 - R * 0.15, tr.couloir[0]); c.lineTo(540 + R * 0.15, tr.couloir[0]); c.lineTo(540 + R, 1920); c.lineTo(540 - R, 1920); c.closePath(); c.fill(); }
+      else { c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill(); }
+    }
+  }
+}
+
+window.rendre = function (t) {
+  const p = PLANS.find((q) => t >= q.a && t < q.b) || PLANS[PLANS.length - 1];
+  const k = Math.min(1, Math.max(0, (t - p.a) / (p.b - p.a)));
+  let [z, cx, cy] = val(p.cam || [1, 540, 960], k);
+  z = Math.max(1, z); cx = Math.min(1080 - 540 / z, Math.max(540 / z, cx)); cy = Math.min(1920 - 960 / z, Math.max(960 / z, cy));
+  document.getElementById("scene").style.transform = `translate(540px,960px) scale(${z}) translate(${-cx}px,${-cy}px)`;
+  const dec = document.getElementById("decor"); if (dec.dataset.k !== p.decor) { dec.src = DECORS[p.decor]; dec.dataset.k = p.decor; }
+  // persos
+  const pos = {}; let A = "", B = "";
+  (p.persos || []).forEach((q, i) => {
+    let [x, y] = val(q.pos, k);
+    const marche = q.pos && q.pos.de && q.marche !== false ? t * (q.vite || 1.7) : null;
+    const kk = val(q.k, k);
+    pos[q.id] = { x, y };
+    const e = { vue: q.vue, expr: val(q.expr, k) , bras: val(q.bras, k), regard: q.regard, telephone: q.telephone,
+                bouche: bouche(t, q.parle), cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche };
+    if (q.expr && q.expr.de) e.expr = k < 0.5 ? q.expr.de : q.expr.a;
+    const svg = `<g transform="translate(${x} ${y}) scale(${(q.flip ? -1 : 1) * kk} ${kk})">${marionnette(PERSOS[q.id], e)}</g>`;
+    if (q.devant) B += svg; else A += svg;
+  });
+  document.getElementById("persosA").innerHTML = A;
+  document.getElementById("persosB").innerHTML = B;
+  brume(document.getElementById("brumeA"), p.brume, k, t, pos);
+  brume(document.getElementById("brumeB"), p.brumeDevant, k, t, pos);
+  // titre d'accroche
+  document.getElementById("titre").innerHTML = (PLAN.titre && t < PLAN.titre.fin) ? PLAN.titre.texte : "";
+  // sous-titres
+  let html = "";
+  for (let gi = 0; gi < GROUPES.length; gi++) {
+    const g = GROUPES[gi], a = M.mots[g[0]].a, fin = Math.min(GROUPES[gi + 1] ? M.mots[GROUPES[gi + 1][0]].a : M.duree, M.mots[g[g.length - 1]].b + 0.6);
+    if (t >= a && t < fin) {
+      html = g.map((i) => { const m = M.mots[i]; const actif = t >= m.a && (i === g[g.length - 1] || t < M.mots[i + 1].a); return actif ? `<b>${m.mot}</b>` : m.mot; }).join(" ");
+      break;
+    }
+  }
+  document.getElementById("st").innerHTML = html;
+};
+</script>
+</body></html>

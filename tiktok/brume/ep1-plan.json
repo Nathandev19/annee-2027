@@ -1,0 +1,1122 @@
+{
+ "minutage": "/tmp/brume/victoria/minutage.json",
+ "decors": "/home/user/annee-2027/tiktok/brume/decors",
+ "hud": "BRUMEVILLE · <i>ÉPISODE 1</i>",
+ "titre": {
+  "texte": "Dans ma ville, la brume ne part jamais",
+  "fin": 3.2
+ },
+ "plans": [
+  {
+   "scene": 0,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.12,
+     540,
+     1060
+    ]
+   },
+   "brume": {
+    "densite": 0.78,
+    "sol": 1560
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      1640
+     ],
+     "k": 0.55,
+     "expr": "neutre",
+     "regard": [
+      -0.5,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 0,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1.05,
+     540,
+     1000
+    ],
+    "a": [
+     1.0,
+     540,
+     960
+    ]
+   },
+   "brume": {
+    "densite": 0.72,
+    "sol": 1620,
+    "trous": [
+     {
+      "perso": "lou",
+      "r": 360,
+      "lumiere": 0
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      1760
+     ],
+     "k": 0.9,
+     "expr": "neutre",
+     "regard": [
+      0.6,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 1,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.06,
+     540,
+     900
+    ]
+   },
+   "brume": {
+    "densite": 0.45,
+    "sol": 1700
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "sourire",
+     "parle": true
+    }
+   ]
+  },
+  {
+   "scene": 1,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1.08,
+     540,
+     900
+    ],
+    "a": [
+     1.15,
+     540,
+     860
+    ]
+   },
+   "brume": {
+    "densite": 0.45,
+    "sol": 1700
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "neutre",
+     "regard": [
+      0.4,
+      -0.3
+     ],
+     "parle": true
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "decor": "rue_longue",
+   "cam": [
+    1,
+    540,
+    960
+   ],
+   "brume": {
+    "densite": 0.86,
+    "sol": 1500,
+    "trous": [
+     {
+      "perso": "maman",
+      "dy": 320,
+      "r": {
+       "de": 0,
+       "a": 240
+      },
+      "lumiere": 0.45
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "maman",
+     "pos": {
+      "de": [
+       640,
+       1300
+      ],
+      "a": [
+       640,
+       1400
+      ]
+     },
+     "k": {
+      "de": 0.42,
+      "a": 0.5
+     },
+     "expr": "sourire"
+    },
+    {
+     "id": "lou",
+     "vue": "dos",
+     "pos": [
+      260,
+      2250
+     ],
+     "k": 1.25,
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 2,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.1,
+     540,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.86,
+    "sol": 1500,
+    "trous": [
+     {
+      "perso": "maman",
+      "dy": 420,
+      "r": {
+       "de": 240,
+       "a": 420
+      },
+      "lumiere": 0.45
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "maman",
+     "pos": {
+      "de": [
+       640,
+       1400
+      ],
+      "a": [
+       640,
+       1560
+      ]
+     },
+     "k": {
+      "de": 0.5,
+      "a": 0.62
+     },
+     "expr": "sourire"
+    },
+    {
+     "id": "lou",
+     "vue": "dos",
+     "pos": [
+      260,
+      2250
+     ],
+     "k": 1.25,
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 3,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.08,
+     560,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.85,
+    "sol": 1580,
+    "trous": [
+     {
+      "perso": "maman",
+      "dy": 500,
+      "r": {
+       "de": 350,
+       "a": 760
+      },
+      "lumiere": 0.5
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "maman",
+     "pos": {
+      "de": [
+       900,
+       1720
+      ],
+      "a": [
+       720,
+       1720
+      ]
+     },
+     "k": 0.72,
+     "expr": "sourire",
+     "bras": [
+      6,
+      40
+     ]
+    },
+    {
+     "id": "lou",
+     "pos": [
+      300,
+      1740
+     ],
+     "k": 0.82,
+     "expr": "sourire",
+     "regard": [
+      1,
+      0
+     ],
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 4,
+   "decor": "cour",
+   "cam": [
+    1,
+    540,
+    960
+   ],
+   "brume": {
+    "densite": 0.85,
+    "sol": 1600,
+    "trous": [
+     {
+      "perso": "ines",
+      "dy": 380,
+      "r": {
+       "de": 0,
+       "a": 330
+      },
+      "lumiere": 0.35
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "ines",
+     "pos": {
+      "de": [
+       880,
+       1730
+      ],
+      "a": [
+       700,
+       1730
+      ]
+     },
+     "k": 0.82,
+     "expr": "sourire",
+     "bras": [
+      60,
+      60
+     ],
+     "vite": 2.4
+    },
+    {
+     "id": "lou",
+     "pos": [
+      300,
+      1750
+     ],
+     "k": 0.82,
+     "expr": "sourire",
+     "regard": [
+      1,
+      0
+     ],
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 4,
+   "decor": "cour",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.06,
+     540,
+     920
+    ]
+   },
+   "brume": {
+    "densite": 0.55,
+    "sol": 1700
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "sourire",
+     "parle": true,
+     "regard": [
+      0.3,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 5,
+   "decor": "seuil",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.06,
+     600,
+     960
+    ]
+   },
+   "brume": {
+    "densite": 0.4,
+    "sol": 1650
+   },
+   "brumeDevant": {
+    "densite": 0.82,
+    "sol": 1700,
+    "nappes": true
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": [
+      790,
+      1600
+     ],
+     "k": 0.6,
+     "expr": "triste"
+    },
+    {
+     "id": "lou",
+     "pos": [
+      320,
+      1760
+     ],
+     "k": 0.88,
+     "expr": "triste",
+     "regard": [
+      1,
+      -0.2
+     ],
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 5,
+   "decor": "seuil",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.12,
+     540,
+     900
+    ]
+   },
+   "brume": {
+    "densite": 0.6,
+    "sol": 1700
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "triste",
+     "parle": true,
+     "regard": [
+      0.5,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 6,
+   "decor": "chambre",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.05,
+     540,
+     1000
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      420,
+      1780
+     ],
+     "k": 0.9,
+     "expr": "triste",
+     "regard": [
+      0.2,
+      0.6
+     ],
+     "telephone": true,
+     "bras": [
+      6,
+      -30
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 6,
+   "decor": "chambre",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.08,
+     540,
+     920
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "triste",
+     "parle": true,
+     "regard": [
+      -0.3,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 6,
+   "decor": "chambre",
+   "cam": {
+    "de": [
+     1.1,
+     540,
+     900
+    ],
+    "a": [
+     1.22,
+     540,
+     860
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "pleure",
+     "parle": true,
+     "regard": [
+      0,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 7,
+   "decor": "gare",
+   "cam": [
+    1,
+    540,
+    960
+   ],
+   "brume": {
+    "densite": 0.72,
+    "sol": 1600
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": {
+      "de": [
+       150,
+       1760
+      ],
+      "a": [
+       520,
+       1760
+      ]
+     },
+     "k": 0.85,
+     "expr": "neutre",
+     "regard": [
+      1,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 7,
+   "decor": "gare",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.12,
+     540,
+     1100
+    ]
+   },
+   "brume": {
+    "densite": 0.86,
+    "sol": 1600
+   },
+   "brumeDevant": {
+    "densite": 0.0,
+    "sol": 1790,
+    "nappes": true
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      1780
+     ],
+     "k": 0.95,
+     "expr": "surpris",
+     "regard": [
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 8,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.04,
+     540,
+     960
+    ]
+   },
+   "brume": {
+    "densite": 0.92,
+    "sol": 1450,
+    "trous": [
+     {
+      "couloir": [
+       860
+      ],
+      "r": {
+       "de": 0,
+       "a": 560
+      },
+      "lumiere": 0.5
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "vue": "dos",
+     "pos": [
+      540,
+      2300
+     ],
+     "k": 1.5,
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 8,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.1,
+     540,
+     900
+    ]
+   },
+   "brume": {
+    "densite": 0.9,
+    "sol": 1700,
+    "trous": [
+     {
+      "perso": "lou",
+      "dy": 900,
+      "r": 900,
+      "lumiere": 0.45
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "surpris",
+     "parle": true
+    }
+   ]
+  },
+  {
+   "scene": 9,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.05,
+     540,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.92,
+    "sol": 1450,
+    "trous": [
+     {
+      "couloir": [
+       860
+      ],
+      "r": 560,
+      "lumiere": 0.5
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": {
+      "de": [
+       540,
+       1240
+      ],
+      "a": [
+       540,
+       1640
+      ]
+     },
+     "k": {
+      "de": 0.3,
+      "a": 0.7
+     },
+     "expr": "emu",
+     "bras": [
+      35,
+      35
+     ],
+     "vite": 3.2
+    }
+   ]
+  },
+  {
+   "scene": 10,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.08,
+     540,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.85,
+    "sol": 1580,
+    "trous": [
+     {
+      "x": 540,
+      "y": 1300,
+      "r": 620,
+      "lumiere": 0.5
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": [
+      640,
+      1730
+     ],
+     "k": 0.72,
+     "expr": "emu",
+     "bras": [
+      45,
+      20
+     ],
+     "parle": false
+    },
+    {
+     "id": "lou",
+     "pos": [
+      440,
+      1760
+     ],
+     "k": 0.82,
+     "expr": "pleure",
+     "regard": [
+      1,
+      -0.4
+     ],
+     "devant": true
+    }
+   ]
+  },
+  {
+   "scene": 10,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     700,
+     960
+    ],
+    "a": [
+     1.1,
+     760,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.6,
+    "sol": 1580
+   },
+   "brumeDevant": {
+    "densite": 0.55,
+    "nappes": false
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": [
+      860,
+      1620
+     ],
+     "k": 0.62,
+     "expr": "triste",
+     "regard": [
+      -1,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 10,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     900
+    ],
+    "a": [
+     1.1,
+     540,
+     860
+    ]
+   },
+   "brume": {
+    "densite": 0.5,
+    "sol": 1700,
+    "trous": [
+     {
+      "x": 540,
+      "y": 900,
+      "r": 800,
+      "lumiere": 0.4
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": [
+      540,
+      2420
+     ],
+     "k": 1.85,
+     "expr": "emu",
+     "parle": true
+    }
+   ]
+  },
+  {
+   "scene": 11,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.06,
+     540,
+     1000
+    ]
+   },
+   "brume": {
+    "densite": 0.88,
+    "sol": 1500,
+    "trous": [
+     {
+      "x": 540,
+      "y": 1300,
+      "r": 700,
+      "lumiere": 0.5
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "papa",
+     "pos": {
+      "de": [
+       620,
+       1600
+      ],
+      "a": [
+       620,
+       1700
+      ]
+     },
+     "k": {
+      "de": 0.6,
+      "a": 0.68
+     },
+     "expr": "sourire",
+     "bras": [
+      6,
+      25
+     ]
+    },
+    {
+     "id": "lou",
+     "pos": {
+      "de": [
+       440,
+       1630
+      ],
+      "a": [
+       440,
+       1730
+      ]
+     },
+     "k": {
+      "de": 0.68,
+      "a": 0.76
+     },
+     "expr": "sourire",
+     "bras": [
+      25,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "scene": 11,
+   "decor": "rue_longue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     960
+    ],
+    "a": [
+     1.1,
+     540,
+     900
+    ]
+   },
+   "brume": {
+    "densite": 0.8,
+    "sol": 1700,
+    "trous": [
+     {
+      "perso": "lou",
+      "dy": 900,
+      "r": 850,
+      "lumiere": 0.45
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "neutre",
+     "parle": true
+    }
+   ]
+  },
+  {
+   "scene": 12,
+   "decor": "rue",
+   "cam": {
+    "de": [
+     1,
+     540,
+     920
+    ],
+    "a": [
+     1.18,
+     540,
+     860
+    ]
+   },
+   "brume": {
+    "densite": 0.8,
+    "sol": 1700,
+    "trous": [
+     {
+      "perso": "lou",
+      "dy": 900,
+      "r": 720,
+      "lumiere": 0.45
+     }
+    ]
+   },
+   "persos": [
+    {
+     "id": "lou",
+     "pos": [
+      540,
+      2080
+     ],
+     "k": 1.75,
+     "expr": "sourire",
+     "parle": true
+    }
+   ]
+  }
+ ]
+}

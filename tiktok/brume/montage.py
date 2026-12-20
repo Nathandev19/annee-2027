@@ -37,19 +37,19 @@ mots = M["mots"]; groupes, g = [], []
 for k, m in enumerate(mots):
     g.append(k)
     fin_phrase = k + 1 == len(mots) or mots[k + 1]["p"] != m["p"] or mots[k + 1]["s"] != m["s"]
-    if len(g) == 4 or m["mot"][-1] in ".,:;?!…" or fin_phrase:
+    if len(g) == 3 or m["mot"][-1] in ".,:;?!…" or fin_phrase:
         groupes.append(g); g = []
 ass = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
        "[V4+ Styles]",
        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-       "Style: S,Liberation Sans,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,5,80,80,0,1", "",
+       "Style: S,Liberation Sans,86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,8,0,5,70,70,0,1", "",
        "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 for gi, g in enumerate(groupes):
     fin_g = mots[groupes[gi + 1][0]]["a"] if gi + 1 < len(groupes) else M["duree"]
     fin_g = min(fin_g, mots[g[-1]]["b"] + 0.6)
     for j, k in enumerate(g):
         a = mots[k]["a"]; b = mots[g[j + 1]]["a"] if j + 1 < len(g) else fin_g
-        txt = " ".join(("{\\c&H00D4FF&}" + mots[q]["mot"] + "{\\c&HFFFFFF&}") if q == k else mots[q]["mot"] for q in g)
+        txt = " ".join(("{\\c&H00D4FF&}" + mots[q]["mot"].upper() + "{\\c&HFFFFFF&}") if q == k else mots[q]["mot"].upper() for q in g)
         ass.append(f"Dialogue: 0,{t(a)},{t(b)},S,,0,0,0,,{{\\pos({W//2},{int(H*0.70)})}}{txt}")
 open(f"{tmp}/st.ass", "w").write("\n".join(ass) + "\n")
 
