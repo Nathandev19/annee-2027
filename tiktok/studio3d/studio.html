@@ -4,9 +4,9 @@
   html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
   canvas { position: absolute; left: 0; top: 0; }
   #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 58%, rgba(0,0,0,.38) 100%); }
-  #st { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font: 900 84px/1.12 "Liberation Sans", Arial, sans-serif;
-        color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; letter-spacing: 1px; }
-  #st b { color: #ffd400; }
+  #st { position: absolute; left: 80px; right: 80px; top: 1180px; text-align: center; font: 800 66px/1.15 "Liberation Sans", Arial, sans-serif;
+        color: #fff; -webkit-text-stroke: 11px #111; paint-order: stroke fill; }
+  #st b { font-weight: 800; }
   #hud { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
   .pastille { display: inline-block; background: #111; color: #fff; font: 800 34px "Liberation Sans", Arial; padding: 12px 26px; border-radius: 40px; letter-spacing: 2px; }
   .pastille i { font-style: normal; color: #ffd400; }
@@ -157,8 +157,10 @@ window.rendre = async function (t) {
   R.domElement.style.filter = A.filtre;
   const b = p.brume || {};
   S.fog.near = val(b.pres ?? 2, k); S.fog.far = val(b.loin ?? 16, k);
-  // caméra
-  const cp = val(p.cam.p, k), cv = val(p.cam.v, k);
+  // caméra (éventuellement accrochée à un perso)
+  const base = {}; (p.persos || []).forEach((q) => { if (!base[q.id]) base[q.id] = val(q.pos, k, true); });
+  let cp = val(p.cam.p, k), cv = val(p.cam.v, k);
+  if (p.cam.suit) { const b0 = base[p.cam.suit]; cp = [b0[0] + cp[0], cp[1], b0[1] + cp[2]]; cv = [b0[0] + cv[0], cv[1], b0[1] + cv[2]]; }
   cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
   // soleil centré sur la zone filmée
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
@@ -189,7 +191,15 @@ window.rendre = async function (t) {
     if (q.miroir) sp.m.scale.x *= -1;
     pos[q.id] = [x, z];
     const v = vivant(t, i + q.id.length, q.parle, val(q.regard, k));
-    const e = { vue: q.vue, expr: anim(q.expr) ? (k < 0.5 ? q.expr.de : q.expr.a) : q.expr, bras: val(q.bras, k), regard: v.regard, tete: v.tete, sourcils: v.sourcils,
+    let vue = q.vue;
+    if (!vue && anim(q.pos)) {
+      const mx = q.pos.a[0] - q.pos.de[0], mz = q.pos.a[1] - q.pos.de[1], ml = Math.hypot(mx, mz) || 1;
+      const fx = cv[0] - cp[0], fz = cv[2] - cp[2], fl = Math.hypot(fx, fz) || 1; // avant caméra
+      const lat = (mx * (-fz) + mz * fx) / (ml * fl); // >0 : vers la droite de l'écran
+      const av = (mx * fx + mz * fz) / (ml * fl);    // >0 : s'éloigne
+      vue = Math.abs(lat) > 0.45 ? (lat > 0 ? 'd' : 'g') : (av > 0 ? 'dos' : 'face');
+    }
+    const e = { vue, expr: anim(q.expr) ? (k < 0.5 ? q.expr.de : q.expr.a) : q.expr, bras: val(q.bras, k), regard: v.regard, tete: v.tete, sourcils: v.sourcils,
       telephone: q.telephone, bouche: bouche(t, q.parle), cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche, court: q.court, calque: q.calque };
     taches.push(dessiner(sp, PERSOS[q.id], e));
   });
