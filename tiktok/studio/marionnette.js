@@ -18,7 +18,7 @@
     const ph = e.marche == null ? 0 : Math.sin(e.marche * Math.PI * 2);
     let s = "";
     for (const c of [-1, 1]) {
-      const x = c * (p.jambeL + 8), a = c * ph * 14;
+      const x = c * (p.jambeL + 8), a = c * ph * (e.court ? 34 : 22);
       const haut = p.ourletY + 20, bas = -70;
       s += `<g transform="rotate(${a} ${x} ${haut})">
         <rect x="${x - p.jambeL}" y="${haut}" width="${p.jambeL * 2}" height="${bas - haut + 10}" rx="12" fill="${d.pantalon}" ${trait}/>
@@ -42,6 +42,7 @@
     const a = p.epauleY, b = p.ourletY;
     let s = `<path d="M${-p.epL} ${a + 20} Q${-p.epL} ${a} ${-p.epL + 30} ${a} L${p.epL - 30} ${a} Q${p.epL} ${a} ${p.epL} ${a + 20}
       L${p.ourL} ${b - 16} Q${p.ourL} ${b} ${p.ourL - 16} ${b} L${-p.ourL + 16} ${b} Q${-p.ourL} ${b} ${-p.ourL} ${b - 16} Z" fill="${d.manteau}" ${trait}/>`;
+    s += s.replace(`fill="${d.manteau}" ${trait}`, `fill="url(#ombc)" stroke="none"`);
     // boutons-bûchettes du duffle-coat ou fermeture
     if (d.taille === "enfant") for (let i = 0; i < 3; i++) {
       const y = a + 90 + i * 85;
@@ -142,16 +143,22 @@
     return s;
   }
 
+  const DEFS = `<defs><radialGradient id="omb" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient>
+    <linearGradient id="ombc" x1="0" y1="0" x2="1" y2="0.3"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>`;
   window.marionnette = function (d, e) {
     const p = P[d.taille];
+    if (e.ombre) d = Object.assign({}, d, { _ombre: true });
     const vue = e.vue || "face";
     const bob = e.marche == null ? Math.sin((e.souffle || 0) * Math.PI * 2) * 3 : Math.abs(Math.sin(e.marche * Math.PI * 2)) * -14;
-    const [ag, ad] = e.bras || [6, 6];
-    let s = `<g>`;
+    let [ag, ad] = e.bras || [6, 6];
+    if (e.marche != null && !e.bras) { const w = Math.sin(e.marche * Math.PI * 2) * (e.court ? 30 : 14); ag += w; ad -= w; }
+    if (e.calque === "bras") return `<g transform="translate(0 ${bob})">` + brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e) + `</g>`;
+    const avecBras = e.calque !== "sans_bras";
+    let s = DEFS + `<g>`;
     s += jambes(d, p, e);
     s += `<g transform="translate(0 ${bob})">`;
     if (vue === "dos") {
-      s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e) + corps(d, p) + echarpe(d, p, vue);
+      s += (avecBras ? brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e) : "") + corps(d, p) + echarpe(d, p, vue);
       const tt = e.tete || { rot: 0, dy: 0 }, bas = ["garcon", "court"].includes(d.coiffure) ? 0.3 : 0.8;
       s += `<g transform="translate(0 ${tt.dy}) rotate(${tt.rot} 0 ${p.epauleY - 10})">`;
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete}" fill="${d.peau}" ${trait}/>`;
@@ -165,8 +172,9 @@
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete}" fill="${d.peau}" ${trait}/>`;
       s += `<ellipse cx="${-p.tete}" cy="${p.teteY + 14}" rx="18" ry="26" fill="${d.peau}" ${trait}/><ellipse cx="${p.tete}" cy="${p.teteY + 14}" rx="18" ry="26" fill="${d.peau}" ${trait}/>`;
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete - T / 2}" fill="${d.peau}"/>`;
+      s += `<circle cx="0" cy="${p.teteY}" r="${p.tete - T / 2}" fill="url(#omb)"/>`;
       s += visage(d, p, e) + cheveuxAvant(d, p) + `</g>`;
-      s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e);
+      if (avecBras) s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e);
     }
     s += `</g></g>`;
     return s;
