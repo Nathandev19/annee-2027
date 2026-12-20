@@ -17,9 +17,9 @@
   const T = 9, NOIR = "#1b1b1f";
   const P = {
     enfant: { tete: 150, teteY: -770, epauleY: -575, ourletY: -245, epL: 105, ourL: 135, hanche: -300, cuisse: 136, tibia: 134,
-      haut: 132, avbras: 120, main: 27, lb: 44, lj: 46, ecart: 36, foulee: 353, lev: 46 },
+      haut: 132, avbras: 120, main: 33, lb: 44, lj: 46, ecart: 36, foulee: 353, lev: 46 },
     adulte: { tete: 118, teteY: -1080, epauleY: -930, ourletY: -400, epL: 135, ourL: 150, hanche: -460, cuisse: 216, tibia: 214,
-      haut: 205, avbras: 185, main: 31, lb: 50, lj: 52, ecart: 44, foulee: 588, lev: 62 },
+      haut: 205, avbras: 185, main: 38, lb: 50, lj: 52, ecart: 44, foulee: 588, lev: 62 },
   };
   const CHEV = -40; // hauteur de la cheville quand le pied est posé
   const trait = `stroke="${NOIR}" stroke-width="${T}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -57,15 +57,15 @@
     neutre: {},
     sourire: { sH: 0.15, pB: 0.35, bC: 1, bO: 0.18, bL: 1.2, rouge: 0.15 },
     rire: { sH: 0.3, pH: 0.1, pB: 0.65, bC: 1, bO: 0.65, bL: 1.3, rouge: 0.3 },
-    triste: { sH: -0.1, sI: 1, pH: 0.35, bC: -0.8, bL: 0.8 },
-    pleure: { sI: 1.2, pH: 0.4, pB: 0.25, bC: -1, bO: 0.3, larmes: 1, rouge: 0.6 },
+    triste: { sH: 0.1, sI: 1, pH: 0.1, bC: -0.7, bL: 0.7, pup: 1.1 },
+    pleure: { sH: 0.25, sI: 1.3, pH: 0.08, pB: 0.1, bC: -0.9, bO: 0.25, bL: 0.8, larmes: 1, rouge: 0.6, pup: 1.15 },
     surpris: { sH: 1, sI: 0.3, pH: 0, bC: 0, bO: 0.45, bL: 0.55, pup: 0.75 },
-    emu: { sH: 0.1, sI: 0.8, pH: 0.18, pB: 0.45, bC: 0.65, bO: 0.08, larmes: 0.7, rouge: 0.5 },
+    emu: { sH: 0.2, sI: 0.9, pH: 0.05, pB: 0.3, bC: 0.65, bO: 0.08, larmes: 0.7, rouge: 0.5 },
     peur: { sH: 0.8, sI: 1, pH: 0, bC: -0.5, bO: 0.3, bL: 0.9, pup: 0.7 },
     inquiet: { sH: 0.3, sI: 0.9, pH: 0.12, bC: -0.4, bL: 0.8 },
     determine: { sH: -0.3, sI: -0.6, pH: 0.28, bC: -0.1, bL: 0.9 },
-    pensif: { sH: 0.1, sI: 0.4, pH: 0.3, bC: -0.15, bL: 0.7 },
-    soulage: { sH: 0.2, sI: 0.5, pH: 0.45, pB: 0.2, bC: 0.6, bO: 0.05, rouge: 0.2 },
+    pensif: { sH: 0.1, sI: 0.4, pH: 0.15, bC: -0.15, bL: 0.7 },
+    soulage: { sH: 0.2, sI: 0.6, pH: 0.1, pB: 0.35, bC: 0.6, bO: 0.05, larmes: 0.4, rouge: 0.3 },
     yeux_fermes: { pH: 1, bC: 0.3 },
   };
   const exprX = (nom) => Object.assign({}, BASE, EXPR[nom] || {});
@@ -314,6 +314,8 @@
     tete += `</g>`;
     const buste = tq ? `<g transform="scale(0.84 1)">${corps(d, p)}${echarpe(d, p, "face")}</g>` : corps(d, p, dos) + echarpe(d, p, vue);
 
+    if (e.calque === "tete") return { svg: DEFS + `<g transform="${trHaut}">${tete}</g>`, ancres };
+    if (e.sansTete) tete = "";
     let s = DEFS + `<g>`;
     if (tq) {
       s += (sansBras ? "" : "") + dessBras(brasP[0]) + dessJambe(jambes[0]) + dessJambe(jambes[1]);

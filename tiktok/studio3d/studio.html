@@ -179,7 +179,7 @@ window.rendre = async function (t) {
   for (const id in SPR) SPR[id].G.visible = false;
   const taches = [], ETATS = [];
   const posePanneau = (sp, x, y, z, devant, miroir) => {
-    if (devant) { const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = devant / d; x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y *= 1 - s; }
+    if (devant) { const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = devant / d; x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y = y * (1 - s) + cp[1] * s; }
     else sp.m.scale.setScalar(1);
     sp.G.position.set(x, y, z); sp.ombre.position.y = 0.012 - y;
     sp.G.rotation.y = Math.atan2(cp[0] - x, cp[2] - z);
@@ -248,6 +248,13 @@ window.rendre = async function (t) {
       const [x, z] = pos[q.id]; posePanneau(sb, x, sp.G.position.y, z, q.brasDevant, q.miroir);
       sb.m.castShadow = false;
       taches.push(dessiner(sb, def, Object.assign({}, e, { calque: q.devantQue === 'main' ? 'main' : 'bras' })));
+    }
+    if (q.teteDevant) {
+      // tête sur un panneau avancé : un bras d'un autre perso peut passer derrière la tête mais devant le corps
+      const st = panneau((q.cle || q.id) + '#tete'); st.G.visible = true; st.ombre.visible = false; st.m.castShadow = false;
+      const [x, z] = pos[q.id]; posePanneau(st, x, sp.G.position.y, z, q.teteDevant, q.miroir);
+      taches.push(dessiner(st, def, Object.assign({}, e, { calque: 'tete' })));
+      e.sansTete = true;
     }
     taches.push(dessiner(sp, def, e));
   }
