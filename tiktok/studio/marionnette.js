@@ -81,6 +81,9 @@
       return `<path d="M${-r + 4} ${cy - 10} Q${-r - 4} ${cy - r - 4} 0 ${cy - r - 14} Q${r + 4} ${cy - r - 4} ${r - 4} ${cy - 10}
         L${r - 26} ${cy - 52} L${r - 52} ${cy - 30} L${r - 80} ${cy - 62} L${r - 112} ${cy - 34} L${0} ${cy - 66} L${-r + 112} ${cy - 34} L${-r + 80} ${cy - 62} L${-r + 52} ${cy - 30} L${-r + 26} ${cy - 52} Z" fill="${d.cheveux}" ${trait}/>
         <path d="M-20 ${cy - r - 12} q10 -30 34 -34 M10 ${cy - r - 12} q16 -22 40 -18" fill="none" stroke="${NOIR}" stroke-width="7" stroke-linecap="round"/>`;
+    if (d.coiffure === "garcon") // cheveux courts en épis, petite frange de côté
+      return `<path d="M${-r - 6} ${cy - 6} Q${-r - 14} ${cy - r - 20} ${-r * 0.2} ${cy - r - 22} L${-r * 0.05} ${cy - r - 52} L${r * 0.18} ${cy - r - 20} L${r * 0.42} ${cy - r - 40} L${r * 0.5} ${cy - r - 8} Q${r + 14} ${cy - r * 0.8} ${r + 6} ${cy - 6}
+        L${r - 18} ${cy - 40} L${r * 0.55} ${cy - r * 0.42} L${r * 0.3} ${cy - r * 0.62} L${0} ${cy - r * 0.45} L${-r * 0.35} ${cy - r * 0.66} L${-r * 0.6} ${cy - r * 0.42} L${-r + 18} ${cy - 40} Z" fill="${d.cheveux}" ${trait}/>`;
     if (d.coiffure === "court")
       return `<path d="M${-r + 2} ${cy - 18} Q${-r - 6} ${cy - r - 6} 0 ${cy - r - 18} Q${r + 6} ${cy - r - 6} ${r - 2} ${cy - 18} Q${r - 30} ${cy - r * 0.62} ${r * 0.1} ${cy - r * 0.6} Q${-r * 0.5} ${cy - r * 0.5} ${-r + 2} ${cy - 18} Z" fill="${d.cheveux}" ${trait}/>`;
     if (d.coiffure === "chignon")
@@ -149,11 +152,11 @@
     s += `<g transform="translate(0 ${bob})">`;
     if (vue === "dos") {
       s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e) + corps(d, p) + echarpe(d, p, vue);
-      const tt = e.tete || { rot: 0, dy: 0 };
+      const tt = e.tete || { rot: 0, dy: 0 }, bas = ["garcon", "court"].includes(d.coiffure) ? 0.3 : 0.8;
       s += `<g transform="translate(0 ${tt.dy}) rotate(${tt.rot} 0 ${p.epauleY - 10})">`;
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete}" fill="${d.peau}" ${trait}/>`;
       s += cheveuxArriere(d, p);
-      s += `<path d="M${-p.tete - 18} ${p.teteY + 20} Q${-p.tete - 26} ${p.teteY - p.tete - 14} 0 ${p.teteY - p.tete - 22} Q${p.tete + 26} ${p.teteY - p.tete - 14} ${p.tete + 18} ${p.teteY + 20} Q${p.tete + 10} ${p.teteY + p.tete * 0.8} 0 ${p.teteY + p.tete * 0.8} Q${-p.tete - 10} ${p.teteY + p.tete * 0.8} ${-p.tete - 18} ${p.teteY + 20} Z" fill="${d.cheveux}" ${trait}/></g>`;
+      s += `<path d="M${-p.tete - 18} ${p.teteY + 20} Q${-p.tete - 26} ${p.teteY - p.tete - 14} 0 ${p.teteY - p.tete - 22} Q${p.tete + 26} ${p.teteY - p.tete - 14} ${p.tete + 18} ${p.teteY + 20} Q${p.tete + 10} ${p.teteY + p.tete * bas} 0 ${p.teteY + p.tete * bas} Q${-p.tete - 10} ${p.teteY + p.tete * bas} ${-p.tete - 18} ${p.teteY + 20} Z" fill="${d.cheveux}" ${trait}/></g>`;
     } else {
       s += corps(d, p) + echarpe(d, p, vue);
       const tt = e.tete || { rot: 0, dy: 0 };
