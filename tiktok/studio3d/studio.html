@@ -15,7 +15,7 @@
 </style></head>
 <body>
 <div id="vig"></div><div id="hud"></div><div id="titre"></div><div id="st"></div>
-<script src="../studio/marionnette.js"></script>
+<script src="../studio/rig.js"></script>
 <script src="../studio/persos.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <script type="module">
@@ -92,7 +92,7 @@ function panneau(id) {
   return (SPR[id] = { G, m, cv, t, ombre });
 }
 async function dessiner(sp, def, etat) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.join(' ')}" width="630" height="1185">${marionnette(def, etat)}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.join(' ')}" width="630" height="1185">${rig(def, etat).svg}</svg>`;
   const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
   const g = sp.cv.getContext('2d'); g.clearRect(0, 0, 630, 1185); g.drawImage(im, 0, 0, 630, 1185); sp.t.needsUpdate = true;
 }
@@ -137,6 +137,16 @@ function vivant(t, gr, parle, regard) {
   const n = Math.floor((t + gr) / 1.6), base = regard || [0, 0];
   return { tete: { rot, dy }, sourcils, regard: [Math.max(-1, Math.min(1, base[0] + (hash(n + gr * 31) - 0.5) * 0.5)), Math.max(-1, Math.min(1, base[1] + (hash(n * 7 + gr) - 0.5) * 0.3))] };
 }
+function exprA(x, t, p) {
+  const { exprX, melange } = rigExpr;
+  if (!x) return exprX('neutre'); if (typeof x === 'string') return exprX(x);
+  if (Array.isArray(x)) { // [[k, nom], ...] en fraction du plan, transitions de 0,6 s
+    const kt = (t - p.a) / (p.b - p.a); let X = exprX(x[0][1]);
+    for (let i = 1; i < x.length; i++) { const tc = p.a + x[i][0] * (p.b - p.a); const kk = Math.min(1, Math.max(0, (t - tc) / 0.6 + 0.5)); if (kk > 0) X = melange(X, x[i][1], ease(kk)); }
+    return X;
+  }
+  const tc = p.a + (x.at ?? 0.5) * (p.b - p.a); return melange(x.de, x.a, ease(Math.min(1, Math.max(0, (t - tc) / 0.6 + 0.5))));
+}
 const cligne = (t, g) => { const per = 3.1 + g * 0.7, x = (t + g * 1.3) % per; return x < 0.14 ? Math.sin(x / 0.14 * Math.PI) : 0; };
 const AMB = {
   gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
@@ -164,45 +174,83 @@ window.rendre = async function (t) {
   cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
   // soleil centré sur la zone filmée
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
-  // persos
+  // persos : 1) placement + pose libre  2) contacts (mains posées sur un autre perso, cinématique inverse)  3) dessin
   const pos = {};
   for (const id in SPR) SPR[id].G.visible = false;
-  const taches = [];
-  (p.persos || []).forEach((q, i) => {
-    const cle = q.cle || q.id; const sp = panneau(cle); sp.G.visible = true;
-    let [x, z] = val(q.pos, k, true); let y = q.bas ? -q.bas : 0;
-    if (p.lieu === 'rue' && Math.abs(x) > 3.65 && Math.abs(x) < 5.4) y += 0.16;
-    // marche : phase liée à la distance parcourue
-    let marche = null;
-    if (anim(q.pos) && q.marche !== false) {
-      const d = Math.hypot(q.pos.a[0] - q.pos.de[0], q.pos.a[1] - q.pos.de[1]) * k;
-      marche = d / ((PERSOS[q.id].taille === 'enfant' ? 0.9 : 1.25) * (q.court ? 1.6 : 1));
-    } else if (q.marche === true) marche = t * (q.court ? 2.6 : 1.6);
-    if (marche != null) y += Math.abs(Math.sin(marche * Math.PI * 2)) * (q.court ? 0.06 : 0.03);
-    // devant : avancé vers la caméra (calques du câlin)
-    if (q.devant) {
-      const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = q.devant / d;
-      x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y *= 1 - s;
-    } else sp.m.scale.setScalar(1);
+  const taches = [], ETATS = [];
+  const posePanneau = (sp, x, y, z, devant, miroir) => {
+    if (devant) { const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = devant / d; x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y *= 1 - s; }
+    else sp.m.scale.setScalar(1);
     sp.G.position.set(x, y, z); sp.ombre.position.y = 0.012 - y;
-    sp.ombre.visible = !q.devant && !q.calque;
     sp.G.rotation.y = Math.atan2(cp[0] - x, cp[2] - z);
     const elev = Math.atan2(cp[1] - (y + 1), Math.hypot(cp[0] - x, cp[2] - z)); sp.m.rotation.x = elev > 0.3 ? -(elev - 0.3) * 1.1 : 0;
-    if (q.miroir) sp.m.scale.x *= -1;
+    if (miroir) sp.m.scale.x *= -1;
+    sp.G.updateMatrixWorld(true);
+  };
+  (p.persos || []).forEach((q, i) => {
+    const cle = q.cle || q.id; const sp = panneau(cle); sp.G.visible = true;
+    const def = PERSOS[q.id];
+    let [x, z] = val(q.pos, k, true); let y = q.bas ? -q.bas : 0;
+    if (p.lieu === 'rue' && Math.abs(x) > 3.65 && Math.abs(x) < 5.4) y += 0.16;
+    // marche : phase liée à la distance parcourue (pieds collés au sol)
+    const cycle = RIG_P[def.taille].foulee * K * (q.court ? 1.25 : 1);
+    let marche = null;
+    if (anim(q.pos) && q.marche !== false) {
+      const kk = q.pos.lin === false ? ease(k) : k;
+      marche = Math.hypot(q.pos.a[0] - q.pos.de[0], q.pos.a[1] - q.pos.de[1]) * kk / cycle;
+    } else if (q.marche === true) marche = t * (q.court ? 2.6 : 1.6);
+    posePanneau(sp, x, y, z, q.devant, q.miroir);
+    sp.ombre.visible = !q.devant && !q.calque;
     pos[q.id] = [x, z];
     const v = vivant(t, i + q.id.length, q.parle, val(q.regard, k));
     let vue = q.vue;
     if (!vue && anim(q.pos)) {
       const mx = q.pos.a[0] - q.pos.de[0], mz = q.pos.a[1] - q.pos.de[1], ml = Math.hypot(mx, mz) || 1;
-      const fx = cv[0] - cp[0], fz = cv[2] - cp[2], fl = Math.hypot(fx, fz) || 1; // avant caméra
-      const lat = (mx * (-fz) + mz * fx) / (ml * fl); // >0 : vers la droite de l'écran
-      const av = (mx * fx + mz * fz) / (ml * fl);    // >0 : s'éloigne
+      const fx = cv[0] - cp[0], fz = cv[2] - cp[2], fl = Math.hypot(fx, fz) || 1;
+      const lat = (mx * (-fz) + mz * fx) / (ml * fl), av = (mx * fx + mz * fz) / (ml * fl);
       vue = Math.abs(lat) > 0.45 ? (lat > 0 ? 'd' : 'g') : (av > 0 ? 'dos' : 'face');
     }
-    const e = { vue, expr: anim(q.expr) ? (k < 0.5 ? q.expr.de : q.expr.a) : q.expr, bras: val(q.bras, k), regard: v.regard, tete: v.tete, sourcils: v.sourcils,
-      telephone: q.telephone, bouche: bouche(t, q.parle), cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche, court: q.court, calque: q.calque };
-    taches.push(dessiner(sp, PERSOS[q.id], e));
+    if (q.miroir && vue) vue = { d: 'g', g: 'd' }[vue] || vue;
+    const tete = q.tete ? { rot: v.tete.rot + val(q.tete, k), dy: v.tete.dy } : v.tete;
+    const e = { vue, X: exprA(q.expr, t, p), bras: val(q.bras, k), coudes: val(q.coudes, k), penche: val(q.penche, k), accroupi: val(q.accroupi, k),
+      hanche: val(q.hanche, k), regard: v.regard, tete, sourcils: v.sourcils, telephone: q.telephone, bouche: bouche(t, q.parle),
+      cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche, foulee: RIG_P[def.taille].foulee, court: q.court, calque: q.calque, t };
+    ETATS.push({ q, sp, def, e, ancres: rig(def, e).ancres });
   });
+  const parId = {}; ETATS.forEach((o) => (parId[o.q.id] = o));
+  const versMonde = (o, a) => o.sp.m.localToWorld(new THREE.Vector3(a[0] * K, -a[1] * K, 0));
+  // point du monde -> plan du perso o, projeté le long du rayon caméra (ce qui se touche à l'écran se touche vraiment)
+  const versLocal = (o, w) => {
+    const C = new THREE.Vector3(...cp), n = new THREE.Vector3(0, 0, 1).transformDirection(o.sp.m.matrixWorld), P0 = new THREE.Vector3().setFromMatrixPosition(o.sp.m.matrixWorld);
+    const d = w.clone().sub(C), den = d.dot(n); let X = w.clone();
+    if (Math.abs(den) > 1e-6) X = C.clone().add(d.multiplyScalar(P0.clone().sub(C).dot(n) / den));
+    const l = o.sp.m.worldToLocal(X); return [l.x / K, -l.y / K];
+  };
+  for (const o of ETATS) {
+    if (!o.q.contacts) continue;
+    const mains = {};
+    for (const c of o.q.contacts) {
+      const autre = parId[c.avec]; if (!autre && c.avec) continue;
+      let cible = autre ? versLocal(o, versMonde(autre, autre.ancres[c.ancre])) : c.point;
+      cible = [cible[0] + (c.dec || [0, 0])[0], cible[1] + (c.dec || [0, 0])[1]];
+      const w = val(c.poids ?? 1, k); const libre = o.ancres['main_' + c.main];
+      if (c.milieu) cible = [(cible[0] + libre[0]) / 2, (cible[1] + libre[1]) / 2]; // les deux mains se rejoignent à mi-chemin
+      mains[c.main] = [libre[0] + (cible[0] - libre[0]) * w, libre[1] + (cible[1] - libre[1]) * w];
+    }
+    o.e.mains = mains; o.ancres = rig(o.def, o.e).ancres;
+  }
+  for (const o of ETATS) {
+    const { q, sp, def, e } = o;
+    if (q.brasDevant) {
+      // bras avant sur un panneau avancé vers la caméra : il passe devant l'autre perso (câlin, main sur l'épaule)
+      if (q.devantQue !== 'main') e.calque = 'corps';
+      const sb = panneau((q.cle || q.id) + '#bras'); sb.G.visible = true; sb.ombre.visible = false;
+      const [x, z] = pos[q.id]; posePanneau(sb, x, sp.G.position.y, z, q.brasDevant, q.miroir);
+      sb.m.castShadow = false;
+      taches.push(dessiner(sb, def, Object.assign({}, e, { calque: q.devantQue === 'main' ? 'main' : 'bras' })));
+    }
+    taches.push(dessiner(sp, def, e));
+  }
   await Promise.all(taches);
   // trous dans la brume
   const tr = (b.trous || []).map((o) => { const c = o.perso ? pos[o.perso] : val(o.c, k); return [c, val(o.r, k), o.lumiere]; }).filter((o) => o[0]);
