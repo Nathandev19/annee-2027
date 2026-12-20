@@ -63,6 +63,9 @@ S.add(sun); S.add(sun.target);
 const appoint = new THREE.PointLight(0xd6e0ff, 0, 9, 1.3); S.add(appoint);
 const chaud = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffc27a, 0, 12, 1.4); S.add(l); return l; });
 construire(S);
+const DECOR = []; const VU = new Set(); S.traverse((o) => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) if (m.color && !VU.has(m)) { VU.add(m); DECOR.push([m, m.color.clone()]); } });
+const rim = new THREE.DirectionalLight(0x7d98ff, 0); S.add(rim); S.add(rim.target);
+const cle = new THREE.SpotLight(0xc2d0ff, 0, 14, 0.55, 0.7, 1.2); cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); S.add(cle); S.add(cle.target);
 
 // nappes de brume (plans doux qui dérivent)
 const nappeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -102,7 +105,7 @@ async function dessiner(sp, def, etat) {
 // ---------- plan, minutage, sous-titres ----------
 let PLAN, M, PLANS = [], GROUPES = [];
 const lerp = (a, b, k) => a + (b - a) * k;
-const L = (a, b, k) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : lerp(a, b, k);
+const L = (a, b, k) => Array.isArray(a) ? a.map((v, i) => L(v, b[i], k)) : (a && typeof a === 'object') ? Object.fromEntries(Object.keys(a).map((c) => [c, L(a[c], b[c], k)])) : lerp(a, b, k);
 const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const anim = (v) => v && typeof v === 'object' && !Array.isArray(v) && 'de' in v;
 const val = (v, k, lin) => anim(v) ? L(v.de, v.a, lin ? k : ease(k)) : v;
@@ -155,7 +158,7 @@ const cligne = (t, g) => { const per = 3.1 + g * 0.7, x = (t + g * 1.3) % per; r
 const AMB = {
   gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
   souvenir: { fog: 0xe6cfa6, ciel: 0xffe9c4, sol: 0x7a6248, hemi: 1.7, sun: 1.8, sunC: 0xffd9a0, filtre: 'sepia(.35) saturate(1.15) contrast(.95) brightness(1.04)' },
-  nuit: { fog: 0x142036, ciel: 0x8aa6e0, sol: 0x1a2030, hemi: 1.1, sun: 1.9, sunC: 0x9fb8ff, filtre: 'contrast(1.08) saturate(1.05)' },
+  nuit: { fog: 0x060a14, ciel: 0x6d85c4, sol: 0x0b0e16, hemi: 0.45, sun: 0.6, sunC: 0xc4d2ff, filtre: 'contrast(1.14) saturate(.72) brightness(.96)', decor: 0x3c465e, rim: 3.2, nuit: true },
   interieur: { fog: 0xc9c6bf, ciel: 0xf4e6cf, sol: 0x6b5a48, hemi: 1.05, sun: 0.9, sunC: 0xdfe6ee, filtre: '' },
 };
 
@@ -170,6 +173,8 @@ window.rendre = async function (t) {
   S.fog.color.set(A.fog); S.background.set(A.fog); hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.hemi;
   sun.intensity = A.sun; sun.color.set(A.sunC);
   R.domElement.style.filter = A.filtre;
+  if (rendre.decor !== A.decor) { rendre.decor = A.decor; DECOR.forEach(([m, c]) => m.color.copy(A.decor ? c.clone().multiply(new THREE.Color(A.decor)) : c)); }
+  document.getElementById('vig').style.background = A.nuit ? 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(0,0,0,.78) 100%)' : '';
   const b = p.brume || {};
   S.fog.near = val(b.pres ?? 2, k); S.fog.far = val(b.loin ?? 16, k);
   // caméra (éventuellement accrochée à un perso)
@@ -177,9 +182,18 @@ window.rendre = async function (t) {
   let cp = val(p.cam.p, k), cv = val(p.cam.v, k);
   if (p.cam.suit) { const b0 = base[p.cam.suit]; cp = [b0[0] + cp[0], cp[1], b0[1] + cp[2]]; cv = [b0[0] + cv[0], cv[1], b0[1] + cv[2]]; }
   cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
-  appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? 2.2) : 0;
-  // soleil centré sur la zone filmée
+  (S.userData.lampes || []).forEach((o) => { o.l.intensity = A.nuit ? 14 : o.jour; o.l.color.set(A.nuit ? 0xcdd8ff : 0xffc98a); o.l.distance = A.nuit ? 11 : 9;
+    o.cone.visible = !!A.nuit; o.cone.material.opacity = 0.05; o.b.material.color.set(A.nuit ? 0xe8eeff : 0xfff1cf); });
+  appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? (A.nuit ? 0.15 : 2.2)) : 0;
+  // soleil centré sur la zone filmée ; de nuit : lumière clé venant de l'avant-gauche de la caméra + contre-jour bleu
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
+  rim.intensity = 0; cle.intensity = 0;
+  if (A.nuit) {
+    const F = new THREE.Vector3(cv[0] - cp[0], 0, cv[2] - cp[2]).normalize(), Rr = new THREE.Vector3(-F.z, 0, F.x);
+    sun.target.position.set(cv[0], cv[1] * 0.6, cv[2]); sun.position.set(cv[0] - F.x * 5 - Rr.x * 6, cv[1] + 5, cv[2] - F.z * 5 - Rr.z * 6);
+    cle.target.position.set(cv[0], cv[1] * 0.8, cv[2]); cle.position.set(cv[0] - F.x * 2.2 - Rr.x * 3, cv[1] + 1.4, cv[2] - F.z * 2.2 - Rr.z * 3); cle.intensity = p.cle ?? 5;
+    rim.target.position.set(cv[0], cv[1], cv[2]); rim.position.set(cv[0] + F.x * 6 + Rr.x * 3, cv[1] + 4, cv[2] + F.z * 6 + Rr.z * 3); rim.intensity = A.rim;
+  }
   const taches = [];
   const pos = {};
   if (PLAN.persos3d) {
@@ -209,7 +223,7 @@ window.rendre = async function (t) {
       o.cap = cap;
       const v = vivant(t, o.i + q.id.length, q.parle, val(q.regard, k));
       const tt = val(q.tete, k) || [0, 0, 0];
-      o.e = { x: o.x, y: o.y, z: o.z, cap, marche: o.marche, court: q.court, penche: val(q.penche, k), accroupi: val(q.accroupi, k), roulis: val(q.roulis, k),
+      o.e = { x: o.x, y: o.y, z: o.z, cap, marche: o.marche, court: q.court, penche: val(q.penche, k), accroupi: val(q.accroupi, k), genoux: val(q.genoux, k), roulis: val(q.roulis, k),
         tete: [tt[0] + v.tete.dy * -0.01, tt[1] + v.tete.rot * 0.012, tt[2] + v.tete.rot * 0.01], mainsLoc: val(q.mainsLoc, k), t,
         X: exprA(q.expr, t, p), regard: v.regard, cligne: cligne(t, o.i + (q.id.length % 3)), bouche: bouche(t, q.parle) };
       o.repos = poser(o.P, o.e);
@@ -221,6 +235,7 @@ window.rendre = async function (t) {
         const au = par[c.avec]; if (!au) continue;
         au.P.root.updateMatrixWorld(true);
         const w = au.P.ancres[c.ancre].localToWorld(new THREE.Vector3(...(c.dec || [0, 0, 0])));
+        if (c.milieu) w.copy(o.repos[c.main]).lerp(au.repos[c.saMain || (c.main === 'd' ? 'g' : 'd')], c.part ?? 0.5).add(new THREE.Vector3(0, c.leve || 0, 0));
         cib[c.main] = o.repos[c.main].clone().lerp(w, val(c.poids ?? 1, k));
       }
       poserMains(o.P, cib);
@@ -265,7 +280,7 @@ window.rendre = async function (t) {
     }
     if (q.miroir && vue) vue = { d: 'g', g: 'd' }[vue] || vue;
     const tete = q.tete ? { rot: v.tete.rot + val(q.tete, k), dy: v.tete.dy } : v.tete;
-    const e = { vue, X: exprA(q.expr, t, p), bras: val(q.bras, k), coudes: val(q.coudes, k), penche: val(q.penche, k), accroupi: val(q.accroupi, k),
+    const e = { vue, X: exprA(q.expr, t, p), bras: val(q.bras, k), coudes: val(q.coudes, k), penche: val(q.penche, k), accroupi: val(q.accroupi, k), genoux: val(q.genoux, k),
       hanche: val(q.hanche, k), regard: v.regard, tete, sourcils: v.sourcils, telephone: q.telephone, bouche: bouche(t, q.parle),
       cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche, foulee: RIG_P[def.taille].foulee, court: q.court, calque: q.calque, t };
     ETATS.push({ q, sp, def, e, ancres: rig(def, e).ancres });
@@ -330,6 +345,7 @@ window.rendre = async function (t) {
     for (const x of tr) { const d = Math.hypot(nx - x[0][0], nz - x[0][1]); o *= Math.min(1, Math.max(0, (d - x[1] * 0.4) / (x[1] * 0.6 + 0.01))); }
     for (const sgm of sg) { const r = val(sgm.r, k), a = sgm.de, bb = sgm.a; const abx = bb[0] - a[0], abz = bb[1] - a[1]; const h = Math.max(0, Math.min(1, ((nx - a[0]) * abx + (nz - a[1]) * abz) / (abx * abx + abz * abz))); const d = Math.hypot(nx - a[0] - abx * h, nz - a[1] - abz * h); o *= Math.min(1, Math.max(0, (d - r * 0.4) / (r * 0.6 + 0.01))); }
     const dc = Math.hypot(nx - cp[0], nz - cp[2]); o *= Math.min(1, Math.max(0, (dc - 1.5) / 3));
+    if (A.nuit) { o *= 0.35; n.material.color.set(0x5a6a90); } else n.material.color.set(0xe4e2dc);
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
   });
   // mise au point

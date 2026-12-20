@@ -20,8 +20,11 @@ function cyl(rt, rb, h, c, seg = 7) {
 }
 function boule(r, c, ws = 9, hs = 7) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), mat(c)); m.castShadow = true; return m; }
 
-export function creerPerso(def, S) {
-  const D = DIM[def.taille];
+export function creerPerso(def0, S) {
+  const D = DIM[def0.taille];
+  // peau pâle et désaturée façon Minuit (la teinte du perso reste perceptible)
+  const pc = new THREE.Color(def0.peau), gris = new THREE.Color('#dedfe4'), sat = (c, k) => { const o = new THREE.Color(c), g = (o.r + o.g + o.b) / 3; return '#' + o.lerp(new THREE.Color(g, g, g), k).getHexString(); };
+  const def = Object.assign({}, def0, { peau: '#' + pc.lerp(gris, 0.62).getHexString(), manteau: sat(def0.manteau, 0.35), pantalon: sat(def0.pantalon, 0.3), echarpe: def0.echarpe && sat(def0.echarpe, 0.25) });
   const root = new THREE.Group(); S.add(root);
   const os = {};
   // bassin
@@ -47,7 +50,7 @@ export function creerPerso(def, S) {
   const tete = new THREE.Group(); tete.position.y = D.cou + D.tete * 1.15; cou.add(tete); os.tete = tete;
   const nuq = cyl(D.tete * 0.38, D.tete * 0.42, D.cou + D.tete * 0.6, def.peau, 7); nuq.position.y = D.cou + D.tete * 0.2; cou.add(nuq);
   const OV = [1, 1.28, 1.02]; // tête en œuf
-  const crane = new THREE.Mesh(new THREE.SphereGeometry(D.tete, 10, 8), mat(def.peau)); crane.scale.set(...OV); crane.castShadow = true; tete.add(crane);
+  const crane = new THREE.Mesh(new THREE.SphereGeometry(D.tete, 16, 12), mat(def.peau, { flatShading: false })); crane.scale.set(...OV); crane.castShadow = true; tete.add(crane);
   // visage dessiné (texture redessinée quand l'expression change)
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const ftex = new THREE.CanvasTexture(cv); ftex.colorSpace = THREE.SRGBColorSpace;
@@ -56,17 +59,18 @@ export function creerPerso(def, S) {
   face.scale.set(...OV); tete.add(face);
   // cheveux
   const ch = mat(def.cheveux);
-  const calotte = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 1.06, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.42), ch);
-  calotte.scale.set(...OV); calotte.rotation.x = -0.32; calotte.castShadow = true; tete.add(calotte);
-  const nuque = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 1.05, 10, 6, Math.PI, Math.PI, Math.PI * 0.15, Math.PI * (def.coiffure === 'carre' ? 0.55 : 0.45)), mat(def.cheveux, { side: THREE.DoubleSide }));
-  nuque.scale.set(...OV); tete.add(nuque);
+  // cheveux : casque lisse (haut du crâne) + arrière, alignés sur le crâne pour ne pas laisser dépasser la peau
+  const casque = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 1.05, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), mat(def.cheveux, { flatShading: false, side: THREE.DoubleSide }));
+  casque.scale.set(...OV); casque.castShadow = true; tete.add(casque);
+  const arriere = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 1.05, 16, 12, Math.PI * 1.05, Math.PI * 0.9, Math.PI * 0.38, Math.PI * (def.coiffure === 'carre' ? 0.42 : 0.3)), mat(def.cheveux, { flatShading: false, side: THREE.DoubleSide }));
+  arriere.scale.set(...OV); tete.add(arriere);
   if (def.coiffure === 'garcon') {
-    for (const [x, z, a] of [[-0.3, 0.55, -0.5], [0.05, 0.62, 0.1], [0.35, 0.5, 0.5], [-0.1, 0.2, -0.2], [0.2, 0.0, 0.3]]) {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(D.tete * 0.22, D.tete * 0.42, 5), ch);
-      m.position.set(x * D.tete, D.tete * 1.2, z * D.tete); m.rotation.set(0.5 + z * 0.4, 0, -a); tete.add(m);
+    for (const [x, z, a, r] of [[-0.35, 0.45, -0.4, 0.34], [0.0, 0.55, 0.05, 0.38], [0.35, 0.42, 0.45, 0.32], [0.1, 0.1, 0.2, 0.36], [-0.25, 0.05, -0.3, 0.3]]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(D.tete * r, 7, 5), mat(def.cheveux)); m.scale.set(1, 0.45, 1);
+      m.position.set(x * D.tete, D.tete * 1.2, z * D.tete); m.rotation.set(0.35, 0, -a); tete.add(m);
     }
-    const frange = new THREE.Mesh(new THREE.BoxGeometry(D.tete * 1.1, D.tete * 0.22, D.tete * 0.3), ch);
-    frange.position.set(-D.tete * 0.08, D.tete * 0.85, D.tete * 0.72); frange.rotation.set(-0.5, 0, 0.18); tete.add(frange);
+    const frange = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 0.62, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(def.cheveux));
+    frange.scale.set(1.25, 0.42, 0.9); frange.position.set(-D.tete * 0.12, D.tete * 0.82, D.tete * 0.5); frange.rotation.set(0.55, 0, 0.15); tete.add(frange);
   } else if (def.coiffure === 'chignon') {
     const b = new THREE.Mesh(new THREE.SphereGeometry(D.tete * 0.42, 8, 6), ch); b.position.set(0, D.tete * 1.25, -D.tete * 0.4); b.castShadow = true; tete.add(b);
   } else if (def.coiffure === 'boucles') {
@@ -156,6 +160,7 @@ export function poser(P, e) {
       if (fr < 0.5) p.z = demi - (fr / 0.5) * 2 * demi;
       else { const s = (fr - 0.5) / 0.5; p.z = -demi + easeIO(s) * 2 * demi; p.y += Math.sin(Math.PI * s) * lev; ang = -0.35 * Math.sin(Math.PI * s) + (s > 0.8 ? -0.3 * (s - 0.8) / 0.2 : 0); }
     }
+    if (e.genoux) { const g = e.genoux; p.z -= g * D.tibia * 0.95; p.y += g * 0.02; ang += g * 1.2; if (k === 'g') p.z -= g * 0.06; }
     if (e.pieds && e.pieds[k]) p.add(V(...e.pieds[k]));
     pieds[k] = { p, ang };
   }
@@ -163,6 +168,7 @@ export function poser(P, e) {
   const Lj = (D.cuisse + D.tibia) * 0.98;
   let hy = D.hanche - (e.accroupi || 0) * (D.cuisse + D.tibia) * 0.45;
   for (const k of ['g', 'd']) { const f = pieds[k].p, dx = f.x - (k === 'g' ? -1 : 1) * D.hanL, dz = f.z; hy = Math.min(hy, f.y + Math.sqrt(Math.max(0, Lj * Lj - dx * dx - dz * dz))); }
+  if (e.genoux) hy = hy + (D.cuisse + 0.1 - hy) * e.genoux;
   if (marche == null) hy += Math.sin((e.t || 0) * 2) * 0.004;
   os.bassin.position.set(0, hy, (e.accroupi || 0) * -0.05);
   os.bassin.rotation.set(0, marche != null ? Math.sin(marche * Math.PI * 2) * 0.12 : 0, 0);

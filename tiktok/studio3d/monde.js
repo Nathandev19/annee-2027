@@ -57,7 +57,12 @@ function lampadaire(S, x, z, lumiere) {
   boite(S, 0.5, 0.1, 0.12, coul(0x23262a, 0.5), x - Math.sign(x) * 0.25, 3.6, z);
   const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1cf }));
   b.position.set(x - Math.sign(x) * 0.45, 3.45, z); S.add(b);
-  if (lumiere) { const l = new THREE.PointLight(0xffc98a, 4, 9, 1.6); l.position.copy(b.position); S.add(l); }
+  const l = new THREE.PointLight(0xffc98a, lumiere ? 4 : 0, 9, 1.6); l.position.copy(b.position); S.add(l);
+  // cône de lumière visible (allumé seulement la nuit)
+  const cg = new THREE.ConeGeometry(2.0, 3.4, 24, 1, true); cg.translate(0, -1.7, 0);
+  const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  cone.position.copy(b.position); cone.visible = false; S.add(cone);
+  (S.userData.lampes = S.userData.lampes || []).push({ l, cone, jour: lumiere ? 4 : 0, b });
 }
 function banc(S, x, z, rot = 0) {
   const g = new THREE.Group(); const bois = coul(0x7a5236), fer = coul(0x2b2b2b, 0.5);
