@@ -1,0 +1,232 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; }
+  #vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 58%, rgba(0,0,0,.38) 100%); }
+  #st { position: absolute; left: 60px; right: 60px; top: 1330px; text-align: center; font: 900 84px/1.12 "Liberation Sans", Arial, sans-serif;
+        color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; letter-spacing: 1px; }
+  #st b { color: #ffd400; }
+  #hud { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
+  .pastille { display: inline-block; background: #111; color: #fff; font: 800 34px "Liberation Sans", Arial; padding: 12px 26px; border-radius: 40px; letter-spacing: 2px; }
+  .pastille i { font-style: normal; color: #ffd400; }
+  #titre { position: absolute; left: 70px; right: 70px; top: 220px; text-align: center; font: 900 78px/1.1 "Liberation Sans", Arial;
+           color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; }
+</style></head>
+<body>
+<div id="vig"></div><div id="hud"></div><div id="titre"></div><div id="st"></div>
+<script src="../studio/marionnette.js"></script>
+<script src="../studio/persos.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { construire } from './monde.js';
+
+// ---------- brume avec trous : on remplace le brouillard de three ----------
+const U = { uTrous: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uSegs: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uSegR: { value: [0, 0] } };
+THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG
+varying float vFogDepth; varying vec3 vFogW;
+#endif`;
+THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG
+vFogDepth = - mvPosition.z; vFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif`;
+THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
+uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogW; uniform float fogNear; uniform float fogFar;
+uniform vec4 uTrous[6]; uniform vec4 uSegs[2]; uniform float uSegR[2];
+#endif`;
+THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+float kT = 1.0;
+for (int i = 0; i < 6; i++) { vec4 t = uTrous[i]; if (t.z > 0.01) { float d = distance(vFogW.xz, t.xy); kT = min(kT, mix(0.1, 1.0, smoothstep(t.z * 0.45, t.z, d))); } }
+for (int i = 0; i < 2; i++) { float r = uSegR[i]; if (r > 0.01) { vec2 a = uSegs[i].xy, ab = uSegs[i].zw - a, p = vFogW.xz; float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); float d = length(p - a - ab * h); kT = min(kT, mix(0.1, 1.0, smoothstep(r * 0.45, r, d))); } }
+float fogFactor = smoothstep(fogNear, fogFar, vFogDepth * kT);
+gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+#endif`;
+THREE.Material.prototype.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, U); };
+
+const W = 1080, H = 1920;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+document.body.prepend(R.domElement);
+const S = new THREE.Scene();
+const FOG = new THREE.Color(0xc9c6bf); S.background = FOG.clone(); S.fog = new THREE.Fog(FOG, 4, 30);
+const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 400);
+const hemi = new THREE.HemisphereLight(0xe9e6df, 0x6b6359, 1.6); S.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0dc, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+S.add(sun); S.add(sun.target);
+const chaud = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffc27a, 0, 12, 1.4); S.add(l); return l; });
+construire(S);
+
+// nappes de brume (plans doux qui dérivent)
+const nappeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.5, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); return t; })();
+const NAPPES = [];
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+for (let i = 0; i < 90; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: nappeTex, transparent: true, depthWrite: false, color: 0xe4e2dc, fog: false }));
+  m.userData = { a: hash(i), b: hash(i + 50), c: hash(i + 99), s: 3 + hash(i + 7) * 5 }; m.scale.setScalar(m.userData.s); m.renderOrder = 5; S.add(m); NAPPES.push(m);
+}
+
+// ---------- personnages : marionnettes SVG en panneaux dans la 3D ----------
+const K = 0.0017; // mètres par unité SVG
+const VB = [-420, -1560, 840, 1580];
+const SPR = {};
+function panneau(id) {
+  if (SPR[id]) return SPR[id];
+  const cv = document.createElement('canvas'); cv.width = 630; cv.height = 1185;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const w = VB[2] * K, h = VB[3] * K;
+  const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2 - (VB[1] + VB[3]) * K, 0);
+  const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.5, roughness: 1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.28, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true;
+  m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.5 });
+  const ombre = new THREE.Mesh(new THREE.CircleGeometry(0.4, 32), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.25, depthWrite: false }));
+  ombre.rotation.x = -Math.PI / 2; ombre.scale.y = 0.45;
+  const G = new THREE.Group(); G.add(m); G.add(ombre); S.add(G);
+  return (SPR[id] = { G, m, cv, t, ombre });
+}
+async function dessiner(sp, def, etat) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.join(' ')}" width="630" height="1185">${marionnette(def, etat)}</svg>`;
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
+  const g = sp.cv.getContext('2d'); g.clearRect(0, 0, 630, 1185); g.drawImage(im, 0, 0, 630, 1185); sp.t.needsUpdate = true;
+}
+
+// ---------- plan, minutage, sous-titres ----------
+let PLAN, M, PLANS = [], GROUPES = [];
+const lerp = (a, b, k) => a + (b - a) * k;
+const L = (a, b, k) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], k)) : lerp(a, b, k);
+const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const anim = (v) => v && typeof v === 'object' && !Array.isArray(v) && 'de' in v;
+const val = (v, k, lin) => anim(v) ? L(v.de, v.a, lin ? k : ease(k)) : v;
+
+window.charger = async function (chemin) {
+  PLAN = await (await fetch(chemin)).json();
+  M = await (await fetch(PLAN.minutage)).json();
+  const parScene = {}; PLAN.plans.forEach((p) => (parScene[p.scene] = (parScene[p.scene] || 0) + (p.poids || 1)));
+  const fait = {};
+  for (const p of PLAN.plans) {
+    const sc = M.scenes[p.scene], fin = M.scenes[p.scene + 1] ? M.scenes[p.scene + 1].a : M.duree, d = fin - sc.a, tot = parScene[p.scene];
+    const deb = sc.a + d * (fait[p.scene] || 0) / tot; fait[p.scene] = (fait[p.scene] || 0) + (p.poids || 1);
+    PLANS.push({ ...p, a: deb, b: sc.a + d * fait[p.scene] / tot });
+  }
+  PLANS[0].a = 0;
+  let g = [];
+  M.mots.forEach((m, i) => { g.push(i); const n = M.mots[i + 1]; if (g.length === 3 || /[.,:;?!…]$/.test(m.mot) || !n || n.p !== m.p || n.s !== m.s) { GROUPES.push(g); g = []; } });
+  document.getElementById('hud').innerHTML = PLAN.hud ? `<span class="pastille">${PLAN.hud}</span>` : '';
+  await new Promise((r) => setTimeout(r, 1500)); // textures
+  return M.duree;
+};
+function motCourant(t) { for (let i = 0; i < M.mots.length; i++) { const m = M.mots[i]; if (t >= m.a && t <= m.b) return [m, i]; } return [null, -1]; }
+function bouche(t, parle) {
+  if (!parle) return 0; const [m] = motCourant(t); if (!m) return 0;
+  const syl = Math.max(1, (m.mot.toLowerCase().match(/[aeiouyàâéèêëîïôûùœ]+/g) || []).length);
+  const f = Math.min(4.5, syl / Math.max(0.12, m.b - m.a)); const x = ((t - m.a) * f) % 1;
+  return 0.12 + 0.72 * Math.pow(Math.sin(x * Math.PI), 1.4);
+}
+function vivant(t, gr, parle, regard) {
+  const [m, i] = parle ? motCourant(t) : [null, -1];
+  const rot = 2.2 * Math.sin(t * 0.75 + gr * 2) + (m ? 2.4 * Math.sin(t * 2.1 + gr) : 0);
+  const dy = m ? -5 * Math.abs(Math.sin(t * 2.6)) : 0;
+  let sourcils = 0.12 * Math.sin(t * 0.9 + gr); if (m && hash(i) > 0.6) sourcils += 0.7 * Math.max(0, 1 - (t - m.a) / 0.45);
+  const n = Math.floor((t + gr) / 1.6), base = regard || [0, 0];
+  return { tete: { rot, dy }, sourcils, regard: [Math.max(-1, Math.min(1, base[0] + (hash(n + gr * 31) - 0.5) * 0.5)), Math.max(-1, Math.min(1, base[1] + (hash(n * 7 + gr) - 0.5) * 0.3))] };
+}
+const cligne = (t, g) => { const per = 3.1 + g * 0.7, x = (t + g * 1.3) % per; return x < 0.14 ? Math.sin(x / 0.14 * Math.PI) : 0; };
+const AMB = {
+  gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
+  souvenir: { fog: 0xe6cfa6, ciel: 0xffe9c4, sol: 0x7a6248, hemi: 1.7, sun: 1.8, sunC: 0xffd9a0, filtre: 'sepia(.35) saturate(1.15) contrast(.95) brightness(1.04)' },
+  interieur: { fog: 0xc9c6bf, ciel: 0xf4e6cf, sol: 0x6b5a48, hemi: 1.05, sun: 0.9, sunC: 0xdfe6ee, filtre: '' },
+};
+
+const composer = new EffectComposer(R); composer.addPass(new RenderPass(S, cam));
+const bokeh = new BokehPass(S, cam, { focus: 4, aperture: 0.004, maxblur: 0.012 }); composer.addPass(bokeh); composer.addPass(new OutputPass());
+
+window.rendre = async function (t) {
+  const p = PLANS.find((q) => t >= q.a && t < q.b) || PLANS[PLANS.length - 1];
+  const k = Math.min(1, Math.max(0, (t - p.a) / (p.b - p.a)));
+  // ambiance
+  const A = AMB[p.ambiance || (p.lieu === 'chambre' ? 'interieur' : 'gris')];
+  S.fog.color.set(A.fog); S.background.set(A.fog); hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.hemi;
+  sun.intensity = A.sun; sun.color.set(A.sunC);
+  R.domElement.style.filter = A.filtre;
+  const b = p.brume || {};
+  S.fog.near = val(b.pres ?? 2, k); S.fog.far = val(b.loin ?? 16, k);
+  // caméra
+  const cp = val(p.cam.p, k), cv = val(p.cam.v, k);
+  cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
+  // soleil centré sur la zone filmée
+  sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
+  // persos
+  const pos = {};
+  for (const id in SPR) SPR[id].G.visible = false;
+  const taches = [];
+  (p.persos || []).forEach((q, i) => {
+    const cle = q.cle || q.id; const sp = panneau(cle); sp.G.visible = true;
+    let [x, z] = val(q.pos, k, true); let y = q.bas ? -q.bas : 0;
+    if (p.lieu === 'rue' && Math.abs(x) > 3.65 && Math.abs(x) < 5.4) y += 0.16;
+    // marche : phase liée à la distance parcourue
+    let marche = null;
+    if (anim(q.pos) && q.marche !== false) {
+      const d = Math.hypot(q.pos.a[0] - q.pos.de[0], q.pos.a[1] - q.pos.de[1]) * k;
+      marche = d / ((PERSOS[q.id].taille === 'enfant' ? 0.9 : 1.25) * (q.court ? 1.6 : 1));
+    } else if (q.marche === true) marche = t * (q.court ? 2.6 : 1.6);
+    if (marche != null) y += Math.abs(Math.sin(marche * Math.PI * 2)) * (q.court ? 0.06 : 0.03);
+    // devant : avancé vers la caméra (calques du câlin)
+    if (q.devant) {
+      const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = q.devant / d;
+      x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y *= 1 - s;
+    } else sp.m.scale.setScalar(1);
+    sp.G.position.set(x, y, z); sp.ombre.position.y = 0.012 - y;
+    sp.ombre.visible = !q.devant && !q.calque;
+    sp.G.rotation.y = Math.atan2(cp[0] - x, cp[2] - z);
+    const elev = Math.atan2(cp[1] - (y + 1), Math.hypot(cp[0] - x, cp[2] - z)); sp.m.rotation.x = elev > 0.3 ? -(elev - 0.3) * 1.1 : 0;
+    if (q.miroir) sp.m.scale.x *= -1;
+    pos[q.id] = [x, z];
+    const v = vivant(t, i + q.id.length, q.parle, val(q.regard, k));
+    const e = { vue: q.vue, expr: anim(q.expr) ? (k < 0.5 ? q.expr.de : q.expr.a) : q.expr, bras: val(q.bras, k), regard: v.regard, tete: v.tete, sourcils: v.sourcils,
+      telephone: q.telephone, bouche: bouche(t, q.parle), cligne: cligne(t, i + (q.id.length % 3)), souffle: t / 3.2, marche, court: q.court, calque: q.calque };
+    taches.push(dessiner(sp, PERSOS[q.id], e));
+  });
+  await Promise.all(taches);
+  // trous dans la brume
+  const tr = (b.trous || []).map((o) => { const c = o.perso ? pos[o.perso] : val(o.c, k); return [c, val(o.r, k), o.lumiere]; }).filter((o) => o[0]);
+  U.uTrous.value.forEach((v, i) => tr[i] ? v.set(tr[i][0][0], tr[i][0][1], tr[i][1], 0) : v.set(0, 0, 0, 0));
+  const sg = b.couloir ? [b.couloir] : [];
+  U.uSegs.value.forEach((v, i) => sg[i] ? v.set(...sg[i].de, ...sg[i].a) : v.set(0, 0, 0, 0));
+  U.uSegR.value = [0, 1].map((i) => sg[i] ? val(sg[i].r, k) : 0);
+  chaud.forEach((l, i) => { const o = tr.filter((x) => x[2])[i]; if (o) { l.position.set(o[0][0], 2.6, o[0][1]); l.intensity = 2.2 * o[1]; l.distance = o[1] * 2.4; } else l.intensity = 0; });
+  // nappes autour du point visé
+  const dens = val(b.nappes ?? 1, k);
+  NAPPES.forEach((n, i) => {
+    const u = n.userData; const nx = cv[0] + (u.a - 0.5) * 26 + Math.sin(t * 0.13 + i) * 1.5 + t * 0.25 * (u.c - 0.3);
+    const nz = cv[2] + (u.b - 0.5) * 30; const ny = 0.3 + u.c * 2.6;
+    n.position.set(nx, ny, nz); n.lookAt(cp[0], ny, cp[2]);
+    let o = 0.16 * dens;
+    for (const x of tr) { const d = Math.hypot(nx - x[0][0], nz - x[0][1]); o *= Math.min(1, Math.max(0, (d - x[1] * 0.4) / (x[1] * 0.6 + 0.01))); }
+    for (const sgm of sg) { const r = val(sgm.r, k), a = sgm.de, bb = sgm.a; const abx = bb[0] - a[0], abz = bb[1] - a[1]; const h = Math.max(0, Math.min(1, ((nx - a[0]) * abx + (nz - a[1]) * abz) / (abx * abx + abz * abz))); const d = Math.hypot(nx - a[0] - abx * h, nz - a[1] - abz * h); o *= Math.min(1, Math.max(0, (d - r * 0.4) / (r * 0.6 + 0.01))); }
+    const dc = Math.hypot(nx - cp[0], nz - cp[2]); o *= Math.min(1, Math.max(0, (dc - 1.5) / 3));
+    n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
+  });
+  // mise au point
+  const f = p.focus != null ? p.focus : (p.persos && p.persos.length ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
+  bokeh.uniforms.focus.value = f; bokeh.uniforms.aperture.value = (p.flou ?? 1) * 0.0045; bokeh.uniforms.maxblur.value = 0.012;
+  composer.render();
+  // titre + sous-titres
+  document.getElementById('titre').innerHTML = (PLAN.titre && t < PLAN.titre.fin) ? PLAN.titre.texte : '';
+  let html = '';
+  for (let gi = 0; gi < GROUPES.length; gi++) {
+    const g = GROUPES[gi], a = M.mots[g[0]].a, fin = Math.min(GROUPES[gi + 1] ? M.mots[GROUPES[gi + 1][0]].a : M.duree, M.mots[g[g.length - 1]].b + 0.6);
+    if (t >= a && t < fin) { html = g.map((i) => { const m = M.mots[i]; const act = t >= m.a && (i === g[g.length - 1] || t < M.mots[i + 1].a); return act ? `<b>${m.mot}</b>` : m.mot; }).join(' '); break; }
+  }
+  document.getElementById('st').innerHTML = html;
+  return 1;
+};
+window.pret = true;
+</script>
+</body></html>
