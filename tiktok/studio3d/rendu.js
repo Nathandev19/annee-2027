@@ -17,6 +17,7 @@ const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applic
   await p.goto(`http://127.0.0.1:${port}${path.join(__dirname, 'studio.html')}`);
   await p.waitForFunction('window.pret', null, { timeout: 60000 });
   const duree = await p.evaluate((m) => window.charger(m), path.resolve(plan));
+  await p.evaluate(() => document.fonts.load('900 70px Montserrat'));
   await p.evaluate(() => document.fonts.ready);
   const tout = Array.from({ length: Math.ceil(duree * 30) }, (_, f) => f / 30);
   const plage = fixes && fixes.includes('-') ? fixes.split('-').map(Number) : null;

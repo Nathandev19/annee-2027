@@ -64,5 +64,5 @@ plans = [
  P(12, 2.0, "rue", orb([["lou", "tete"]], A({"d": 1.35, "az": 0, "el": 2}, {"d": 1.1, "az": 0, "el": 2}), 0), [lou(pos=[-0.5, -12.0], cap=0, expr=[[0, "neutre"], [0.4, "sourire"]], regard=[0, 0])], EP),
  P(12, 1.5, "rue", {"p": A([0.0, 1.4, -9.0], [0.0, 1.6, -7.0]), "v": [-0.5, 1.0, -12.5], "fov": 44}, [lou(pos=[-0.5, -12.0], cap=0, expr="sourire")], dict(pres=A(1.5, 0.3), loin=A(10, 3), nappes=A(1.6, 2.6)), focus=3),
 ]
-json.dump({"minutage": src, "persos3d": True, "soustitres": "mot", "plans": plans}, open(out, "w"), ensure_ascii=False)
+json.dump({"minutage": src, "persos3d": True, "soustitres": "mot", "motsCles": ["brume", "maman", "papa", "inès", "lou", "aime", "ose"], "plans": plans}, open(out, "w"), ensure_ascii=False)
 print(len(plans), "plans")
