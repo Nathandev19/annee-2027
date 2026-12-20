@@ -98,6 +98,20 @@ function ecranAppel(q) {
   telTex.needsUpdate = true;
 }
 
+// ---------- mots écrits dans la brume (Brumeville #2) : plan.mots = [{t, c:[x,y,z], h, o}] ----------
+const MOTS = {};
+function motMesh(t) {
+  if (MOTS[t]) return MOTS[t];
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = 120; g.font = `600 ${F}px Montserrat, Arial`;
+  const w = Math.ceil(g.measureText(t).width) + 160; c.width = w; c.height = F * 2;
+  g.font = `600 ${F}px Montserrat, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(190,210,255,.95)'; g.shadowBlur = 40; g.fillStyle = 'rgba(235,242,255,.92)';
+  for (let i = 0; i < 2; i++) g.fillText(t, w / 2, F);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w / c.height, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  m.renderOrder = 6; m.visible = false; S.add(m); return (MOTS[t] = m);
+}
+
 // ---------- personnages : marionnettes SVG en panneaux dans la 3D ----------
 const K = 0.0017; // mètres par unité SVG
 const VB = [-420, -1560, 840, 1580];
@@ -399,6 +413,14 @@ window.rendre = async function (t) {
     } else n.material.color.set(0xe4e2dc);
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
   });
+  // mots dans la brume : face caméra, s'effacent avec la distance
+  for (const k in MOTS) MOTS[k].visible = false;
+  for (const mq of (p.mots || [])) {
+    const m = motMesh(mq.t), c = val(mq.c, k), h = val(mq.h ?? 0.35, k); let o = val(mq.o ?? 1, k);
+    m.position.set(...c); m.quaternion.copy(cam.quaternion); m.scale.setScalar(h * 2);
+    const d = cam.position.distanceTo(m.position); o *= Math.min(1, Math.max(0.08, 1 - (d - S.fog.near) / Math.max(1, S.fog.far - S.fog.near) * 0.85));
+    m.position.y += Math.sin(t * 0.7 + c[0]) * 0.03; m.material.opacity = o; m.visible = o > 0.01;
+  }
   // mise au point
   const f = p.focus != null ? p.focus : p.cam.vise ? val(p.cam.orbite, k).d : (p.persos && p.persos.length && pos[p.persos[0].id] ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
   bokeh.uniforms.focus.value = f; bokeh.uniforms.aperture.value = (p.flou ?? 1) * 0.0045; bokeh.uniforms.maxblur.value = 0.012;

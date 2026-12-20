@@ -107,6 +107,8 @@ export function construire(S) {
   for (let i = 0; i < 8; i++) { const c = i % 2 ? 1 : -1, z = 4 - i * 8.3; if (c > 0 && z < -18 && z > -28) continue; decoupe(S, 'arbre', c * 4.5, z, 6.5, 2 / 3); }
   for (let i = 0; i < 6; i++) { const c = i % 2 ? -1 : 1; decoupe(S, 'buisson', c * 5.05, -6 - i * 9.5, 1.3, 1); }
   [[ -3.95, 6, 1], [3.95, -4, 1], [-3.95, -16, 0], [3.95, -30, 1], [-3.95, -44, 0], [3.95, -56, 1]].forEach(([x, z, l]) => lampadaire(S, x, z, l));
+  // lampe de porche de la maison de Lou (façade gauche, porte en z = 1.8)
+  { const l = new THREE.PointLight(0xffc98a, 9, 9, 1.4); l.position.set(-4.9, 2.9, 3.0); S.add(l); boite(S, 0.12, 0.22, 0.12, std({ color: 0xffe2b0, emissive: 0xffc27a, emissiveIntensity: 1.5 }), -5.3, 2.9, 3.0, false); }
   banc(S, -4.6, -10, Math.PI / 2); banc(S, 4.6, -38, -Math.PI / 2);
 
   // ---------- GARE (place au bout de la rue) ----------
