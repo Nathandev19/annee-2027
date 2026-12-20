@@ -16,6 +16,14 @@ function tex(nom, rep, couleur = true) {
 }
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, ...o });
 const coul = (c, r = 0.95) => std({ color: c, roughness: r });
+// façade : version de nuit (fenêtres allumées) + masque des lumières, échangés par le studio en ambiance nuit
+const FAC = {};
+function facade(nom) {
+  if (FAC[nom]) return FAC[nom];
+  const m = std({ map: tex(nom) });
+  m.userData.nuit = { jour: m.map, map: tex(nom + '_nuit'), lum: tex(nom + '_lum') };
+  return (FAC[nom] = m);
+}
 
 function boite(S, l, h, p, mat, x, y, z, ombre = true) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat);
@@ -39,7 +47,7 @@ function decoupe(S, nom, x, z, h, ratio) {
 }
 function maison(S, fac, cote, z, larg = 4.2, haut = 6.3, prof = 7) {
   const mur = coul(0xcfc6b8);
-  const face = std({ map: tex(fac) });
+  const face = facade(fac);
   // face tournée vers la rue (côté -cote en x)
   const mats = cote < 0 ? [face, mur, mur, mur, mur, mur] : [mur, face, mur, mur, mur, mur];
   const x = cote * (5.4 + prof / 2);
@@ -97,10 +105,11 @@ export function construire(S) {
 
   // ---------- GARE (place au bout de la rue) ----------
   sol(S, 34, 34, std({ map: tex('paves', [11, 11]) }), 0, -76, 0.003);
-  const gare = std({ map: tex('gare') }), murG = coul(0xd8cdb8);
+  const gare = facade('gare'), murG = coul(0xd8cdb8);
   boite(S, 22, 14.6, 9, [murG, murG, coul(0x5b5552), murG, gare, murG], 0, 7.3, -91);
   for (const c of [-1, 1]) { maison(S, 'fac_d', c * 1.9, -65, 6.22, 9.3, 9); maison(S, 'fac_e', c * 1.9, -58.8, 6.22, 9.3, 9); }
   banc(S, -7, -80, 0); banc(S, 7, -80, 0); lampadaire(S, -9.5, -76, 1); lampadaire(S, 9.5, -76, 0);
+  [[1.9, -59.5], [3.2, -64], [-3.2, -69], [3.2, -74], [-3.2, -79]].forEach(([x, z]) => lampadaire(S, x, z, 0)); // allée de lumières vers la gare
   decoupe(S, 'arbre', -12, -84, 7, 2 / 3); decoupe(S, 'arbre', 12, -84, 7, 2 / 3);
 
   // ---------- COUR D'ÉCOLE (x = -300) ----------

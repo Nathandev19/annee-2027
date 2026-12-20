@@ -23,8 +23,8 @@ function boule(r, c, ws = 9, hs = 7) { const m = new THREE.Mesh(new THREE.Sphere
 export function creerPerso(def0, S) {
   const D = DIM[def0.taille];
   // peau pâle et désaturée façon Minuit (la teinte du perso reste perceptible)
-  const pc = new THREE.Color(def0.peau), gris = new THREE.Color('#dedfe4'), sat = (c, k) => { const o = new THREE.Color(c), g = (o.r + o.g + o.b) / 3; return '#' + o.lerp(new THREE.Color(g, g, g), k).getHexString(); };
-  const def = Object.assign({}, def0, { peau: '#' + pc.lerp(gris, 0.62).getHexString(), manteau: sat(def0.manteau, 0.35), pantalon: sat(def0.pantalon, 0.3), echarpe: def0.echarpe && sat(def0.echarpe, 0.25) });
+  const pc = new THREE.Color(def0.peau), gris = new THREE.Color('#bdb6ae'), sat = (c, k) => { const o = new THREE.Color(c), g = (o.r + o.g + o.b) / 3; return '#' + o.lerp(new THREE.Color(g, g, g), k).getHexString(); };
+  const def = Object.assign({}, def0, { peau: '#' + pc.lerp(gris, 0.7).getHexString(), manteau: sat(def0.manteau, 0.35), pantalon: sat(def0.pantalon, 0.3), echarpe: def0.echarpe && sat(def0.echarpe, 0.25) });
   const root = new THREE.Group(); S.add(root);
   const os = {};
   // bassin
@@ -55,7 +55,7 @@ export function creerPerso(def0, S) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const ftex = new THREE.CanvasTexture(cv); ftex.colorSpace = THREE.SRGBColorSpace;
   const fg = new THREE.SphereGeometry(D.tete * 1.015, 24, 18, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.95, 1.9);
-  const face = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const face = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ftex, transparent: true, alphaTest: 0.05, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
   face.scale.set(...OV); tete.add(face);
   // cheveux
   const ch = mat(def.cheveux);
@@ -172,7 +172,7 @@ export function poser(P, e) {
   if (marche == null) hy += Math.sin((e.t || 0) * 2) * 0.004;
   os.bassin.position.set(0, hy, (e.accroupi || 0) * -0.05);
   os.bassin.rotation.set(0, marche != null ? Math.sin(marche * Math.PI * 2) * 0.12 : 0, 0);
-  const pen = e.penche != null ? e.penche : marche != null ? (court ? 0.2 : 0.07) : 0;
+  const pen = e.penche != null ? e.penche : marche != null ? (court ? 0.28 : 0.07) : 0;
   os.buste.rotation.set(pen + (e.accroupi || 0) * 0.35, marche != null ? -Math.sin(marche * Math.PI * 2) * 0.2 : 0, e.roulis || 0);
   os.buste.position.y = 0.0;
   // tête
@@ -199,9 +199,9 @@ export function poser(P, e) {
     let loc;
     if (e.mainsLoc && e.mainsLoc[k]) loc = V(...e.mainsLoc[k]);
     else {
-      const sw = marche != null ? -c * Math.cos(marche * Math.PI * 2) * (court ? 0.32 : 0.18) * (D.bras + D.avbras) : 0;
-      const yb = D.hanche + D.buste - 0.05 - (D.bras + D.avbras + D.main) * (marche != null && court ? 0.7 : 0.93);
-      loc = V(c * (D.epL + 0.05), hy - D.hanche + yb + Math.abs(sw) * 0.25, sw + 0.02 + (court ? 0.08 : 0));
+      const sw = marche != null ? -c * Math.cos(marche * Math.PI * 2) * (court ? 0.5 : 0.18) * (D.bras + D.avbras) : 0;
+      const yb = D.hanche + D.buste - 0.05 - (D.bras + D.avbras + D.main) * (marche != null && court ? 0.62 : 0.96);
+      loc = V(c * (D.epL + (court ? 0.0 : 0.025)), hy - D.hanche + yb + Math.abs(sw) * 0.25, sw + 0.02 + (court ? 0.08 : 0));
     }
     repos[k] = root.localToWorld(loc);
   }
@@ -213,7 +213,7 @@ export function mains(P, cibles) {
   const { D, root, bras } = P;
   for (const k of ['g', 'd']) {
     const c = k === 'g' ? -1 : 1, B = bras[k];
-    const pole = V(c * 0.8, -0.5, -0.6).applyQuaternion(root.quaternion);
+    const pole = V(c * 0.3, -0.3, -1).applyQuaternion(root.quaternion); // coude vers l'arrière (bras naturels)
     ik(B.ep, B.coude, D.bras, D.avbras + D.main * 0.7, cibles[k], pole);
     B.poignet.quaternion.identity();
   }

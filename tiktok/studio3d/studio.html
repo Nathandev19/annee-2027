@@ -81,7 +81,7 @@ for (let i = 0; i < 90; i++) {
 // ---------- personnages : marionnettes SVG en panneaux dans la 3D ----------
 const K = 0.0017; // mètres par unité SVG
 const VB = [-420, -1560, 840, 1580];
-const SPR = {}, P3 = {};
+const SPR = {}, P3 = {}; window.P3 = P3;
 function panneau(id) {
   if (SPR[id]) return SPR[id];
   const cv = document.createElement('canvas'); cv.width = 630; cv.height = 1185;
@@ -108,7 +108,9 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const L = (a, b, k) => Array.isArray(a) ? a.map((v, i) => L(v, b[i], k)) : (a && typeof a === 'object') ? Object.fromEntries(Object.keys(a).map((c) => [c, L(a[c], b[c], k)])) : lerp(a, b, k);
 const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 const anim = (v) => v && typeof v === 'object' && !Array.isArray(v) && 'de' in v;
-const val = (v, k, lin) => anim(v) ? L(v.de, v.a, lin ? k : ease(k)) : v;
+// {de, a, at: [k0, k1]} : l'animation ne se fait qu'entre les fractions k0 et k1 du plan
+const plage = (v, k) => v.at && Array.isArray(v.at) ? Math.min(1, Math.max(0, (k - v.at[0]) / (v.at[1] - v.at[0]))) : k;
+const val = (v, k, lin) => anim(v) ? L(v.de, v.a, lin ? plage(v, k) : ease(plage(v, k))) : v;
 
 window.charger = async function (chemin) {
   PLAN = await (await fetch(chemin)).json();
@@ -158,7 +160,7 @@ const cligne = (t, g) => { const per = 3.1 + g * 0.7, x = (t + g * 1.3) % per; r
 const AMB = {
   gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
   souvenir: { fog: 0xe6cfa6, ciel: 0xffe9c4, sol: 0x7a6248, hemi: 1.7, sun: 1.8, sunC: 0xffd9a0, filtre: 'sepia(.35) saturate(1.15) contrast(.95) brightness(1.04)' },
-  nuit: { fog: 0x060a14, ciel: 0x6d85c4, sol: 0x0b0e16, hemi: 0.45, sun: 0.6, sunC: 0xc4d2ff, filtre: 'contrast(1.14) saturate(.72) brightness(.96)', decor: 0x3c465e, rim: 3.2, nuit: true },
+  nuit: { fog: 0x111b2e, ciel: 0x6d85c4, sol: 0x0b0e16, hemi: 0.3, sun: 0.6, sunC: 0xc4d2ff, filtre: 'contrast(1.14) saturate(.72) brightness(.96)', decor: 0x52607e, rim: 3.2, nuit: true },
   interieur: { fog: 0xc9c6bf, ciel: 0xf4e6cf, sol: 0x6b5a48, hemi: 1.05, sun: 0.9, sunC: 0xdfe6ee, filtre: '' },
 };
 
@@ -173,7 +175,10 @@ window.rendre = async function (t) {
   S.fog.color.set(A.fog); S.background.set(A.fog); hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.hemi;
   sun.intensity = A.sun; sun.color.set(A.sunC);
   R.domElement.style.filter = A.filtre;
-  if (rendre.decor !== A.decor) { rendre.decor = A.decor; DECOR.forEach(([m, c]) => m.color.copy(A.decor ? c.clone().multiply(new THREE.Color(A.decor)) : c)); }
+  if (rendre.decor !== A.decor) { rendre.decor = A.decor; DECOR.forEach(([m, c]) => {
+    const n = m.userData.nuit;
+    if (n) { m.map = A.nuit ? n.map : n.jour; m.emissiveMap = A.nuit ? n.lum : null; m.emissive.set(A.nuit ? 0xffb35a : 0x000000); m.emissiveIntensity = 1.8; m.color.set(A.nuit ? 0x9aa3b8 : 0xffffff); m.needsUpdate = true; return; }
+    m.color.copy(A.decor ? c.clone().multiply(new THREE.Color(A.decor)) : c); }); }
   document.getElementById('vig').style.background = A.nuit ? 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(0,0,0,.78) 100%)' : '';
   const b = p.brume || {};
   S.fog.near = val(b.pres ?? 2, k); S.fog.far = val(b.loin ?? 16, k);
@@ -184,6 +189,7 @@ window.rendre = async function (t) {
   cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
   (S.userData.lampes || []).forEach((o) => { o.l.intensity = A.nuit ? 14 : o.jour; o.l.color.set(A.nuit ? 0xcdd8ff : 0xffc98a); o.l.distance = A.nuit ? 11 : 9;
     o.cone.visible = !!A.nuit; o.cone.material.opacity = 0.05; o.b.material.color.set(A.nuit ? 0xe8eeff : 0xfff1cf); });
+  const lumieres = () => {
   appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? (A.nuit ? 0.15 : 2.2)) : 0;
   // soleil centré sur la zone filmée ; de nuit : lumière clé venant de l'avant-gauche de la caméra + contre-jour bleu
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
@@ -191,9 +197,11 @@ window.rendre = async function (t) {
   if (A.nuit) {
     const F = new THREE.Vector3(cv[0] - cp[0], 0, cv[2] - cp[2]).normalize(), Rr = new THREE.Vector3(-F.z, 0, F.x);
     sun.target.position.set(cv[0], cv[1] * 0.6, cv[2]); sun.position.set(cv[0] - F.x * 5 - Rr.x * 6, cv[1] + 5, cv[2] - F.z * 5 - Rr.z * 6);
-    cle.target.position.set(cv[0], cv[1] * 0.8, cv[2]); cle.position.set(cv[0] - F.x * 2.2 - Rr.x * 3, cv[1] + 1.4, cv[2] - F.z * 2.2 - Rr.z * 3); cle.intensity = p.cle ?? 5;
+    cle.target.position.set(cv[0], cv[1] * 0.8, cv[2]); cle.position.set(cv[0] - F.x * 2.2 - Rr.x * 3, cv[1] + 1.4, cv[2] - F.z * 2.2 - Rr.z * 3); cle.intensity = p.cle ?? 6.5;
     rim.target.position.set(cv[0], cv[1], cv[2]); rim.position.set(cv[0] + F.x * 6 + Rr.x * 3, cv[1] + 4, cv[2] + F.z * 6 + Rr.z * 3); rim.intensity = A.rim;
   }
+  };
+  lumieres();
   const taches = [];
   const pos = {};
   if (PLAN.persos3d) {
@@ -241,6 +249,18 @@ window.rendre = async function (t) {
       poserMains(o.P, cib);
       o.P.root.updateMatrixWorld(true);
       dessinerVisage(o.P, o.e);
+    }
+    // caméra cadrée sur des os : cam.vise = [[id, os], ...], cam.orbite = {d, az, el} (az en degrés, 0 = face au 1er perso visé)
+    if (p.cam.vise) {
+      const c = new THREE.Vector3(); let n = 0;
+      for (const [id, os] of p.cam.vise) { const o = par[id]; if (!o) continue; const w = new THREE.Vector3(); (o.P.os[os] || o.P.ancres[os]).getWorldPosition(w); if (os === 'tete') w.y += o.P.D.tete * 0.5; c.add(w); n++; }
+      if (n) {
+        c.divideScalar(n); const vd = val(p.cam.vdec || [0, 0, 0], k); c.add(new THREE.Vector3(...vd));
+        const ob = val(p.cam.orbite, k), o0 = par[p.cam.vise[0][0]];
+        const az = o0.cap + ob.az * Math.PI / 180, el = (ob.el || 0) * Math.PI / 180;
+        cv = [c.x, c.y, c.z]; cp = [c.x + Math.sin(az) * Math.cos(el) * ob.d, c.y + Math.sin(el) * ob.d, c.z + Math.cos(az) * Math.cos(el) * ob.d];
+        cam.position.set(...cp); cam.lookAt(...cv); lumieres();
+      }
     }
   } else {
   // persos : 1) placement + pose libre  2) contacts (mains posées sur un autre perso, cinématique inverse)  3) dessin
@@ -349,7 +369,7 @@ window.rendre = async function (t) {
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
   });
   // mise au point
-  const f = p.focus != null ? p.focus : (p.persos && p.persos.length && pos[p.persos[0].id] ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
+  const f = p.focus != null ? p.focus : p.cam.vise ? val(p.cam.orbite, k).d : (p.persos && p.persos.length && pos[p.persos[0].id] ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
   bokeh.uniforms.focus.value = f; bokeh.uniforms.aperture.value = (p.flou ?? 1) * 0.0045; bokeh.uniforms.maxblur.value = 0.012;
   composer.render();
   // titre + sous-titres
