@@ -25,6 +25,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { construire } from './monde.js';
+import { creerPerso, poser, mains as poserMains, visage as dessinerVisage, DIM3D } from './perso3d.js';
 
 // ---------- brume avec trous : on remplace le brouillard de three ----------
 const U = { uTrous: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uSegs: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uSegR: { value: [0, 0] } };
@@ -59,6 +60,7 @@ const hemi = new THREE.HemisphereLight(0xe9e6df, 0x6b6359, 1.6); S.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
 S.add(sun); S.add(sun.target);
+const appoint = new THREE.PointLight(0xd6e0ff, 0, 9, 1.3); S.add(appoint);
 const chaud = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffc27a, 0, 12, 1.4); S.add(l); return l; });
 construire(S);
 
@@ -76,7 +78,7 @@ for (let i = 0; i < 90; i++) {
 // ---------- personnages : marionnettes SVG en panneaux dans la 3D ----------
 const K = 0.0017; // mètres par unité SVG
 const VB = [-420, -1560, 840, 1580];
-const SPR = {};
+const SPR = {}, P3 = {};
 function panneau(id) {
   if (SPR[id]) return SPR[id];
   const cv = document.createElement('canvas'); cv.width = 630; cv.height = 1185;
@@ -119,6 +121,8 @@ window.charger = async function (chemin) {
   let g = [];
   M.mots.forEach((m, i) => { g.push(i); const n = M.mots[i + 1]; if (g.length === 3 || /[.,:;?!…]$/.test(m.mot) || !n || n.p !== m.p || n.s !== m.s) { GROUPES.push(g); g = []; } });
   document.getElementById('hud').innerHTML = PLAN.hud ? `<span class="pastille">${PLAN.hud}</span>` : '';
+  if (PLAN.soustitres === 'mot') { const st = document.getElementById('st'); Object.assign(st.style, { top: '1010px', font: '800 62px "Liberation Sans", Arial', letterSpacing: '1px', webkitTextStroke: '0', textShadow: '0 3px 10px rgba(0,0,0,.85), 0 0 3px #000' }); }
+  if (PLAN.horloge) document.getElementById('hud').innerHTML = `<span style="position:absolute;right:300px;top:110px;background:rgba(10,12,18,.75);color:#e8ecf4;font:700 30px 'Liberation Mono',monospace;padding:6px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.18)">${PLAN.horloge}</span>`;
   await new Promise((r) => setTimeout(r, 1500)); // textures
   return M.duree;
 };
@@ -151,6 +155,7 @@ const cligne = (t, g) => { const per = 3.1 + g * 0.7, x = (t + g * 1.3) % per; r
 const AMB = {
   gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
   souvenir: { fog: 0xe6cfa6, ciel: 0xffe9c4, sol: 0x7a6248, hemi: 1.7, sun: 1.8, sunC: 0xffd9a0, filtre: 'sepia(.35) saturate(1.15) contrast(.95) brightness(1.04)' },
+  nuit: { fog: 0x142036, ciel: 0x8aa6e0, sol: 0x1a2030, hemi: 1.1, sun: 1.9, sunC: 0x9fb8ff, filtre: 'contrast(1.08) saturate(1.05)' },
   interieur: { fog: 0xc9c6bf, ciel: 0xf4e6cf, sol: 0x6b5a48, hemi: 1.05, sun: 0.9, sunC: 0xdfe6ee, filtre: '' },
 };
 
@@ -172,12 +177,60 @@ window.rendre = async function (t) {
   let cp = val(p.cam.p, k), cv = val(p.cam.v, k);
   if (p.cam.suit) { const b0 = base[p.cam.suit]; cp = [b0[0] + cp[0], cp[1], b0[1] + cp[2]]; cv = [b0[0] + cv[0], cv[1], b0[1] + cv[2]]; }
   cam.position.set(...cp); cam.fov = p.cam.fov || 56; cam.updateProjectionMatrix(); cam.lookAt(...cv);
+  appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? 2.2) : 0;
   // soleil centré sur la zone filmée
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
-  // persos : 1) placement + pose libre  2) contacts (mains posées sur un autre perso, cinématique inverse)  3) dessin
+  const taches = [];
   const pos = {};
+  if (PLAN.persos3d) {
+    for (const id in SPR) SPR[id].G.visible = false;
+    for (const id in P3) P3[id].root.visible = false;
+    const L3 = [];
+    (p.persos || []).forEach((q, i) => {
+      const cle = q.cle || q.id; const P = P3[cle] || (P3[cle] = creerPerso(PERSOS[q.id], S)); P.root.visible = true;
+      const D = DIM3D[PERSOS[q.id].taille];
+      let [x, z] = val(q.pos, k, true); let y = q.bas ? -q.bas : 0;
+      if (p.lieu === 'rue' && Math.abs(x) > 3.65 && Math.abs(x) < 5.4) y += 0.16;
+      let marche = null, cap = null;
+      if (anim(q.pos)) {
+        const mx = q.pos.a[0] - q.pos.de[0], mz = q.pos.a[1] - q.pos.de[1];
+        if (q.marche !== false) marche = Math.hypot(mx, mz) * k / (D.foulee * (q.court ? 1.3 : 1));
+        cap = Math.atan2(mx, mz);
+      }
+      pos[q.id] = [x, z];
+      L3.push({ q, P, x, y, z, marche, cap, i });
+    });
+    // orientation : cap donné (degrés), vers un perso, vers la caméra, ou sens de la marche
+    for (const o of L3) {
+      const q = o.q; let cap = o.cap;
+      if (q.cap != null) cap = val(q.cap, k) * Math.PI / 180;
+      else if (q.vers && pos[q.vers]) cap = Math.atan2(pos[q.vers][0] - o.x, pos[q.vers][1] - o.z);
+      else if (cap == null) cap = Math.atan2(cp[0] - o.x, cp[2] - o.z);
+      o.cap = cap;
+      const v = vivant(t, o.i + q.id.length, q.parle, val(q.regard, k));
+      const tt = val(q.tete, k) || [0, 0, 0];
+      o.e = { x: o.x, y: o.y, z: o.z, cap, marche: o.marche, court: q.court, penche: val(q.penche, k), accroupi: val(q.accroupi, k), roulis: val(q.roulis, k),
+        tete: [tt[0] + v.tete.dy * -0.01, tt[1] + v.tete.rot * 0.012, tt[2] + v.tete.rot * 0.01], mainsLoc: val(q.mainsLoc, k), t,
+        X: exprA(q.expr, t, p), regard: v.regard, cligne: cligne(t, o.i + (q.id.length % 3)), bouche: bouche(t, q.parle) };
+      o.repos = poser(o.P, o.e);
+    }
+    const par = {}; L3.forEach((o) => (par[o.q.id] = o));
+    for (const o of L3) {
+      const cib = { g: o.repos.g.clone(), d: o.repos.d.clone() };
+      for (const c of o.q.contacts || []) {
+        const au = par[c.avec]; if (!au) continue;
+        au.P.root.updateMatrixWorld(true);
+        const w = au.P.ancres[c.ancre].localToWorld(new THREE.Vector3(...(c.dec || [0, 0, 0])));
+        cib[c.main] = o.repos[c.main].clone().lerp(w, val(c.poids ?? 1, k));
+      }
+      poserMains(o.P, cib);
+      o.P.root.updateMatrixWorld(true);
+      dessinerVisage(o.P, o.e);
+    }
+  } else {
+  // persos : 1) placement + pose libre  2) contacts (mains posées sur un autre perso, cinématique inverse)  3) dessin
   for (const id in SPR) SPR[id].G.visible = false;
-  const taches = [], ETATS = [];
+  const ETATS = [];
   const posePanneau = (sp, x, y, z, devant, miroir) => {
     if (devant) { const dx = cp[0] - x, dz = cp[2] - z, d = Math.hypot(dx, dz); const s = devant / d; x += dx * s; z += dz * s; sp.m.scale.setScalar(1 - s); y = y * (1 - s) + cp[1] * s; }
     else sp.m.scale.setScalar(1);
@@ -258,6 +311,7 @@ window.rendre = async function (t) {
     }
     taches.push(dessiner(sp, def, e));
   }
+  }
   await Promise.all(taches);
   // trous dans la brume
   const tr = (b.trous || []).map((o) => { const c = o.perso ? pos[o.perso] : val(o.c, k); return [c, val(o.r, k), o.lumiere]; }).filter((o) => o[0]);
@@ -279,7 +333,7 @@ window.rendre = async function (t) {
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
   });
   // mise au point
-  const f = p.focus != null ? p.focus : (p.persos && p.persos.length ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
+  const f = p.focus != null ? p.focus : (p.persos && p.persos.length && pos[p.persos[0].id] ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
   bokeh.uniforms.focus.value = f; bokeh.uniforms.aperture.value = (p.flou ?? 1) * 0.0045; bokeh.uniforms.maxblur.value = 0.012;
   composer.render();
   // titre + sous-titres
@@ -289,6 +343,7 @@ window.rendre = async function (t) {
     const g = GROUPES[gi], a = M.mots[g[0]].a, fin = Math.min(GROUPES[gi + 1] ? M.mots[GROUPES[gi + 1][0]].a : M.duree, M.mots[g[g.length - 1]].b + 0.6);
     if (t >= a && t < fin) { html = g.map((i) => { const m = M.mots[i]; const act = t >= m.a && (i === g[g.length - 1] || t < M.mots[i + 1].a); return act ? `<b>${m.mot}</b>` : m.mot; }).join(' '); break; }
   }
+  if (PLAN.soustitres === 'mot') { const [m] = motCourant(t); html = m ? m.mot.replace(/[.,;:!?…«»"]/g, '').toUpperCase() : ''; }
   document.getElementById('st').innerHTML = html;
   return 1;
 };

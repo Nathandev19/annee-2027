@@ -330,6 +330,11 @@
     return { svg: s + `</g>`, ancres };
   }
   window.rig = rig;
+  // visage seul (pour les persos 3D) : SVG carré centré sur la tête, fond transparent
+  window.rigVisage = function (d, e, X) {
+    const p = P[d.taille], r = p.tete, b = r * 1.1;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-b} ${p.teteY - b} ${2 * b} ${2 * b}" width="512" height="512">${visage(Object.assign({}, d, { barbe: false }), p, Object.assign({}, e, { vue: "face" }), X || exprX(e.expr || "neutre"))}</svg>`;
+  };
   window.rigExpr = { EXPR, exprX, melange };
   window.RIG_P = P;
 })();
