@@ -112,7 +112,7 @@
       }
       // sourcils
       const by = ey - er - 22, inc = { triste: -14, pleure: -16, surpris: 0, sourire: 0, neutre: 2, emu: -8 }[e.expr] ?? 0;
-      const yb = e.expr === "surpris" ? by - 14 : by;
+      const yb = (e.expr === "surpris" ? by - 14 : by) - (e.sourcils || 0) * 20;
       s += `<line x1="${x - er * 0.7}" y1="${yb + (c < 0 ? -inc : inc) * -0.5}" x2="${x + er * 0.7}" y2="${yb + (c < 0 ? inc : -inc) * -0.5}" stroke="${NOIR}" stroke-width="${T}" stroke-linecap="round"/>`;
     }
     // nez
@@ -149,16 +149,20 @@
     s += `<g transform="translate(0 ${bob})">`;
     if (vue === "dos") {
       s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e) + corps(d, p) + echarpe(d, p, vue);
+      const tt = e.tete || { rot: 0, dy: 0 };
+      s += `<g transform="translate(0 ${tt.dy}) rotate(${tt.rot} 0 ${p.epauleY - 10})">`;
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete}" fill="${d.peau}" ${trait}/>`;
       s += cheveuxArriere(d, p);
-      s += `<path d="M${-p.tete - 18} ${p.teteY + 20} Q${-p.tete - 26} ${p.teteY - p.tete - 14} 0 ${p.teteY - p.tete - 22} Q${p.tete + 26} ${p.teteY - p.tete - 14} ${p.tete + 18} ${p.teteY + 20} Q${p.tete + 10} ${p.teteY + p.tete * 0.8} 0 ${p.teteY + p.tete * 0.8} Q${-p.tete - 10} ${p.teteY + p.tete * 0.8} ${-p.tete - 18} ${p.teteY + 20} Z" fill="${d.cheveux}" ${trait}/>`;
+      s += `<path d="M${-p.tete - 18} ${p.teteY + 20} Q${-p.tete - 26} ${p.teteY - p.tete - 14} 0 ${p.teteY - p.tete - 22} Q${p.tete + 26} ${p.teteY - p.tete - 14} ${p.tete + 18} ${p.teteY + 20} Q${p.tete + 10} ${p.teteY + p.tete * 0.8} 0 ${p.teteY + p.tete * 0.8} Q${-p.tete - 10} ${p.teteY + p.tete * 0.8} ${-p.tete - 18} ${p.teteY + 20} Z" fill="${d.cheveux}" ${trait}/></g>`;
     } else {
       s += corps(d, p) + echarpe(d, p, vue);
+      const tt = e.tete || { rot: 0, dy: 0 };
+      s += `<g transform="translate(0 ${tt.dy}) rotate(${tt.rot} 0 ${p.epauleY - 10})">`;
       s += cheveuxArriere(d, p);
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete}" fill="${d.peau}" ${trait}/>`;
       s += `<ellipse cx="${-p.tete}" cy="${p.teteY + 14}" rx="18" ry="26" fill="${d.peau}" ${trait}/><ellipse cx="${p.tete}" cy="${p.teteY + 14}" rx="18" ry="26" fill="${d.peau}" ${trait}/>`;
       s += `<circle cx="0" cy="${p.teteY}" r="${p.tete - T / 2}" fill="${d.peau}"/>`;
-      s += visage(d, p, e) + cheveuxAvant(d, p);
+      s += visage(d, p, e) + cheveuxAvant(d, p) + `</g>`;
       s += brasG(d, p, -1, ag, e) + brasG(d, p, 1, ad, e);
     }
     s += `</g></g>`;
