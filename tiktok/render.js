@@ -18,7 +18,7 @@ const OUT = '/tmp/tk/out';
       await p.screenshot({ path: `${OUT}/${post}/${String(i + 1).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 92 });
     }
   }
-  for (const post of ['v_trois', 'v_chiffre', 'v_jaloux', 'v_couples', 'v_chance', 'v_tetus', 'v_fideles', 'v_explosifs']) {
+  for (const post of ['v_trois', 'v_chiffre', 'v_jaloux', 'v_couples', 'v_chance', 'v_tetus', 'v_fideles', 'v_explosifs', 'v_recompense', 'v_amour2027', 'v_argent2027']) {
     if (quoi !== 'all' && quoi !== post && quoi !== 'videos') continue;
     const dir = `${OUT}/frames-${post}`; fs.mkdirSync(dir, { recursive: true });
     const duree = await p.evaluate((post) => window.rendre(post, 0, 0), post);
