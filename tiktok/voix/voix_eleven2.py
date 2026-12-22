@@ -6,7 +6,7 @@ voix, out, script = sys.argv[1:4]
 modele = sys.argv[4] if len(sys.argv) > 4 else "eleven_v4"
 os.makedirs(out, exist_ok=True)
 S = json.load(open(script))
-DEBUT = 0.4  # silence avant la première phrase
+DEBUT = float(os.environ.get("DEBUT", 0.4))  # silence avant la première phrase
 # Texte complet : phrases séparées par un espace, scènes par un saut de ligne (petite respiration).
 texte, places = "", []  # places : (scène, phrase, position du début dans le texte)
 for si, sc in enumerate(S["scenes"]):

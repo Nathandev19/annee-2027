@@ -79,6 +79,13 @@ for (let i = 0; i < 90; i++) {
   m.userData = { a: hash(i), b: hash(i + 50), c: hash(i + 99), s: 3 + hash(i + 7) * 5 }; m.scale.setScalar(m.userData.s); m.renderOrder = 5; S.add(m); NAPPES.push(m);
 }
 
+
+// ---------- mur de brume (plan.mur : {de:[x,z], a:[x,z], o, chute, h, coul}) entre deux personnes ----------
+const MUR = [];
+for (let i = 0; i < 72; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: nappeTex, transparent: true, depthWrite: false, fog: false }));
+  m.userData = { a: hash(i + 300), b: hash(i + 400), c: hash(i + 500) }; m.renderOrder = 6; m.visible = false; S.add(m); MUR.push(m);
+}
 // ---------- téléphone (écran d'appel) ----------
 const telCv = document.createElement('canvas'); telCv.width = 300; telCv.height = 620; const telTex = new THREE.CanvasTexture(telCv); telTex.colorSpace = THREE.SRGBColorSpace;
 const TEL = new THREE.Group(); TEL.visible = false; S.add(TEL);
@@ -161,6 +168,7 @@ window.charger = async function (chemin) {
   M.mots.forEach((m, i) => { g.push(i); const n = M.mots[i + 1]; if (g.length === 3 || /[.,:;?!…]$/.test(m.mot) || !n || n.p !== m.p || n.s !== m.s) { GROUPES.push(g); g = []; } });
   document.getElementById('hud').innerHTML = PLAN.hud ? `<span class="pastille">${PLAN.hud}</span>` : '';
   if (PLAN.soustitres === 'mot') { const st = document.getElementById('st'); Object.assign(st.style, { top: '1000px', font: '900 70px Montserrat, Arial', letterSpacing: '0px', webkitTextStroke: '0', textShadow: '0 4px 14px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.9)', color: '#f4f1ea' }); }
+  if (PLAN.soustitres === 'mot') Object.assign(document.getElementById('titre').style, { top: '300px', font: '900 76px/1.12 Montserrat, Arial', webkitTextStroke: '0', textShadow: '0 4px 18px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.9)', color: '#f4f1ea' });
   if (PLAN.soustitres === 'aucun') document.getElementById('st').style.display = 'none';
   if (PLAN.horloge) document.getElementById('hud').innerHTML = `<span style="position:absolute;right:300px;top:110px;background:rgba(10,12,18,.75);color:#e8ecf4;font:700 30px 'Liberation Mono',monospace;padding:6px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.18)">${PLAN.horloge}</span>`;
   await new Promise((r) => setTimeout(r, 1500)); // textures
@@ -413,6 +421,19 @@ window.rendre = async function (t) {
       o *= 0.55 + lum * 0.3; n.material.color.setRGB(0.24 + lum * 0.3, 0.29 + lum * 0.3, 0.42 + lum * 0.3);
     } else n.material.color.set(0xe4e2dc);
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
+  });
+  // mur de brume
+  const mu = p.mur;
+  MUR.forEach((m, i) => {
+    if (!mu) { m.visible = false; return; }
+    const u = m.userData, de = mu.de, aa = mu.a, f = (i % 12 + u.a * 0.8) / 11.5, rang = Math.floor(i / 12) * 0.8;
+    const chute = val(mu.chute ?? 0, k), H = mu.h ?? 2.6;
+    const x = de[0] + (aa[0] - de[0]) * f + Math.sin(t * 0.3 + i) * 0.12, z = de[1] + (aa[1] - de[1]) * f + (u.b - 0.5) * 0.5;
+    const y = (0.3 + rang * H / 4 + u.c * 0.3) * (1 - chute * 0.9) + Math.sin(t * 0.4 + i * 1.7) * 0.06;
+    m.position.set(x, y, z); m.lookAt(cam.position.x, y, cam.position.z); m.scale.setScalar((0.9 + u.c * 0.7) * (1 + chute * 0.6));
+    const dc = cam.position.distanceTo(m.position);
+    m.material.opacity = val(mu.o ?? 0.85, k) * 0.55 * (1 - chute) * (0.75 + u.a * 0.25) * Math.min(1, Math.max(0, (dc - 1.1) / 1.4));
+    m.material.color.set(mu.coul ?? (A.nuit ? 0x8d97b2 : 0xd8dbe2)); m.visible = m.material.opacity > 0.01;
   });
   // mots dans la brume : face caméra, s'effacent avec la distance
   for (const k in MOTS) MOTS[k].visible = false;
