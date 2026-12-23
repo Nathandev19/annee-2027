@@ -15,7 +15,7 @@
            color: #fff; text-transform: uppercase; -webkit-text-stroke: 14px #111; paint-order: stroke fill; }
 </style></head>
 <body>
-<div id="vig"></div><div id="hud"></div><div id="titre"></div><div id="st"></div>
+<canvas id="glow" width="270" height="480" style="position:absolute;left:0;top:0;width:1080px;height:1920px;mix-blend-mode:screen;opacity:0;pointer-events:none"></canvas><div id="vig"></div><div id="hud"></div><div id="titre"></div><div id="st"></div>
 <script src="../studio/rig.js"></script>
 <script src="../studio/persos.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -55,7 +55,13 @@ R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowM
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
 document.body.prepend(R.domElement);
 const S = new THREE.Scene();
-const FOG = new THREE.Color(0xc9c6bf); S.background = FOG.clone(); S.fog = new THREE.Fog(FOG, 4, 30);
+const FOG = new THREE.Color(0xc9c6bf); S.background = FOG.clone(); const FOND = S.background;
+const degrade = (st) => { const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'); const d = g.createLinearGradient(0, 0, 0, 512);
+  st.forEach(([o, col]) => d.addColorStop(o, col)); g.fillStyle = d; g.fillRect(0, 0, 4, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const CIELS = {
+  couchant: degrade([[0, '#3f2c7a'], [0.3, '#8c4fa6'], [0.55, '#d86fa3'], [0.75, '#f39a8f'], [0.9, '#f7b98a'], [1, '#d98a98']]),
+  dore: degrade([[0, '#2d4f8c'], [0.3, '#6f7fb0'], [0.5, '#d99a7a'], [0.7, '#f5b060'], [0.88, '#ffd08a'], [1, '#e8a066']]),
+}; S.fog = new THREE.Fog(FOG, 4, 30);
 const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 400);
 const hemi = new THREE.HemisphereLight(0xe9e6df, 0x6b6359, 1.6); S.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -168,7 +174,8 @@ window.charger = async function (chemin) {
   M.mots.forEach((m, i) => { g.push(i); const n = M.mots[i + 1]; if (g.length === 3 || /[.,:;?!…]$/.test(m.mot) || !n || n.p !== m.p || n.s !== m.s) { GROUPES.push(g); g = []; } });
   document.getElementById('hud').innerHTML = PLAN.hud ? `<span class="pastille">${PLAN.hud}</span>` : '';
   if (PLAN.soustitres === 'mot') { const st = document.getElementById('st'); Object.assign(st.style, { top: '1000px', font: '900 70px Montserrat, Arial', letterSpacing: '0px', webkitTextStroke: '0', textShadow: '0 4px 14px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.9)', color: '#f4f1ea' }); }
-  if (PLAN.soustitres === 'mot') Object.assign(document.getElementById('titre').style, { top: '300px', font: '900 76px/1.12 Montserrat, Arial', webkitTextStroke: '0', textShadow: '0 4px 18px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.9)', color: '#f4f1ea' });
+  if (PLAN.soustitres === 'mot' || PLAN.soustitres === 'mot2') Object.assign(document.getElementById('titre').style, { top: '300px', font: '900 76px/1.12 Montserrat, Arial', webkitTextStroke: '0', textShadow: '0 4px 18px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.9)', color: '#f4f1ea' });
+  if (PLAN.soustitres === 'mot2') { Object.assign(document.getElementById('st').style, { top: '1120px', font: '800 62px Montserrat, Arial', color: '#ffffff', webkitTextStroke: '12px #000', paintOrder: 'stroke fill', textShadow: '0 3px 8px rgba(0,0,0,.5)' }); }
   if (PLAN.soustitres === 'aucun') document.getElementById('st').style.display = 'none';
   if (PLAN.horloge) document.getElementById('hud').innerHTML = `<span style="position:absolute;right:300px;top:110px;background:rgba(10,12,18,.75);color:#e8ecf4;font:700 30px 'Liberation Mono',monospace;padding:6px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.18)">${PLAN.horloge}</span>`;
   await new Promise((r) => setTimeout(r, 1500)); // textures
@@ -204,6 +211,8 @@ const AMB = {
   gris: { fog: 0xc9c6bf, ciel: 0xe9e6df, sol: 0x6b6359, hemi: 1.6, sun: 1.5, sunC: 0xfff0dc, filtre: '' },
   souvenir: { fog: 0xe6cfa6, ciel: 0xffe9c4, sol: 0x7a6248, hemi: 1.7, sun: 1.8, sunC: 0xffd9a0, filtre: 'sepia(.35) saturate(1.15) contrast(.95) brightness(1.04)' },
   nuit: { fog: 0x222c44, ciel: 0x6d85c4, sol: 0x0b0e16, hemi: 0.3, sun: 0.6, sunC: 0xc4d2ff, filtre: 'contrast(1.14) saturate(.72) brightness(.96)', decor: 0x52607e, rim: 3.2, nuit: true },
+  couchant: { fog: 0xd98a98, ciel: 0xb07ad0, sol: 0x3a1a30, hemi: 0.5, sun: 3.8, sunC: 0xffa86a, filtre: 'saturate(1.18) contrast(1.06)', decor: 0xc9a2b4, rim: 2.4, rimC: 0xff9a7a, couchant: true },
+  dore: { fog: 0xe0a070, ciel: 0xf0b070, sol: 0x4a2a18, hemi: 0.6, sun: 4.2, sunC: 0xffb050, filtre: 'saturate(1.22) contrast(1.08)', decor: 0xe8b890, rim: 2.8, rimC: 0xffa040, couchant: true, cielNom: 'dore' },
   interieur: { fog: 0xc9c6bf, ciel: 0xf4e6cf, sol: 0x6b5a48, hemi: 1.05, sun: 0.9, sunC: 0xdfe6ee, filtre: '' },
 };
 
@@ -215,14 +224,15 @@ window.rendre = async function (t) {
   const k = Math.min(1, Math.max(0, (t - p.a) / (p.b - p.a)));
   // ambiance
   const A = AMB[p.ambiance || (p.lieu === 'chambre' ? 'interieur' : 'gris')];
-  S.fog.color.set(A.fog); S.background.set(A.fog); hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.hemi;
+  S.fog.color.set(A.fog); if (A.couchant) S.background = CIELS[A.cielNom || 'couchant']; else { S.background = FOND; FOND.set(A.fog); } hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.hemi;
   sun.intensity = A.sun; sun.color.set(A.sunC);
   R.domElement.style.filter = A.filtre;
   if (rendre.decor !== A.decor) { rendre.decor = A.decor; DECOR.forEach(([m, c]) => {
     const n = m.userData.nuit;
     if (n) { m.map = A.nuit ? n.map : n.jour; m.emissiveMap = A.nuit ? n.lum : null; m.emissive.set(A.nuit ? 0xffb35a : 0x000000); m.emissiveIntensity = 1.8; m.color.set(A.nuit ? 0x9aa3b8 : 0xffffff); m.needsUpdate = true; return; }
     m.color.copy(A.decor ? c.clone().multiply(new THREE.Color(A.decor)) : c); }); }
-  document.getElementById('vig').style.background = A.nuit ? 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(0,0,0,.78) 100%)' : '';
+  document.getElementById('glow').style.opacity = A.couchant ? 0.55 : 0;
+  document.getElementById('vig').style.background = A.couchant ? 'radial-gradient(ellipse at 50% 38%, rgba(255,200,160,.18) 0%, rgba(0,0,0,0) 45%), radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 50%, rgba(40,10,40,.55) 100%)' : A.nuit ? 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(0,0,0,.78) 100%)' : '';
   const b = p.brume || {};
   S.fog.near = val(b.pres ?? 2, k); S.fog.far = val(b.loin ?? 16, k);
   // caméra (éventuellement accrochée à un perso)
@@ -233,10 +243,16 @@ window.rendre = async function (t) {
   (S.userData.lampes || []).forEach((o) => { o.l.intensity = A.nuit ? 14 : o.jour; o.l.color.set(A.nuit ? 0xcdd8ff : 0xffc98a); o.l.distance = A.nuit ? 11 : 9;
     o.cone.visible = !!A.nuit; o.cone.material.opacity = 0.09; if (o.halo) o.halo.visible = !!A.nuit; o.b.material.color.set(A.nuit ? 0xe8eeff : 0xfff1cf); });
   const lumieres = () => {
-  appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? (A.nuit ? 0.15 : 2.2)) : 0;
+  appoint.position.set(cp[0], cp[1] + 0.3, cp[2]); appoint.intensity = PLAN.persos3d ? (p.appoint ?? (A.nuit ? 0.15 : A.couchant ? 0.35 : 2.2)) : 0;
   // soleil centré sur la zone filmée ; de nuit : lumière clé venant de l'avant-gauche de la caméra + contre-jour bleu
   sun.target.position.set(cv[0], 0, cv[2]); sun.position.set(cv[0] - 8, 18, cv[2] + 10);
-  rim.intensity = 0; cle.intensity = 0;
+  rim.intensity = 0; cle.intensity = 0; rim.color.set(A.rimC ?? 0x7d98ff);
+  if (A.couchant) {
+    const F = new THREE.Vector3(cv[0] - cp[0], 0, cv[2] - cp[2]).normalize(), Rr = new THREE.Vector3(-F.z, 0, F.x);
+    sun.target.position.set(cv[0], cv[1] * 0.6, cv[2]); sun.position.set(cv[0] + F.x * 9 + Rr.x * 3, cv[1] + 2.2, cv[2] + F.z * 9 + Rr.z * 3);
+    rim.target.position.set(cv[0], cv[1], cv[2]); rim.position.set(cv[0] + F.x * 6 - Rr.x * 4, cv[1] + 1.5, cv[2] + F.z * 6 - Rr.z * 4); rim.intensity = A.rim;
+    cle.color.set(0xd9a6ff); cle.target.position.set(cv[0], cv[1] * 0.8, cv[2]); cle.position.set(cv[0] - F.x * 2.5 - Rr.x * 2, cv[1] + 1.0, cv[2] - F.z * 2.5 - Rr.z * 2); cle.intensity = p.cle ?? 2.2;
+  } else cle.color.set(0xc2d0ff);
   if (A.nuit) {
     const F = new THREE.Vector3(cv[0] - cp[0], 0, cv[2] - cp[2]).normalize(), Rr = new THREE.Vector3(-F.z, 0, F.x);
     sun.target.position.set(cv[0], cv[1] * 0.6, cv[2]); sun.position.set(cv[0] - F.x * 5 - Rr.x * 6, cv[1] + 5, cv[2] - F.z * 5 - Rr.z * 6);
@@ -419,7 +435,7 @@ window.rendre = async function (t) {
       // de nuit : nappes bleutées, éclairées près des lampadaires (halos dans la brume)
       let lum = 0; for (const L of (S.userData.lampes || [])) { const d = Math.hypot(nx - L.b.position.x, nz - L.b.position.z); lum = Math.max(lum, 1 - d / 7); }
       o *= 0.55 + lum * 0.3; n.material.color.setRGB(0.24 + lum * 0.3, 0.29 + lum * 0.3, 0.42 + lum * 0.3);
-    } else n.material.color.set(0xe4e2dc);
+    } else n.material.color.set(A.couchant ? (A.cielNom === 'dore' ? 0xf8c89a : 0xf6b8b2) : 0xe4e2dc);
     n.material.opacity = o; n.visible = o > 0.01 && p.lieu !== 'chambre';
   });
   // mur de brume
@@ -447,6 +463,7 @@ window.rendre = async function (t) {
   const f = p.focus != null ? p.focus : p.cam.vise ? val(p.cam.orbite, k).d : (p.persos && p.persos.length && pos[p.persos[0].id] ? Math.hypot(pos[p.persos[0].id][0] - cp[0], pos[p.persos[0].id][1] - cp[2]) : 6);
   bokeh.uniforms.focus.value = f; bokeh.uniforms.aperture.value = (p.flou ?? 1) * 0.0045; bokeh.uniforms.maxblur.value = 0.012;
   composer.render();
+  if (A.couchant) { const gc = document.getElementById('glow').getContext('2d'); gc.filter = 'blur(10px) brightness(0.9) contrast(1.6)'; gc.clearRect(0, 0, 270, 480); gc.drawImage(R.domElement, 0, 0, 270, 480); }
   // titre + sous-titres
   document.getElementById('titre').innerHTML = (PLAN.titre && t < PLAN.titre.fin) ? PLAN.titre.texte : '';
   let html = '';
@@ -454,6 +471,7 @@ window.rendre = async function (t) {
     const g = GROUPES[gi], a = M.mots[g[0]].a, fin = Math.min(GROUPES[gi + 1] ? M.mots[GROUPES[gi + 1][0]].a : M.duree, M.mots[g[g.length - 1]].b + 0.6);
     if (t >= a && t < fin) { html = g.map((i) => { const m = M.mots[i]; const act = t >= m.a && (i === g[g.length - 1] || t < M.mots[i + 1].a); return act ? `<b>${m.mot}</b>` : m.mot; }).join(' '); break; }
   }
+  if (PLAN.soustitres === 'mot2') { const [m] = motCourant(t); html = m ? m.mot.replace(/[.,;:!?…«»"\u00a0]/g, '').toLowerCase() : ''; }
   if (PLAN.soustitres === 'mot') { const [m] = motCourant(t); const w = m ? m.mot.replace(/[.,;:!?…«»"\u00a0]/g, '').toUpperCase() : ''; const cle = (PLAN.motsCles || []).map((x) => x.toUpperCase());
     html = w ? (cle.some((c) => w.includes(c)) ? `<span style="color:#ffc93c">${w}</span>` : w) : ''; }
   document.getElementById('st').innerHTML = html;
