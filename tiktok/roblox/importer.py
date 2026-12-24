@@ -142,16 +142,16 @@ def articuler(P, part, x=0, y=0, z=0):
     P['joints'][part].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
 
 
-def echarpe(P, couleur=(0.98, 0.78, 0.15), nom='echarpe'):
+def echarpe(P, couleur=(0.9, 0.7, 0.2), nom='echarpe'):
     """Écharpe nouée autour du cou (identité de Lou) : anneau serré autour du cou + pan qui pend devant."""
     import paris as PA
     m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.06, noise_scale=3)
     torse = P['parts']['Torso']
-    a = PA.boite(nom + '_anneau', (1.5, 1.25, 0.3), (0, 0.02, 0.9), m, biseau=0.13); a.parent = torse
-    b = PA.boite(nom + '_pan', (0.4, 0.14, 0.95), (-0.42, 0.6, 0.45), m, biseau=0.05); b.parent = torse; b.rotation_euler = (-0.06, 0, 0.08)
+    a = PA.boite(nom + '_anneau', (1.4, 1.2, 0.2), (0, 0.02, 0.92), m, biseau=0.09); a.parent = torse
+    b = PA.boite(nom + '_pan', (0.34, 0.1, 0.62), (-0.58, 0.58, 0.55), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.08, 0, 0.14)
     return a
 
 
-def repos(P, ecart=9.0, avant=5.0):
+def repos(P, ecart=1.0, avant=0.0):
     """Pose de repos : bras le long du corps, très légèrement écartés (pas de pose en T ni bras collés)."""
-    articuler(P, 'Right Arm', x=avant, z=-ecart); articuler(P, 'Left Arm', x=-avant, z=ecart)
+    articuler(P, 'Right Arm', x=avant, z=ecart); articuler(P, 'Left Arm', x=-avant, z=-ecart)
