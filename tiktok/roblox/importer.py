@@ -152,6 +152,6 @@ def echarpe(P, couleur=(0.98, 0.78, 0.15), nom='echarpe'):
     return a
 
 
-def repos(P, ecart=6.0, avant=0.0):
+def repos(P, ecart=9.0, avant=5.0):
     """Pose de repos : bras le long du corps, très légèrement écartés (pas de pose en T ni bras collés)."""
     articuler(P, 'Right Arm', x=avant, z=-ecart); articuler(P, 'Left Arm', x=-avant, z=ecart)
