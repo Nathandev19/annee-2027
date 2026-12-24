@@ -23,7 +23,7 @@ P.sol(longueur=140 * M, y0=16 * M)
 affiche = P.affiche_texte('a_louer', [('À', 150, '#c0392b'), ('LOUER', 110, '#1b1b1b'), ('ne s\'ouvre pas', 34, '#5b5b5b')])
 ens = P.affiche_texte('ens_boul', [('BOULANGERIE', 90, '#8a2b24')], taille=(2800, 180), fond='#ece3d0')  # même rapport que le bandeau (sinon texte étiré)
 y_f = 2.0 * M
-F0 = P.facade('f0', 0, y_f, 11 * M, etages=4, couleur='#e3cfa8', boutique=True, store=('#c0392b', '#f3ece0'), enseigne=ens, porte_affiche=affiche, rnd=random.Random(11), mur='brique')
+F0 = P.facade('f0', 0, y_f, 11 * M, etages=4, couleur='#e3cfa8', boutique=True, store=('#c0392b', '#f3ece0'), enseigne=ens, porte_affiche=affiche, rnd=random.Random(11), mur='brique', pots=False)
 F1 = P.facade('f1', -11.1 * M - 4.5 * M, y_f, 9 * M, etages=5, couleur='#7fb7b0', boutique=True, store=('#2e6f8e', '#f3ece0'), rnd=random.Random(5))
 F2 = P.facade('f2', 11.1 * M + 4.5 * M, y_f, 9 * M, etages=3, couleur='#c96d5b', boutique=False, rnd=random.Random(9), tourelle=True)
 # accessoires devant la boutique

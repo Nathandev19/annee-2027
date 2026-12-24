@@ -76,6 +76,37 @@ def mat_brique(nom='brique', couleur='#c9a98a', mortier='#e4dccb', taille=0.22):
     _mats[nom] = m; return m
 
 
+def mat_enduit(nom, couleur):
+    """Enduit de façade : variation de teinte, léger relief, bas du mur sali (gradient sur Z) et traînées sous les saillies."""
+    if nom in _mats: return _mats[nom]
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    col = hexc(couleur) if isinstance(couleur, str) else couleur
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.35; nz.inputs['Detail'].default_value = 5; nz.inputs['Roughness'].default_value = 0.65
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (*[c * 0.86 for c in col], 1); ramp.color_ramp.elements[1].color = (*[min(1, c * 1.08) for c in col], 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    # salissure : plus sombre et plus terne près du sol (z monde) + traînées verticales
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
+    zr = nt.nodes.new('ShaderNodeMapRange'); zr.inputs['From Min'].default_value = -0.2 * M; zr.inputs['From Max'].default_value = 3.0 * M
+    zr.inputs['To Min'].default_value = 0.62; zr.inputs['To Max'].default_value = 1.0; nt.links.new(sep.outputs['Z'], zr.inputs['Value'])
+    tr = nt.nodes.new('ShaderNodeTexNoise'); tr.inputs['Scale'].default_value = 1.2; tr.inputs['Detail'].default_value = 3
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 0.08); nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], tr.inputs['Vector'])
+    trr = nt.nodes.new('ShaderNodeMapRange'); trr.inputs['From Min'].default_value = 0.35; trr.inputs['From Max'].default_value = 0.75; trr.inputs['To Min'].default_value = 0.88; trr.inputs['To Max'].default_value = 1.0
+    nt.links.new(tr.outputs['Fac'], trr.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; nt.links.new(zr.outputs['Result'], mul.inputs[0]); nt.links.new(trr.outputs['Result'], mul.inputs[1])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1.0
+    gris = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(mul.outputs[0], gris.inputs[0]); nt.links.new(mul.outputs[0], gris.inputs[1]); nt.links.new(mul.outputs[0], gris.inputs[2])
+    nt.links.new(ramp.outputs['Color'], mix.inputs[6]); nt.links.new(gris.outputs['Color'], mix.inputs[7]); nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.9
+    try: b.inputs['Specular IOR Level'].default_value = 0.2
+    except Exception: pass
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.25; bump.inputs['Distance'].default_value = 0.3
+    nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 6; nz2.inputs['Detail'].default_value = 7
+    nt.links.new(tc.outputs['Object'], nz2.inputs['Vector']); nt.links.new(nz2.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    _mats[nom] = m; return m
+
+
 def mat_pierre(nom='pierre_claire', couleur='#e6dcc6'):
     """Pierre de taille : blocs avec joints discrets + grain."""
     if nom in _mats: return _mats[nom]
@@ -103,7 +134,7 @@ def mat_paves(nom='paves'):
     """Pavés bombés (cellules Voronoï, taille et teinte variées), joints sombres, légère patine."""
     if nom in _mats: return _mats[nom]
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.4 * M), 1 / (0.4 * M), 1)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.5 * M), 1 / (0.5 * M), 1)
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'F1'; vo.distance = 'EUCLIDEAN'; vo.inputs['Randomness'].default_value = 0.45
     nt.links.new(mp.outputs['Vector'], vo.inputs['Vector'])
@@ -114,10 +145,10 @@ def mat_paves(nom='paves'):
     joint.color_ramp.elements[0].color = (0, 0, 0, 1); joint.color_ramp.elements[1].color = (1, 1, 1, 1)
     nt.links.new(dome.outputs[0], joint.inputs['Fac'])
     # teinte par pavé : gris chaud clair -> beige -> gris moyen
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.46, 0.42, 0.37, 1); cr.color_ramp.elements[1].color = (0.72, 0.66, 0.58, 1)
-    e = cr.color_ramp.elements.new(0.5); e.color = (0.62, 0.6, 0.55, 1)
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.55, 0.5, 0.46, 1); cr.color_ramp.elements[1].color = (0.8, 0.74, 0.66, 1)
+    e = cr.color_ramp.elements.new(0.5); e.color = (0.7, 0.64, 0.62, 1)
     sep = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(vo.outputs['Color'], sep.inputs['Color']); nt.links.new(sep.outputs['Red'], cr.inputs['Fac'])
-    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[6].default_value = (0.13, 0.12, 0.1, 1)
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[6].default_value = (0.2, 0.18, 0.16, 1)
     nt.links.new(joint.outputs['Color'], mix.inputs[0]); nt.links.new(cr.outputs['Color'], mix.inputs[7])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.5; nz.inputs['Detail'].default_value = 3
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
@@ -167,20 +198,20 @@ def cylindre(nom, r, h, pos, m, verts=20, rot=(0, 0, 0), r2=None, parent=None):
 
 
 # ------------------------------------------------------------------ façade
-PALETTE = ['#e8c170', '#7fb7b0', '#e2a165', '#c96d5b', '#9ec5de', '#f1d8a8', '#8fb36b', '#d9a0b4', '#f0b460', '#6f9fc2', '#e7e0cf', '#c9b48b']
+PALETTE = ['#e3c384', '#86b3ad', '#dfa876', '#c3786a', '#a4c1d4', '#efdcb4', '#9bb282', '#d5aab8', '#e9b876', '#86a6bf', '#e6dfd0', '#c8b797']
 
 
-def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutique=True, store=('#c0392b', '#f3ece0'), enseigne=None, porte_affiche=None, tourelle=False, horloge=False, mur='enduit'):
+def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutique=True, store=('#c0392b', '#f3ece0'), enseigne=None, porte_affiche=None, tourelle=False, horloge=False, mur='enduit', pots=True):
     """Façade le long de l'axe X (devant = -Y) de largeur larg (studs), posée en (x, y) au niveau du sol, tournée de cap degrés."""
     rnd = rnd or random.Random(nom)
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
     R.location = (x, y, 0); R.rotation_euler = (0, 0, math.radians(cap))
     col = hexc(couleur)
-    enduit = mat_brique('brique_' + couleur, couleur, mortier='#ebe4d6' if sum(col) > 1.8 else '#cfc6b6') if mur == 'brique' else mat('enduit_' + couleur, col, 0.85, grain=0.08, noise_scale=0.25)
+    enduit = mat_brique('brique_' + couleur, couleur, mortier='#ebe4d6' if sum(col) > 1.8 else '#cfc6b6') if mur == 'brique' else mat_enduit('enduit_' + couleur, col)
     pierre = mat_pierre()
     blanc = mat('blanc_cadre', hexc('#f4f1ea'), 0.6)
     fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
-    zinc = mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05) if rnd.random() < 0.6 else mat('tuiles', hexc('#b5563c'), 0.8, grain=0.1, noise_scale=1.5)
+    zinc = rnd.choice([mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('tuiles', hexc('#b5563c'), 0.8, grain=0.1, noise_scale=1.5), mat('ardoise', hexc('#3f4a5a'), 0.55, 0.2, grain=0.06), mat('tuiles_brunes', hexc('#8a5a44'), 0.8, grain=0.1, noise_scale=1.5)])
     bois = mat('bois_sombre', hexc('#3a2a22'), 0.6)
     verre = mat_verre()
     volet = mat('volet_' + couleur, tuple(min(1, c * 0.55 + 0.05) for c in hexc(rnd.choice(['#2f6b5e', '#8a3b3b', '#3b5a8a', '#4f6b3a', '#6d4b8a']))), 0.7)
@@ -207,16 +238,21 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     # fenêtres des étages
     n_f = max(1, int(larg / (2.6 * M)))
     pas = larg / n_f
+    fw_fac = rnd.choice([1.05, 1.15, 1.25, 1.3]) * M
+    rideaux = [mat('rideau_' + c, hexc(c), 0.9) for c in ('#efe3cf', '#f3d9c4', '#dfe6ea', '#e9d7a8', '#d9c9d8')]
     for e in range(etages):
         z0 = h_rdc + e * h_et
         for i in range(n_f):
             fx = -larg / 2 + pas * (i + 0.5)
-            fw, fh = 1.15 * M, 2.1 * M
+            fw, fh = fw_fac, 2.1 * M
             zc = z0 + 0.35 * M + fh / 2
             # embrasure sombre + vitre
             boite(nom + f'_emb{e}{i}', (fw, 0.3 * M, fh), (fx, 0.05 * M, zc), bois, parent=R)
-            boite(nom + f'_vit{e}{i}', (fw - 0.16 * M, 0.02 * M, fh - 0.16 * M), (fx, -0.02 * M, zc), verre, parent=R)
-            boite(nom + f'_rid{e}{i}', (fw - 0.2 * M, 0.02 * M, fh - 0.2 * M), (fx, 0.12 * M, zc), mat('rideau', hexc('#efe3cf'), 0.9), parent=R)
+            ouverte = rnd.random() < 0.18
+            if not ouverte: boite(nom + f'_vit{e}{i}', (fw - 0.16 * M, 0.02 * M, fh - 0.16 * M), (fx, -0.02 * M, zc), verre, parent=R)
+            if rnd.random() < 0.7: boite(nom + f'_rid{e}{i}', (fw - 0.2 * M, 0.02 * M, fh - 0.2 * M), (fx, 0.12 * M, zc), rnd.choice(rideaux), parent=R)
+            if ouverte:  # battant ouvert vers l'extérieur
+                boite(nom + f'_batt{e}{i}', (fw / 2 - 0.05 * M, 0.04 * M, fh - 0.1 * M), (fx - fw / 2 - 0.1 * M, -0.3 * M, zc), blanc, rot=(0, 0, math.radians(-70)), parent=R)
             # croisillons
             boite(nom + f'_cr{e}{i}a', (0.05 * M, 0.06 * M, fh - 0.1 * M), (fx, -0.05 * M, zc), blanc, parent=R)
             boite(nom + f'_cr{e}{i}b', (fw - 0.1 * M, 0.06 * M, 0.05 * M), (fx, -0.05 * M, zc + fh * 0.15), blanc, parent=R)
@@ -227,7 +263,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             # appui
             boite(nom + f'_app{e}{i}', (fw + 0.4 * M, 0.3 * M, 0.1 * M), (fx, -0.12 * M, zc - fh / 2 - 0.05 * M), pierre, parent=R)
             # volets ouverts
-            if rnd.random() < 0.8:
+            if rnd.random() < 0.6:
                 for dx in (-1, 1):
                     boite(nom + f'_vol{e}{i}{dx}', (0.5 * M, 0.06 * M, fh), (fx + dx * (fw / 2 + 0.4 * M), -0.1 * M, zc), volet, parent=R)
             # balcon : fer forgé, pierre à balustres, ou simple garde-corps (varie par fenêtre)
@@ -305,6 +341,24 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         store_banne(nom + '_store2', R, px, 2.95 * M, vit_w + 0.6 * M, 1.4 * M, store)
         # lanterne murale
         lanterne_murale(nom + '_lant', R, -larg / 2 + 0.6 * M, 3.0 * M)
+        # enseigne suspendue en potence au bord de la boutique
+        if rnd.random() < 0.7:
+            ex = larg / 2 - 0.9 * M; ec = rnd.choice(['#8a2b24', '#1f4e79', '#2e6b3f', '#5a3d7a', '#b8762b'])
+            fonte_ = mat('fonte', hexc('#23262b'), 0.45, 0.6)
+            boite(nom + '_potence', (0.05 * M, 0.9 * M, 0.05 * M), (ex, -0.5 * M, 4.1 * M), fonte_, parent=R)
+            boite(nom + '_potv', (0.05 * M, 0.05 * M, 0.5 * M), (ex, -0.9 * M, 3.85 * M), fonte_, parent=R)
+            boite(nom + '_ensusp', (0.06 * M, 0.9 * M, 0.6 * M), (ex, -0.9 * M, 3.3 * M), mat('ens_' + ec, hexc(ec), 0.6), parent=R, biseau=0.02 * M)
+            boite(nom + '_ensusp2', (0.08 * M, 0.5 * M, 0.3 * M), (ex, -0.9 * M, 3.3 * M), mat('laiton', hexc('#c9a24a'), 0.35, 0.9), parent=R)
+    # plaque de rue bleue en haut du rez-de-chaussée, côté gauche
+    if rnd.random() < 0.5:
+        boite(nom + '_plaque', (0.9 * M, 0.04 * M, 0.35 * M), (-larg / 2 + 0.9 * M, -0.22 * M, 3.9 * M), mat('plaque_rue', hexc('#1d3f73'), 0.5), parent=R)
+        boite(nom + '_plaquec', (0.95 * M, 0.03 * M, 0.4 * M), (-larg / 2 + 0.9 * M, -0.21 * M, 3.9 * M), mat('plaque_cadre', hexc('#2f5f3a'), 0.5), parent=R)
+    # grands pots (arbustes) sur le trottoir devant la façade
+    for k in range(rnd.choice([0, 1, 1, 2]) if pots else 0):
+        px_ = -larg / 2 + 1.0 * M + rnd.random() * (larg - 2.0 * M)
+        cylindre(nom + f'_pot{k}', 0.3 * M, 0.5 * M, (px_, -0.9 * M, 0.25 * M), mat('terre_cuite', hexc('#c0613f'), 0.8), 12, r2=0.24 * M, parent=R)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.42 * M, location=(px_, -0.9 * M, 0.95 * M)); o = bpy.context.object
+        o.data.materials.append(mat('buis', hexc('#3f7a36'), 0.8, grain=0.1)); o.name = nom + f'_buis{k}'; o.parent = R
     if horloge:
         hz = h_rdc + (etages - 1) * h_et + 1.5 * M
         cylindre(nom + '_horl', 0.9 * M, 0.12 * M, (0, -0.1 * M, hz), mat('horloge_fond', hexc('#f4efe0'), 0.6), 32, rot=(math.pi / 2, 0, 0), parent=R)
@@ -422,8 +476,8 @@ def rue(rnd=None, n=7, y0=14 * M, largeur=9 * M, cote=(-1, 1)):
             col = PALETTE[(i * 5 + (0 if c < 0 else 3)) % len(PALETTE)]
             nom = f'fac{c}_{i}'
             x = c * (largeur / 2 + 1.8 * M)
-            f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([3, 4, 4, 5]), couleur=col, cap=-90 * c, rnd=random.Random(nom),
-                       boutique=rnd.random() < 0.7, store=rnd.choice([('#c0392b', '#f3ece0'), ('#2e6f8e', '#f3ece0'), ('#3d7a4a', '#f2e8c9'), ('#8e44ad', '#f3ece0')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.35 else 'enduit')
+            f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([2, 3, 4, 4, 5, 6]), couleur=col, cap=-90 * c + rnd.uniform(-1.5, 1.5), rnd=random.Random(nom),
+                       boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.35 else 'enduit')
             facs.append(f); y -= larg + 0.1 * M
     return facs
 

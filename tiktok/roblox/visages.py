@@ -88,12 +88,12 @@ def dessiner(expr, taille=N):
         oeil = Image.new('RGBA', (W, W), (0, 0, 0, 0)); do = ImageDraw.Draw(oeil)
         do.polygon(poly_in, fill=BLANC)
         # iris : gros disque sombre
-        r = eh * 0.36 * ir
+        r = eh * 0.40 * ir
         icx, icy = cx + dx * ew + cote * 0.0, cy + dy * eh + eh * 0.04
         do.ellipse([icx - r, icy - r, icx + r, icy + r], fill=(30, 24, 26, 255))
         do.ellipse([icx - r * 0.86, icy - r * 0.86, icx + r * 0.86, icy + r * 0.86], fill=(22, 18, 20, 255))
         # reflet en fenêtre (4 carreaux) en haut à gauche de l'iris
-        rx, ry, rw = icx - r * 0.35, icy - r * 0.4, r * 0.42
+        rx, ry, rw = icx + r * 0.3, icy - r * 0.38, r * 0.5
         do.rounded_rectangle([rx - rw / 2, ry - rw / 2, rx + rw / 2, ry + rw / 2], radius=rw * 0.12, fill=(236, 240, 248, 255))
         do.line([(rx, ry - rw / 2), (rx, ry + rw / 2)], fill=(22, 18, 20, 255), width=int(5 * u))
         do.line([(rx - rw / 2, ry), (rx + rw / 2, ry)], fill=(22, 18, 20, 255), width=int(5 * u))
@@ -113,7 +113,7 @@ def dessiner(expr, taille=N):
     for cote, cx in ((-1, W / 2 - ecart), (1, W / 2 + ecart)):
         by = cy - eh * 0.9 - sh * 1024 * u
         ang = math.radians(sang) * cote  # positif = intérieur plus haut (tristesse)
-        L = ew * 1.0; th = 48 * u * sep
+        L = ew * 1.05; th = 60 * u * sep
         x0, x1 = cx - cote * L * 0.5, cx + cote * L * 0.5  # x0 = côté interne
         y0, y1 = by - math.sin(ang) * L * 0.5 * -1, by + math.sin(ang) * L * 0.5 * -1
         # polygone effilé : plus épais à l'extérieur
