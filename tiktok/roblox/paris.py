@@ -557,7 +557,7 @@ def jardiniere(nom, parent, x, y, z, larg, rnd):
 def sol(longueur=120 * 1.0, largeur=9 * M, y0=20 * M):
     """Rue pavée centrée sur l'axe Y (de y0 vers -Y), trottoirs des deux côtés."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y0 - longueur / 2, 0)); g = bpy.context.object; g.name = 'rue'
-    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_floor_08', echelle=3.0, mur=False, teinte=(1.04, 1.0, 0.98), relief=1.7, lum=1.05, sat=0.6, rough=0.45))
+    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_floor_08', echelle=3.0, mur=False, teinte=(1.0, 0.97, 0.97), relief=1.7, lum=0.88, sat=0.65, rough=0.45))
     trot = mat('trottoir', hexc('#a89e8e'), 0.75, grain=0.06, noise_scale=0.5)
     for c in (-1, 1):
         boite(f'trot{c}', (1.8 * M, longueur, 0.15 * M), (c * (largeur / 2 + 0.9 * M), y0 - longueur / 2, 0.075 * M), trot)
@@ -593,7 +593,7 @@ def lampadaire(nom, x, y):
 
 
 def echelle(nom, x, y, z=0, cap=0, h=4.0 * M, incl=-12):
-    bois = mat('bois_clair', hexc('#b98a52'), 0.7, grain=0.08)
+    bois = mat('bois_clair', hexc('#d4b483'), 0.7, grain=0.08)
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = (x, y, z); R.rotation_euler = (math.radians(incl), 0, math.radians(cap))
     for sx in (-1, 1): boite(nom + f'_m{sx}', (0.08 * M, 0.06 * M, h), (sx * 0.25 * M, 0, h / 2), bois, parent=R)
     n = int(h / (0.3 * M))
