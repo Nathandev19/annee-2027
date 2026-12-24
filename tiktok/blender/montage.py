@@ -44,7 +44,8 @@ def ombre_texte(im, y, txt):
 for i, p in enumerate(imgs):
     t = i / fps
     im = Image.open(p).convert('RGB').resize((1080, 1920), Image.LANCZOS); d = ImageDraw.Draw(im)
-    if MODE == 'mot':
+    if titre and t < fin_titre: pass  # pas de sous-titre sous le titre d'accroche
+    elif MODE == 'mot':
         m = mot_a(t).strip('.,;:!?…«»" \u00a0').lower()
         if m: texte_centre(d, 1180, m, fm)
     else:

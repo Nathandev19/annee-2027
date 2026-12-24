@@ -76,6 +76,14 @@ def cheveux_touffes(nom, coiffure, cou, m, hz, hd, k):
             boule(nom + f'_b{i}', r, (u * hd * 0.55, v * hd * 0.5, top + hd * rnd.uniform(0.0, 0.14) - max(0, v) * hd * 0.1 * 0), m, cou)
         for i in range(8):
             boule(nom + f'_bf{i}', hd * 0.15, (-hd * 0.45 + i * hd * 0.13, -hd * 0.47, top - hd * 0.06 + rnd.uniform(-0.02, 0.02) * k), m, cou)
+    elif coiffure == 'sculpte':
+        touffe(nom + '_vol', (hd * 1.16, hd * 1.1, hd * 0.34), (0, 0.02 * k, top + hd * 0.04), (0, 0, 0), m, cou, 0.12 * k)
+        for i in range(5):  # frange : 5 grosses mèches régulières balayées vers la droite
+            x = -hd * 0.44 + i * hd * 0.22
+            touffe(nom + f'_fr{i}', (hd * 0.26, hd * 0.36, hd * 0.2), (x, -hd * 0.44, top - hd * 0.02 - i * hd * 0.015), (0.55, 0.0, -0.35), m, cou, 0.06 * k)
+        for j in range(3):  # couches sur le dessus, de l'avant vers l'arrière
+            touffe(nom + f'_cs{j}', (hd * 1.0 - j * hd * 0.08, hd * 0.42, hd * 0.2), (hd * 0.04, -hd * 0.25 + j * hd * 0.3, top + hd * 0.2 - j * hd * 0.05), (0.25, 0, -0.06), m, cou, 0.08 * k)
+        touffe(nom + '_pointe', (hd * 0.3, hd * 0.3, hd * 0.24), (hd * 0.18, -hd * 0.05, top + hd * 0.34), (0.4, 0.3, -0.5), m, cou, 0.06 * k)
     elif coiffure in ('courte', 'meches', 'meche'):
         # mèches en pointes sur le dessus et la frange
         for i in range(9):
@@ -294,9 +302,39 @@ def habiller_rue(largeur=7, debut=25, longueur=70, graine=3):
             if rnd.random() < 0.55: lampadaire(f'lamp{i}{cote}', cote * (largeur / 2 + 0.9), y)
             if rnd.random() < 0.5: store(f'store{i}{cote}', cote * bx, y - 1.5, 2.4, cote, rnd.choice([('#c0392b', '#f4efe6'), ('#2e6f8e', '#f4efe6'), ('#3d7a4a', '#f2e8c9')]))
             if rnd.random() < 0.6: pot_fleurs(f'pot{i}{cote}', cote * (bx - 0.35), y - 3.3)
+            if rnd.random() < 0.6: enseigne(f'ens{i}{cote}', cote * bx, y - 4.6, cote, rnd.choice(['#c0392b', '#2e6f8e', '#3d7a4a', '#8e44ad', '#d35400']))
+            if rnd.random() < 0.35: velo(f'velo{i}{cote}', cote * (bx - 0.5), y - 5.6, rnd.uniform(-0.2, 0.2))
         if i % 2 == 0: guirlande(f'guir{i}', y - 2, -bx, bx, 6.2 + rnd.uniform(-0.6, 0.6))
         y -= 7; i += 1
     banc('banc1', -(largeur / 2 + 1.0), -6, math.pi / 2)
+    tour('tourA', 0, debut - longueur - 3, 30, '#e8b04a'); tour('tourB', 0, debut + 3, 26, '#d9735a')
+    tour('tourC', -12, debut - longueur * 0.6, 34, '#7fb7d6'); tour('tourD', 13, debut - longueur * 0.35, 30, '#f0c75e')
+
+def velo(nom, x, y, rot=0):
+    cad = bpy.data.materials.get('velo') or mat('velo', hexc('#c0392b'), 0.35); pneu = bpy.data.materials.get('pneu') or mat('pneu', hexc('#1b1b1b'), 0.6)
+    parts = []
+    for dy in (-0.5, 0.5):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.32, minor_radius=0.035, location=(0, dy, 0.34), rotation=(0, math.pi / 2, 0)); o = bpy.context.object; o.data.materials.append(pneu); parts.append(o)
+    for (a, b) in (((0, -0.5, 0.34), (0, 0.1, 0.75)), ((0, 0.1, 0.75), (0, 0.5, 0.34)), ((0, -0.35, 0.8), (0, 0.15, 0.78)), ((0, -0.5, 0.34), (0, -0.4, 0.9))):
+        mid = [(p + q) / 2 for p, q in zip(a, b)]; L = math.dist(a, b)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=L, location=mid, vertices=8); o = bpy.context.object
+        o.rotation_euler = (math.atan2(b[1] - a[1], b[2] - a[2]) * -1, 0, 0); o.data.materials.append(cad); parts.append(o)
+    piv = pivot(nom, (0, 0, 0))
+    for o in parts: o.parent = piv
+    piv.location = (x, y, 0); piv.rotation_euler.z = rot
+
+def enseigne(nom, x, y, cote, couleur, texte_couleur='#f4efe6'):
+    m = bpy.data.materials.get('ens' + couleur) or mat('ens' + couleur, hexc(couleur), 0.5); fer = bpy.data.materials.get('fonte') or mat('fonte', hexc('#1d2024'), 0.4)
+    boite(nom + 'b', (0.9, 0.05, 0.05), (x - cote * 0.45, y, 3.9), fer, None, 0)
+    boite(nom + 'p', (0.7, 0.08, 0.55), (x - cote * 0.55, y, 3.55), m, None, 0.02)
+    boite(nom + 'c', (0.5, 0.09, 0.08), (x - cote * 0.55, y, 3.55), bpy.data.materials.get('enst') or mat('enst', hexc(texte_couleur), 0.5), None, 0.01)
+
+def tour(nom, x, y, h=26, couleur='#e8b04a'):
+    m = mat(nom + 'm', hexc(couleur), 0.7); toitm = mat(nom + 't', hexc('#2f4f6f'), 0.5); cad = mat(nom + 'c', hexc('#f4efe6'), 0.4)
+    boite(nom + 'f', (5, 5, h), (x, y, h / 2), m, None, 0.05)
+    boite(nom + 'h', (5.4, 5.4, 0.5), (x, y, h * 0.62), cad, None, 0.03)
+    for dy in (-2.52, 2.52): cylindre(nom + f'cad{dy}', 1.2, 0.12, (x, y + dy, h * 0.78), cad, 32).rotation_euler.x = math.pi / 2
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=3.9, depth=7, location=(x, y, h + 3.5), rotation=(0, 0, math.pi / 4)); o = bpy.context.object; o.data.materials.append(toitm)
 
 FIG_COULEURS = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#7f8c8d', '#e1b12c']
 def figurants(n=10, zone=((-2.8, 2.8), (-30, -6)), graine=5, exprs=('neutre', 'sourire', 'pensif'), prefixe=None):
@@ -333,4 +371,10 @@ def atmosphere(brume=0.55, couleur=(1.0, 0.86, 0.72), lueur=True, debut=6, fin=6
         except Exception as e: print('glare type', e)
         g.inputs['Threshold'].default_value = 0.85; g.inputs['Strength'].default_value = 0.6
         L.new(src, g.inputs['Image']); src = g.outputs[0]
+    sat = bpy.context.scene.get('saturation', 1.0)
+    if sat != 1.0:
+        hs = n.new('CompositorNodeHueSat')
+        try: hs.inputs['Saturation'].default_value = sat
+        except Exception as e: print('huesat', e)
+        L.new(src, hs.inputs['Image']); src = hs.outputs[0]
     out = n.new('NodeGroupOutput'); L.new(src, out.inputs[0])

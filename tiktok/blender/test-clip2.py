@@ -11,10 +11,10 @@ B.reset(); B.rendu_reglages(720, 1280, 12); sc = bpy.context.scene; sc.render.fp
 try: sc.cycles.adaptive_threshold = 0.03
 except Exception: pass
 sc.frame_start, sc.frame_end = f0, f1
-B.rue(longueur=100, debut=50); B.habiller_rue(debut=50, longueur=100); B.lumiere('jour', force=4.0, azimut=8); B.atmosphere(brume=0.22, couleur=(0.85, 0.9, 1.0), fin=90)
+B.rue(longueur=100, debut=50); B.habiller_rue(debut=50, longueur=100); B.lumiere('dore', force=5.0, azimut=8); sc['saturation'] = 1.3; sc.view_settings.exposure = -0.2; B.atmosphere(brume=0.15, couleur=(1.0, 0.7, 0.55), fin=90)
 
-LOU = dict(haut='#2f5d9e', bas='#2b2f3d', cheveux='#5a3420', echarpe='#f2b632', taille=0.78, coiffure='meches')
-MAMAN = dict(haut='#c98b6b', bas='#3b3a48', cheveux='#3a2416', coiffure='chignon')
+LOU = dict(haut='#2f5d9e', bas='#2b2f3d', cheveux='#5a3420', echarpe='#f2b632', taille=0.78, coiffure='sculpte')
+MAMAN = dict(haut='#8e3b8c', bas='#3b3a48', cheveux='#3a2416', coiffure='chignon')
 
 def parle(P, fa, fb, bouche='parle', repos='neutre'):
     for f in range(fa, fb, 4): B.expression(P, bouche if (f // 4) % 2 == 0 else repos, f)
