@@ -40,12 +40,15 @@ def mat(nom, couleur, rough=0.75, metal=0.0, emission=None, spec=0.3, grain=0.0,
     _mats[nom] = m; return m
 
 
-def mat_verre(nom='verre'):
+def mat_verre(nom='verre', transparent=False):
+    """Vitre : opaque bleutée réfléchissante par défaut (fenêtres), transparente pour les vitrines (coûteux : peu de surfaces)."""
     if nom in _mats: return _mats[nom]
     m = bpy.data.materials.new(nom); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (0.42, 0.55, 0.68, 1); b.inputs['Roughness'].default_value = 0.12; b.inputs['Metallic'].default_value = 0.45
     try: b.inputs['Specular IOR Level'].default_value = 0.8
     except Exception: pass
+    if transparent:  # la vraie transparence (BLENDED) multiplie le temps de rendu par 6 : vitrine = verre sombre, étalage devant
+        b.inputs['Base Color'].default_value = (0.22, 0.28, 0.34, 1); b.inputs['Metallic'].default_value = 0.5; b.inputs['Roughness'].default_value = 0.15
     _mats[nom] = m; return m
 
 
@@ -196,6 +199,11 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         for i in range(int(h_tot / (0.6 * M))):
             if i % 2 == 0:
                 boite(nom + f'_quoin{sx}{i}', (0.45 * M, 0.12 * M, 0.5 * M), (sx * (larg / 2 - 0.2 * M), -0.04 * M, 0.3 * M + i * 0.6 * M), pierre, parent=R)
+    # descentes d'eau en zinc aux deux bords
+    for sx in (-1, 1):
+        cylindre(nom + f'_gout{sx}', 0.07 * M, h_tot, (sx * (larg / 2 - 0.5 * M), -0.16 * M, h_tot / 2), zinc, 10, parent=R)
+        for zz in (0.35 * M, h_tot * 0.5, h_tot - 0.4 * M):
+            boite(nom + f'_goutc{sx}{int(zz)}', (0.22 * M, 0.2 * M, 0.08 * M), (sx * (larg / 2 - 0.5 * M), -0.1 * M, zz), zinc, parent=R)
     # fenêtres des étages
     n_f = max(1, int(larg / (2.6 * M)))
     pas = larg / n_f
@@ -215,6 +223,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             # cadre blanc
             for dx in (-1, 1): boite(nom + f'_cad{e}{i}{dx}', (0.12 * M, 0.14 * M, fh + 0.2 * M), (fx + dx * (fw / 2 + 0.03 * M), -0.06 * M, zc), blanc, parent=R)
             boite(nom + f'_cadh{e}{i}', (fw + 0.36 * M, 0.14 * M, 0.14 * M), (fx, -0.06 * M, zc + fh / 2 + 0.06 * M), blanc, parent=R)
+            boite(nom + f'_cle{e}{i}', (0.3 * M, 0.16 * M, 0.3 * M), (fx, -0.07 * M, zc + fh / 2 + 0.25 * M), pierre, parent=R)  # clé de voûte
             # appui
             boite(nom + f'_app{e}{i}', (fw + 0.4 * M, 0.3 * M, 0.1 * M), (fx, -0.12 * M, zc - fh / 2 - 0.05 * M), pierre, parent=R)
             # volets ouverts
@@ -271,11 +280,20 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             boite(nom + '_affiche', (0.7 * M, 0.02 * M, 0.9 * M), (dx_, -0.47 * M, 1.75 * M), porte_affiche, parent=R)
         # vitrine
         boite(nom + '_vitcadre', (vit_w + 0.3 * M, 0.3 * M, 2.6 * M), (px, -0.2 * M, 1.5 * M), bois, parent=R)
-        boite(nom + '_vitrine', (vit_w, 0.04 * M, 2.3 * M), (px, -0.33 * M, 1.5 * M), verre, parent=R)
+        boite(nom + '_vitrine', (vit_w, 0.04 * M, 2.3 * M), (px, -0.33 * M, 1.5 * M), mat_verre('vitrine', True), parent=R)
         boite(nom + '_vitbas', (vit_w + 0.3 * M, 0.35 * M, 0.5 * M), (px, -0.2 * M, 0.25 * M), bois, parent=R)
+        for j, vx in enumerate((px, px2) if larg > 7.5 * M else (px,)):
+            for k in range(2):
+                ze = 0.9 * M + k * 0.7 * M
+                boite(nom + f'_etag{j}{k}', (vit_w - 0.2 * M, 0.3 * M, 0.04 * M), (vx, -0.48 * M, ze), mat('etagere', hexc('#8a6a4a'), 0.7), parent=R)
+                n_o = max(2, int(vit_w / (0.45 * M)))
+                for q in range(n_o):
+                    ox = vx - (vit_w - 0.4 * M) / 2 + q * (vit_w - 0.4 * M) / max(1, n_o - 1)
+                    c = rnd.choice(['#e9c46a', '#f4a261', '#e76f51', '#f1faee', '#d4a373', '#ffb4a2'])
+                    boite(nom + f'_obj{j}{k}{q}', (0.22 * M, 0.22 * M, rnd.uniform(0.18, 0.4) * M), (ox, -0.48 * M, ze + 0.15 * M), mat('obj_' + c, hexc(c), 0.6), parent=R, biseau=0.02 * M)
         if larg > 7.5 * M:
             boite(nom + '_vitcadre2', (vit_w + 0.3 * M, 0.3 * M, 2.6 * M), (px2, -0.2 * M, 1.5 * M), bois, parent=R)
-            boite(nom + '_vitrine2', (vit_w, 0.04 * M, 2.3 * M), (px2, -0.33 * M, 1.5 * M), verre, parent=R)
+            boite(nom + '_vitrine2', (vit_w, 0.04 * M, 2.3 * M), (px2, -0.33 * M, 1.5 * M), mat_verre('vitrine', True), parent=R)
             boite(nom + '_vitbas2', (vit_w + 0.3 * M, 0.35 * M, 0.5 * M), (px2, -0.2 * M, 0.25 * M), bois, parent=R)
             store_banne(nom + '_store3', R, px2, 2.95 * M, vit_w + 0.6 * M, 1.4 * M, store)
         # enseigne au-dessus

@@ -30,11 +30,11 @@ for i in range(6):
 for i in range(5):
     y = -4 * M - i * 11 * M
     P.lampadaire(f'lampg{i}', -(largeur / 2 + 0.6 * M), y); P.lampadaire(f'lampd{i}', largeur / 2 + 0.6 * M, y - 5 * M)
-P.velo('velo1', -2.6 * M, 0.2 * M, cap=70, couleur='#c9a24a')
 P.velo('velo2', largeur / 2 + 0.3 * M, -16 * M, cap=-95, couleur='#2f7fc1')
 P.table_cafe('tab1', largeur / 2 + 0.9 * M, -9 * M); P.table_cafe('tab2', largeur / 2 + 0.9 * M, -11 * M)
 for i, (x, y) in enumerate(((-(largeur / 2 + 1.2 * M), -6 * M), (largeur / 2 + 1.2 * M, -22 * M), (-(largeur / 2 + 1.2 * M), -30 * M))):
     P.jardiniere(f'jard{i}', None, x, y, 0.15 * M, 1.4 * M, rnd)
+P.velo('velo_av', 0.5 * M, 2.3 * M, cap=75, couleur='#c9a24a')  # premier plan flou, bas droite
 # passants
 figs = [('mia', 'sourire', (-1.5 * M, -10 * M, 160)), ('kai', 'neutre', (2.2 * M, -14 * M, 20)), ('nora', 'sourire', (3.0 * M, -14.6 * M, 10)),
         ('dad', 'neutre', (-2.8 * M, -24 * M, 175)), ('theo', 'joie', (0.8 * M, -32 * M, 0)), ('mom', 'parle', (1.6 * M, -6 * M, 200)),
