@@ -36,7 +36,7 @@ plans = [
  # 01 « Dans ma ville, chaque enfant porte une lanterne. Elle brille quand quelqu'un pense à lui. »
  P(1, 1.6, "cour", "doux", C(st(3.5, 9, 1.1), st(-1, -6, 1.6), st(3.0, 8.2, 1.1), focale=24, fstop=1.6),
    [lou(pos=[st(-1.5, 2), st(-1.0, -1.5)], expr="sourire"), lea(pos=[st(3, 0), st(2, -4)], expr="joie"), tom(pos=st(-4, -5), cap=130, expr="sourire")] + KIDS),
- P(1, 1.4, "cour", "doux", CU(-1.0 * M, -1.5 * M, 0, d=2.2, dec=25, z=2.6, h_vise=2.4, focale=40),
+ P(1, 1.4, "cour", "doux", CU(-1.0 * M, -1.5 * M, 0, d=2.8, dec=25, z=3.5, h_vise=3.3, focale=35),
    [lou(pos=st(-1.0, -1.5), cap=0, expr="sourire", lanterne=[[0, 0.3], [0.3, 1.0]])]),
  # 02 « Celle de Léa clignote toute la journée. Celle de Tom aussi. »
  P(2, 1.3, "cour", "doux", CU(2 * M, -4 * M, -40, dec=-15),
@@ -51,12 +51,12 @@ plans = [
  P(3, 1.2, "cour", "doux", CU(MX, MY, 0, dec=-8, zoom=0.3),
    [malo(pos=[MX, MY], cap=0, expr="triste", tete=[-4, 0, 0])]),
  # 04 « Un soir, dans mon lit, j'ai décidé un truc. Avant de dormir, je penserais à lui. Chaque soir. »
- P(4, 1.5, "chambre", "interieur_nuit", C([0.2 * M, -0.4 * M, 2.1 * M], [-1.7 * M, -0.6 * M, 0.6 * M], [0.1 * M, -0.5 * M, 2.0 * M], focale=32, fstop=2.0),
-   [lou(pos=[-1.7 * M, 0.55 * M], cap=0, couche=0.55 * M + 0.2, expr="pensif", lanterne=0.0)]),
- P(4, 1.7, "chambre", "interieur_nuit", C([-1.0 * M, -1.6 * M, 1.5 * M], [-1.7 * M, -1.1 * M, 0.75 * M], [-1.1 * M, -1.5 * M, 1.45 * M], focale=38, fstop=1.2),
-   [lou(pos=[-1.7 * M, 0.55 * M], cap=0, couche=0.55 * M + 0.2, expr=[[0, "pensif"], [0.5, "determine"]], lanterne=0.0)]),
- P(4, 1.3, "chambre", "interieur_nuit", C([-1.0 * M, -1.6 * M, 1.5 * M], [-1.7 * M, -1.1 * M, 0.75 * M], focale=38, fstop=1.2),
-   [lou(pos=[-1.7 * M, 0.55 * M], cap=0, couche=0.55 * M + 0.2, expr="endormi", lanterne=0.0)]),
+ P(4, 1.5, "chambre", "interieur_nuit", C([0.4 * M, 0.3 * M, 2.1 * M], [-1.7 * M, -0.7 * M, 0.6 * M], [0.3 * M, 0.2 * M, 2.0 * M], focale=32, fstop=2.0),
+   [lou(pos=[-1.7 * M, 0.15 * M], cap=0, couche=0.55 * M + 0.2, expr="pensif", lanterne=0.0)]),
+ P(4, 1.7, "chambre", "interieur_nuit", C([-0.5 * M, 0.5 * M, 2.3 * M], [-1.7 * M, -1.0 * M, 0.8 * M], [-0.6 * M, 0.35 * M, 2.2 * M], focale=32, fstop=1.4),
+   [lou(pos=[-1.7 * M, 0.15 * M], cap=0, couche=0.55 * M + 0.2, expr=[[0, "pensif"], [0.5, "determine"]], lanterne=0.0)]),
+ P(4, 1.3, "chambre", "interieur_nuit", C([-0.5 * M, 0.5 * M, 2.3 * M], [-1.7 * M, -1.0 * M, 0.8 * M], focale=32, fstop=1.4),
+   [lou(pos=[-1.7 * M, 0.15 * M], cap=0, couche=0.55 * M + 0.2, expr="endormi", lanterne=0.0)]),
  # 05 « Le premier matin, rien. Le deuxième, une toute petite lueur. »
  P(5, 1.2, "cour", "chaud", CU(MX, MY, 0, d=2.6, dec=18, z=3.0, h_vise=2.6, focale=40),
    [malo(pos=[MX, MY], cap=0, expr="neutre", lanterne=0.0)]),

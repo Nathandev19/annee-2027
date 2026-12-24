@@ -165,10 +165,12 @@ def plan_a(t):
 
 
 # ---- rendu
-if UNE is not None:
-    p = plans[int(UNE)]; t = (p['t0'] + p['t1']) / 2
-    poser_plan(p, t); sc.render.filepath = f'{dossier}/controle_plan{int(UNE):02d}.png'
-    t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', UNE, 'rendu', round(time.time() - t0, 1), 's'); sys.exit()
+if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une image par plan (scène construite une seule fois)
+    for n_p in (range(len(plans)) if UNE == 'all' else [int(u) for u in UNE.split(',')]):
+        p = plans[n_p]; t = (p['t0'] + p['t1']) / 2
+        poser_plan(p, t); sc.render.filepath = f'{dossier}/controle_plan{n_p:02d}.png'
+        t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, 'rendu', round(time.time() - t0, 1), 's', flush=True)
+    sys.exit()
 
 N = int(duree * FPS)
 images = list(range(0, N, PAS))

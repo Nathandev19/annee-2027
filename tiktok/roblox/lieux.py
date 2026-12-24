@@ -109,9 +109,9 @@ def chambre(nuit=True):
     boite('etagere_ch', (1.2 * M, 0.25 * M, 0.04 * M), (1.0 * M, Pf / 2 - 0.13 * M, 1.7 * M), bois)
     for k, c in enumerate(['#e76f51', '#2a9d8f', '#e9c46a', '#264653']): boite(f'livre{k}', (0.05 * M, 0.18 * M, 0.25 * M), (0.6 * M + k * 0.09 * M, Pf / 2 - 0.13 * M, 1.85 * M), mat('livre_' + c, hexc(c), 0.7))
     if nuit:  # lumière de la lampe de chevet
-        l = bpy.data.lights.new('chevet', 'POINT'); l.energy = 300; l.color = hexc('#ffd48a'); l.shadow_soft_size = 0.3
+        l = bpy.data.lights.new('chevet', 'POINT'); l.energy = 550; l.color = hexc('#ffd48a'); l.shadow_soft_size = 0.3
         o = bpy.data.objects.new('chevet', l); bpy.context.scene.collection.objects.link(o); o.location = (lx + 0.75 * M, ly - 0.8 * M, 1.0 * M)
-        lf = bpy.data.lights.new('fenetre', 'AREA'); lf.energy = 350; lf.color = hexc('#6a8fd0'); lf.size = 1.3 * M; lf.specular_factor = 0
+        lf = bpy.data.lights.new('fenetre', 'AREA'); lf.energy = 800; lf.color = hexc('#6a8fd0'); lf.size = 1.3 * M; lf.specular_factor = 0
         of = bpy.data.objects.new('fenetre', lf); bpy.context.scene.collection.objects.link(of); of.location = (0.3 * M, -Pf / 2 + 0.3 * M, fz); of.rotation_euler = (math.radians(-90), 0, 0)
     return None
 
