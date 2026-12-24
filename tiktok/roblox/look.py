@@ -5,7 +5,7 @@ from mathutils import Vector
 LOOKS = {
     'jour':     dict(sun=(3.2, 42, -35, '#fff1dc', 3.5), ciel=('#8fc3ea', '#dfeefb'), ambiant=0.9, sat=1.18, contraste=0.08, bloom=0.25, brume=('#d8e6f2', 0.35)),
     'doux':     dict(sun=(4.5, 34, -55, '#ffe6c4', 4.0), ciel=('#9fcbe8', '#f3e6d8'), ambiant=0.65, sat=1.2, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.25)),
-    'dore':     dict(sun=(5.5, 36, -18, '#ffdfae', 3.0), ciel=('#7fb3e6', '#f7dcc0'), ambiant=0.6, sat=1.28, contraste=0.08, bloom=0.4, brume=('#f6dfc2', 0.32)),
+    'dore':     dict(sun=(7.0, 34, -30, '#ffd8a0', 3.0), ciel=('#6fa9e4', '#f6cfa0'), ambiant=0.55, sat=1.3, contraste=0.1, bloom=0.45, brume=('#f8d6ae', 0.38)),
     'chaud':    dict(sun=(5.0, 32, -55, '#ffe9cf', 4.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.65, sat=1.22, contraste=0.07, bloom=0.3, brume=('#e6dfd4', 0.22)),
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
     'nuit':     dict(sun=(0.9, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#243a6a'), ambiant=0.5, sat=1.15, contraste=0.12, bloom=0.6, brume=('#0f2029', 0.6)),
@@ -45,7 +45,7 @@ def monde(look):
     so = bpy.data.objects.new('soleil', s); bpy.context.scene.collection.objects.link(so)
     so.rotation_euler = (math.radians(90 - elev), 0, math.radians(az))
     # brume de distance
-    w.mist_settings.start = 12 * 3.4; w.mist_settings.depth = 90 * 3.4; w.mist_settings.falloff = 'QUADRATIC'
+    w.mist_settings.start = 10 * 3.4; w.mist_settings.depth = 70 * 3.4; w.mist_settings.falloff = 'QUADRATIC'
     return so
 
 
@@ -85,7 +85,7 @@ def rendu(moteur='EEVEE', l=1080, h=1920, ech=32, final=True):
         sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
     sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
     sc.view_settings.exposure = -0.15
-    sc.view_layers[0].use_pass_mist = True
+    sc.view_layers[0].use_pass_mist = True; sc.view_layers[0].use_pass_z = True
 
 
 def compositeur(look, vignette=0.0):  # vignette : faite au montage (PIL), le masque ellipse du compositeur est peu fiable
@@ -100,7 +100,11 @@ def compositeur(look, vignette=0.0):  # vignette : faite au montage (PIL), le ma
     rl = n.new('CompositorNodeRLayers'); src = rl.outputs['Image']
     # brume
     mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = L['brume'][1]
-    Lk.new(rl.outputs['Mist'], mul.inputs[0])
+    # le ciel (profondeur infinie) ne reçoit pas la brume : il reste bleu et nuageux comme dans la référence
+    ciel = n.new('ShaderNodeMath'); ciel.operation = 'LESS_THAN'; ciel.inputs[1].default_value = 2500.0
+    Lk.new(rl.outputs['Depth'], ciel.inputs[0])
+    pas_ciel = n.new('ShaderNodeMath'); pas_ciel.operation = 'MULTIPLY'
+    Lk.new(rl.outputs['Mist'], pas_ciel.inputs[0]); Lk.new(ciel.outputs[0], pas_ciel.inputs[1]); Lk.new(pas_ciel.outputs[0], mul.inputs[0])
     mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[7].default_value = (*hexc(L['brume'][0]), 1)
     Lk.new(mul.outputs[0], mix.inputs[0]); Lk.new(src, mix.inputs[6]); src = mix.outputs[2]
     # bloom

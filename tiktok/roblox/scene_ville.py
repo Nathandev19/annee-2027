@@ -19,7 +19,7 @@ K.monde(lk)
 rnd = random.Random(4)
 largeur = 8 * M
 P.sol(longueur=160 * M, y0=20 * M, largeur=largeur)
-facs = P.rue(rnd, n=7, y0=14 * M, largeur=largeur)
+facs = P.rue(rnd, n=7, y0=3 * M, largeur=largeur)  # rien de la façade à côté de la caméra (sinon enseigne floue plein cadre)
 # immeuble qui ferme le fond de la rue (avec tourelle), face à la caméra
 P.facade('fond', 2 * M, -52 * M, 22 * M, etages=5, couleur='#e2a165', cap=180, rnd=random.Random(21), boutique=True, store=('#2e6f8e', '#f3ece0'), tourelle=True)
 P.facade('fond2', -14 * M, -52 * M, 10 * M, etages=4, couleur='#9ec5de', cap=180, rnd=random.Random(22), boutique=False)
@@ -30,7 +30,7 @@ for i in range(6):
 for i in range(5):
     y = -4 * M - i * 11 * M
     P.lampadaire(f'lampg{i}', -(largeur / 2 + 0.6 * M), y); P.lampadaire(f'lampd{i}', largeur / 2 + 0.6 * M, y - 5 * M)
-P.velo('velo1', -1.55 * M, 3.3 * M, cap=65, couleur='#c9a24a')
+P.velo('velo1', -2.6 * M, 0.2 * M, cap=70, couleur='#c9a24a')
 P.velo('velo2', largeur / 2 + 0.3 * M, -16 * M, cap=-95, couleur='#2f7fc1')
 P.table_cafe('tab1', largeur / 2 + 0.9 * M, -9 * M); P.table_cafe('tab2', largeur / 2 + 0.9 * M, -11 * M)
 for i, (x, y) in enumerate(((-(largeur / 2 + 1.2 * M), -6 * M), (largeur / 2 + 1.2 * M, -22 * M), (-(largeur / 2 + 1.2 * M), -30 * M))):

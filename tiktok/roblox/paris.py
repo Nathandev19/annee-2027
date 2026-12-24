@@ -73,27 +73,35 @@ def mat_pierre(nom='pierre_claire', couleur='#e6dcc6'):
 
 
 def mat_paves(nom='paves'):
-    """Pavés arrondis : briques en quinconce + bump, joints sombres, légère mousse."""
+    """Pavés bombés (cellules Voronoï, taille et teinte variées), joints sombres, légère patine."""
     if nom in _mats: return _mats[nom]
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.3 * M), 1 / (0.3 * M), 1)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.4 * M), 1 / (0.4 * M), 1)
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
-    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = 0.12; br.inputs['Mortar Smooth'].default_value = 0.9
-    br.inputs['Bias'].default_value = 0.0; br.inputs['Brick Width'].default_value = 1.0; br.inputs['Row Height'].default_value = 1.0; br.offset = 0.5
-    br.inputs['Color1'].default_value = (0.55, 0.5, 0.44, 1); br.inputs['Color2'].default_value = (0.42, 0.39, 0.35, 1); br.inputs['Mortar'].default_value = (0.14, 0.13, 0.11, 1)
-    nt.links.new(mp.outputs['Vector'], br.inputs['Vector'])
-    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.6; nz.inputs['Detail'].default_value = 3
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'F1'; vo.distance = 'EUCLIDEAN'; vo.inputs['Randomness'].default_value = 0.45
+    nt.links.new(mp.outputs['Vector'], vo.inputs['Vector'])
+    # bosse : 1 - distance au centre de la cellule (dôme), joints = là où la distance est grande
+    dome = nt.nodes.new('ShaderNodeMath'); dome.operation = 'SUBTRACT'; dome.inputs[0].default_value = 1.0
+    nt.links.new(vo.outputs['Distance'], dome.inputs[1])
+    joint = nt.nodes.new('ShaderNodeValToRGB'); joint.color_ramp.elements[0].position = 0.42; joint.color_ramp.elements[1].position = 0.6
+    joint.color_ramp.elements[0].color = (0, 0, 0, 1); joint.color_ramp.elements[1].color = (1, 1, 1, 1)
+    nt.links.new(dome.outputs[0], joint.inputs['Fac'])
+    # teinte par pavé : gris chaud clair -> beige -> gris moyen
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.46, 0.42, 0.37, 1); cr.color_ramp.elements[1].color = (0.72, 0.66, 0.58, 1)
+    e = cr.color_ramp.elements.new(0.5); e.color = (0.62, 0.6, 0.55, 1)
+    sep = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(vo.outputs['Color'], sep.inputs['Color']); nt.links.new(sep.outputs['Red'], cr.inputs['Fac'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[6].default_value = (0.13, 0.12, 0.1, 1)
+    nt.links.new(joint.outputs['Color'], mix.inputs[0]); nt.links.new(cr.outputs['Color'], mix.inputs[7])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.5; nz.inputs['Detail'].default_value = 3
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
-    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 0.45
-    nt.links.new(br.outputs['Color'], mix.inputs[6]); ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color = (0.7, 0.72, 0.6, 1); ramp.color_ramp.elements[1].color = (1.1, 1.05, 1.0, 1)
-    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs[7])
-    nt.links.new(mix.outputs[2], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.55
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.9; bump.inputs['Distance'].default_value = 0.6
-    # relief : le pavé bombé = 1 - facteur mortier adouci
-    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
-    nt.links.new(br.outputs['Fac'], inv.inputs[1]); nt.links.new(inv.outputs[0], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    mix2 = nt.nodes.new('ShaderNodeMix'); mix2.data_type = 'RGBA'; mix2.blend_type = 'MULTIPLY'; mix2.inputs[0].default_value = 0.4
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.75, 0.74, 0.66, 1); ramp.color_ramp.elements[1].color = (1.1, 1.06, 1.0, 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(mix.outputs[2], mix2.inputs[6]); nt.links.new(ramp.outputs['Color'], mix2.inputs[7])
+    nt.links.new(mix2.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.42
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.8
+    sm = nt.nodes.new('ShaderNodeMath'); sm.operation = 'SMOOTH_MIN'; sm.inputs[1].default_value = 0.65; sm.inputs[2].default_value = 0.15
+    nt.links.new(dome.outputs[0], sm.inputs[0]); nt.links.new(sm.outputs[0], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
     _mats[nom] = m; return m
 
 
@@ -341,7 +349,7 @@ def sol(longueur=120 * 1.0, largeur=9 * M, y0=20 * M):
     """Rue pavée centrée sur l'axe Y (de y0 vers -Y), trottoirs des deux côtés."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y0 - longueur / 2, 0)); g = bpy.context.object; g.name = 'rue'
     g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_paves())
-    trot = mat('trottoir', hexc('#9a9488'), 0.8, grain=0.06, noise_scale=0.5)
+    trot = mat('trottoir', hexc('#a89e8e'), 0.75, grain=0.06, noise_scale=0.5)
     for c in (-1, 1):
         boite(f'trot{c}', (1.8 * M, longueur, 0.15 * M), (c * (largeur / 2 + 0.9 * M), y0 - longueur / 2, 0.075 * M), trot)
         boite(f'bord{c}', (0.12 * M, longueur, 0.16 * M), (c * (largeur / 2 + 0.06 * M), y0 - longueur / 2, 0.08 * M), mat('bordure', hexc('#7c7568'), 0.7))
