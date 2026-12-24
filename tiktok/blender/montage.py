@@ -13,7 +13,19 @@ def police(t):
     except Exception: pass
     return f
 fm, ft = police(64), police(74)
+MODE = os.environ.get('SOUS', 'phrase')  # 'phrase' : 2 à 4 mots comme Moussa City ; 'mot' : 1 mot
 M = json.load(open(minu)); mots = M['mots']
+# groupes de 2 à 4 mots, coupés à la ponctuation
+GROUPES = []; g = []
+for m in mots:
+    g.append(m)
+    if len(g) >= 4 or m['mot'][-1:] in '.,;:!?…' or (len(g) >= 3 and len(m['mot']) > 6): GROUPES.append(g); g = []
+if g: GROUPES.append(g)
+def groupe_a(t):
+    for i, g in enumerate(GROUPES):
+        fin = GROUPES[i + 1][0]['a'] if i + 1 < len(GROUPES) else g[-1]['b'] + 0.4
+        if g[0]['a'] <= t < fin: return ' '.join(x['mot'] for x in g)
+    return ''
 imgs = sorted(glob.glob(os.path.join(src, '*.jpg')))
 tmp = tempfile.mkdtemp()
 def mot_a(t):
@@ -22,11 +34,29 @@ def mot_a(t):
     return ''
 def texte_centre(d, y, txt, f, fill='white', stroke=10):
     w = d.textlength(txt, font=f); d.text(((1080 - w) / 2, y), txt, font=f, fill=fill, stroke_width=stroke, stroke_fill='black')
+from PIL import ImageFilter
+def ombre_texte(im, y, txt):
+    calque = Image.new('RGBA', im.size, (0, 0, 0, 0)); dc = ImageDraw.Draw(calque)
+    w = dc.textlength(txt, font=fm); x = (1080 - w) / 2
+    dc.text((x, y + 4), txt, font=fm, fill=(0, 0, 0, 200)); calque = calque.filter(ImageFilter.GaussianBlur(6))
+    dc = ImageDraw.Draw(calque); dc.text((x, y), txt, font=fm, fill='white', stroke_width=2, stroke_fill=(0, 0, 0, 120))
+    im.paste(calque, (0, 0), calque)
 for i, p in enumerate(imgs):
     t = i / fps
     im = Image.open(p).convert('RGB').resize((1080, 1920), Image.LANCZOS); d = ImageDraw.Draw(im)
-    m = mot_a(t).strip('.,;:!?…«»" \u00a0').lower()
-    if m: texte_centre(d, 1180, m, fm)
+    if MODE == 'mot':
+        m = mot_a(t).strip('.,;:!?…«»" \u00a0').lower()
+        if m: texte_centre(d, 1180, m, fm)
+    else:
+        txt = groupe_a(t).replace('\u00a0', ' ')
+        if txt:
+            lignes, cur = [], ''
+            for w in txt.split():
+                if d.textlength((cur + ' ' + w).strip(), font=fm) > 900: lignes.append(cur); cur = w
+                else: cur = (cur + ' ' + w).strip()
+            lignes.append(cur); y = 1150
+            for l in lignes: texte_centre(d, y, l, fm, 'white', 0) if False else ombre_texte(im, y, l); y += 80
+            d = ImageDraw.Draw(im)
     if titre and t < fin_titre:
         y = 300
         for ligne in titre.split('|'): texte_centre(d, y, ligne, ft, '#ffffff', 12); y += 92

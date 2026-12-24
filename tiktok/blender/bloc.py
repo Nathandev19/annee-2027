@@ -9,7 +9,7 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import addon_utils; addon_utils.enable('cycles')
 
-def mat(nom, couleur, rough=0.6, img=None, rep=(1, 1), emission=None):
+def mat(nom, couleur, rough=0.6, img=None, rep=(1, 1), emission=None, teinte=None):
     m = bpy.data.materials.new(nom); m.use_nodes = True
     n = m.node_tree.nodes; b = n['Principled BSDF']
     b.inputs['Base Color'].default_value = (*couleur, 1) if couleur else (1, 1, 1, 1)
@@ -19,7 +19,11 @@ def mat(nom, couleur, rough=0.6, img=None, rep=(1, 1), emission=None):
         if rep != (1, 1):
             tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (rep[0], rep[1], 1)
             m.node_tree.links.new(tc.outputs['UV'], mp.inputs['Vector']); m.node_tree.links.new(mp.outputs['Vector'], t.inputs['Vector'])
-        m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
+        src = t.outputs['Color']
+        if teinte:  # façade colorée : texture multipliée par une couleur vive
+            mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 0.85
+            m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (*teinte, 1); src = mx.outputs[2]
+        m.node_tree.links.new(src, b.inputs['Base Color'])
     if emission:
         b.inputs['Emission Color'].default_value = (*emission[0], 1); b.inputs['Emission Strength'].default_value = emission[1]
     return m
@@ -29,18 +33,19 @@ def hexc(h):
     return tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 def boite(nom, dims, pos, m, parent=None, biseau=0.02):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=pos); o = bpy.context.object; o.name = nom
-    o.scale = dims; bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0)); o = bpy.context.object; o.name = nom
+    o.scale = dims; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.location = pos
+    bpy.context.view_layer.update()
     if biseau:
         bv = o.modifiers.new('b', 'BEVEL'); bv.width = biseau; bv.segments = 3
         bpy.ops.object.shade_smooth()
     o.data.materials.append(m)
-    if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
+    if parent: bpy.context.view_layer.update(); o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
     return o
 
 def pivot(nom, pos, parent=None):
     e = bpy.data.objects.new(nom, None); e.location = pos; bpy.context.collection.objects.link(e)
-    if parent: e.parent = parent
+    if parent: bpy.context.view_layer.update(); e.parent = parent; e.matrix_parent_inverse = parent.matrix_world.inverted()
     return e
 
 def uv_boite(o, taille=1.0):
@@ -49,6 +54,50 @@ def uv_boite(o, taille=1.0):
     bpy.ops.uv.cube_project(cube_size=taille); bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(False)
 
 # ---------------- persos ----------------
+import random
+def touffe(nom, dims, pos, rot, m, parent, biseau=0.03):
+    o = boite(nom, dims, pos, m, None, biseau); o.rotation_euler = rot
+    bpy.context.view_layer.update(); o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted(); return o
+
+def boule(nom, r, pos, m, parent):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=pos, segments=12, ring_count=8); o = bpy.context.object; o.name = nom
+    bpy.ops.object.shade_smooth(); o.data.materials.append(m); o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted(); return o
+
+def cheveux_touffes(nom, coiffure, cou, m, hz, hd, k):
+    rnd = random.Random(nom)
+    top = hz + hd * 0.5
+    # calotte
+    touffe(nom + '_calotte', (hd * 1.13, hd * 1.08, hd * 0.26), (0, 0.015 * k, top - hd * 0.04), (0, 0, 0), m, cou, 0.08 * k)
+    touffe(nom + '_nuque', (hd * 1.12, hd * 0.42, hd * 0.62), (0, hd * 0.34, hz + hd * 0.12), (0, 0, 0), m, cou, 0.07 * k)
+    for c in (-1, 1): touffe(nom + f'_tempe{c}', (hd * 0.14, hd * 0.75, hd * 0.42), (c * hd * 0.55, hd * 0.06, hz + hd * 0.22), (0, 0, 0), m, cou, 0.04 * k)
+    if coiffure == 'boucles':
+        for i in range(34):
+            u = rnd.uniform(-1, 1); v = rnd.uniform(-0.6, 1); r = hd * rnd.uniform(0.14, 0.2)
+            boule(nom + f'_b{i}', r, (u * hd * 0.55, v * hd * 0.5, top + hd * rnd.uniform(0.0, 0.14) - max(0, v) * hd * 0.1 * 0), m, cou)
+        for i in range(8):
+            boule(nom + f'_bf{i}', hd * 0.15, (-hd * 0.45 + i * hd * 0.13, -hd * 0.47, top - hd * 0.06 + rnd.uniform(-0.02, 0.02) * k), m, cou)
+    elif coiffure in ('courte', 'meches', 'meche'):
+        # mèches en pointes sur le dessus et la frange
+        for i in range(9):
+            x = -hd * 0.46 + i * hd * 0.115; inc = rnd.uniform(0.35, 0.7)
+            touffe(nom + f'_fr{i}', (hd * 0.17, hd * 0.34, hd * 0.12), (x, -hd * 0.42, top - hd * 0.05), (inc, rnd.uniform(-0.25, 0.25), rnd.uniform(-0.2, 0.2)), m, cou, 0.03 * k)
+        for i in range(10):
+            touffe(nom + f'_ds{i}', (hd * 0.2, hd * 0.4, hd * 0.14), (rnd.uniform(-0.4, 0.4) * hd, rnd.uniform(-0.3, 0.35) * hd, top + hd * 0.06),
+                   (rnd.uniform(-0.5, 0.2), rnd.uniform(-0.4, 0.4), rnd.uniform(-0.6, 0.6)), m, cou, 0.03 * k)
+    elif coiffure == 'chignon':
+        for i in range(8):
+            x = -hd * 0.44 + i * hd * 0.125
+            touffe(nom + f'_fr{i}', (hd * 0.18, hd * 0.2, hd * 0.1), (x, -hd * 0.45, top - hd * 0.04), (0.5, 0, 0), m, cou, 0.03 * k)
+        boule(nom + '_chig', hd * 0.26, (0, hd * 0.12, top + hd * 0.2), m, cou)
+    elif coiffure == 'longue':
+        for i in range(8):
+            x = -hd * 0.44 + i * hd * 0.125
+            touffe(nom + f'_fr{i}', (hd * 0.18, hd * 0.26, hd * 0.11), (x, -hd * 0.44, top - hd * 0.06), (0.55, rnd.uniform(-0.2, 0.2), 0), m, cou, 0.03 * k)
+        for c in (-1, 1):
+            for j in range(3):
+                touffe(nom + f'_lg{c}{j}', (hd * 0.2, hd * 0.32, hd * 1.15), (c * hd * 0.6, -hd * 0.25 + j * hd * 0.28, hz - hd * 0.18), (0, c * 0.06, 0), m, cou, 0.05 * k)
+        touffe(nom + '_dos', (hd * 1.1, hd * 0.25, hd * 1.2), (0, hd * 0.5, hz - hd * 0.2), (0, 0, 0), m, cou, 0.05 * k)
+
 def visage_mat(expr):
     nom = 'vis_' + expr
     if nom in bpy.data.materials: return bpy.data.materials[nom]
@@ -92,18 +141,8 @@ def perso(nom, peau='#f2c4a0', haut='#3f6fb5', bas='#2d3142', chaussures='#3a2a2
     cou = pivot(nom + '_tete', (0, 0, jl + tl), torse)
     hz = jl + tl + 0.04 * k + hd / 2
     tete = boite(nom + '_crane', (hd * 1.08, hd, hd), (0, 0, hz), mp, cou, 0.09 * k)
-    # cheveux en blocs
-    if coiffure != 'chauve':
-        boite(nom + '_cv1', (hd * 1.16, hd * 1.08, hd * 0.3), (0, 0.02 * k, hz + hd * 0.42), mch, cou, 0.05 * k)
-        boite(nom + '_cv2', (hd * 1.16, hd * 0.5, hd * 0.75), (0, hd * 0.32, hz + 0.08 * k), mch, cou, 0.05 * k)  # arrière
-        for i, (x, y) in enumerate(((-0.16, -0.12), (0.14, -0.05), (-0.02, 0.12), (0.18, 0.16))):
-            boite(nom + f'_mch{i}', (hd * 0.38, hd * 0.38, hd * 0.12), (x * k, y * k, hz + hd * 0.6), mch, cou, 0.04 * k)
-        if coiffure in ('courte', 'meche'):
-            boite(nom + '_cv3', (hd * 0.7, hd * 0.18, hd * 0.22), (-0.06 * k, -hd * 0.48, hz + hd * 0.3), mch, cou, 0.04 * k)  # mèche
-        if coiffure == 'longue':
-            for x in (-1, 1): boite(nom + f'_cv4{x}', (hd * 0.2, hd * 0.9, hd * 1.1), (x * hd * 0.58, 0.05 * k, hz - 0.08 * k), mch, cou, 0.04 * k)
-        if coiffure == 'chignon':
-            boite(nom + '_cv5', (hd * 0.45, hd * 0.45, hd * 0.35), (0, 0.05 * k, hz + hd * 0.72), mch, cou, 0.08 * k)
+    # cheveux sculptés en touffes
+    if coiffure != 'chauve': cheveux_touffes(nom, coiffure, cou, mch, hz, hd, k)
     # visages : un plan par expression, on montre celui de l'expression courante
     faces = {}
     for e in set(exprs) | {expr}:
@@ -140,14 +179,15 @@ def rue(longueur=70, largeur=7, debut=25):
     bpy.ops.object.transform_apply(scale=True); g.data.materials.append(sol)
     trot = mat('trottoir', None, 0.8, os.path.join(TEX, 'trottoir.jpg'), (2, 20))
     facs = ['fac_a', 'fac_b', 'fac_c', 'fac_d', 'fac_e', 'fac_f']
+    TEINTES = [hexc(c) for c in ('#ffd36b', '#7fd1c7', '#ff9f8a', '#9fc6ff', '#ffb35c', '#c9e58a', '#f7a8c8', '#ffe9b0')]
     toit = mat('toit', None, 0.7, os.path.join(TEX, 'toit.jpg'), (2, 1))
     i = 0
     for cote in (-1, 1):
         boite(f'trot{cote}', (1.6, longueur, 0.16), (cote * (largeur / 2 + 0.8), debut - longueur / 2, 0.08), trot, None, 0)
         y = debut
         while y > debut - longueur:
-            w = 5.0 + (i % 3) * 0.8; h = 7.5 + (i * 7 % 4) * 1.2
-            m = mat(f'fac{i}', None, 0.7, os.path.join(TEX, facs[i % 6] + '.jpg'))
+            w = 5.0 + (i % 3) * 0.8; h = 11 + (i * 7 % 4) * 1.6
+            m = mat(f'fac{i}', None, 0.7, os.path.join(TEX, facs[i % 6] + '.jpg'), teinte=TEINTES[(i * 3) % len(TEINTES)])
             x = cote * (largeur / 2 + 1.6 + 2.5)
             o = boite(f'maison{i}', (5, w, h), (x, y - w / 2, h / 2), m, None, 0)
             uv_boite(o, h)
@@ -193,3 +233,104 @@ def rendu_reglages(l=720, h=1280, ech=24):
     try: sc.view_settings.look = 'AgX - Punchy'
     except Exception: pass
     sc.cycles.max_bounces = 4
+
+# ---------------- habillage de la rue (accessoires, figurants, atmosphère) ----------------
+def cylindre(nom, r, h, pos, m, verts=16):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=pos, vertices=verts); o = bpy.context.object; o.name = nom
+    bpy.ops.object.shade_smooth(); o.data.materials.append(m); return o
+
+def lampadaire(nom, x, y):
+    noir = bpy.data.materials.get('fonte') or mat('fonte', hexc('#1d2024'), 0.4)
+    verre = bpy.data.materials.get('lanterne') or mat('lanterne', hexc('#ffe2a8'), 0.2, emission=(hexc('#ffcf80'), 6))
+    cylindre(nom + 'p', 0.06, 3.4, (x, y, 1.7), noir); cylindre(nom + 'b', 0.14, 0.3, (x, y, 0.15), noir)
+    boite(nom + 'l', (0.26, 0.26, 0.36), (x, y, 3.55), verre, None, 0.02); boite(nom + 't', (0.36, 0.36, 0.08), (x, y, 3.78), noir, None, 0.02)
+
+def store(nom, x, y, larg, cote, couleurs=('#c0392b', '#f4efe6')):
+    # store rayé au-dessus d'une vitrine, incliné vers la rue
+    for i in range(int(larg / 0.3)):
+        m = bpy.data.materials.get('store' + couleurs[i % 2]) or mat('store' + couleurs[i % 2], hexc(couleurs[i % 2]), 0.8)
+        o = boite(f'{nom}{i}', (1.1, 0.3, 0.04), (x - cote * 0.55, y - larg / 2 + 0.15 + i * 0.3, 3.0), m, None, 0.005)
+        o.rotation_euler = (0, -cote * 0.35, 0)
+    boite(nom + 'f', (0.06, larg, 0.25), (x - cote * 1.08, y, 2.72), bpy.data.materials['store' + couleurs[0]], None, 0.01)
+
+def guirlande(nom, y, x0, x1, z=5.5, n=18):
+    fil = bpy.data.materials.get('fil') or mat('fil', hexc('#222222'), 0.5)
+    cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#e67e22', '#9b59b6']
+    for i in range(n):
+        u = (i + 0.5) / n; x = x0 + (x1 - x0) * u; zz = z - 0.6 * math.sin(math.pi * u)
+        m = bpy.data.materials.get('fan' + cols[i % 6]) or mat('fan' + cols[i % 6], hexc(cols[i % 6]), 0.7)
+        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.16, depth=0.03, location=(x, y, zz - 0.15), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.object; o.scale = (1, 1.5, 1); o.data.materials.append(m)
+    bpy.ops.curve.primitive_bezier_curve_add(location=(0, 0, 0)); c = bpy.context.object; c.name = nom
+    sp = c.data.splines[0]; p0, p1 = sp.bezier_points
+    p0.co = (x0, y, z); p1.co = (x1, y, z); p0.handle_right = ((x0 * 2 + x1) / 3, y, z - 0.8); p1.handle_left = ((x0 + x1 * 2) / 3, y, z - 0.8)
+    p0.handle_left = p0.co; p1.handle_right = p1.co; c.data.bevel_depth = 0.008; c.data.materials.append(fil)
+
+def pot_fleurs(nom, x, y):
+    terre = bpy.data.materials.get('pot') or mat('pot', hexc('#b5562f'), 0.8)
+    vert = bpy.data.materials.get('feuille') or mat('feuille', hexc('#3f8a3a'), 0.7)
+    cylindre(nom + 'p', 0.22, 0.4, (x, y, 0.36), terre)
+    for i, (dx, dy) in enumerate(((0, 0), (0.1, 0.08), (-0.1, 0.06), (0.05, -0.1))):
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.17, location=(x + dx, y + dy, 0.66), subdivisions=1); o = bpy.context.object; o.data.materials.append(vert)
+    rouge = bpy.data.materials.get('fleur') or mat('fleur', hexc('#e8457a'), 0.6)
+    for dx, dy in ((0.06, 0.02), (-0.08, -0.04), (0.0, 0.1)):
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.055, location=(x + dx, y + dy, 0.82), subdivisions=1); bpy.context.object.data.materials.append(rouge)
+
+def banc(nom, x, y, rot=0):
+    bois = bpy.data.materials.get('bois') or mat('bois', hexc('#8a5a34'), 0.7)
+    fonte = bpy.data.materials.get('fonte') or mat('fonte', hexc('#1d2024'), 0.4)
+    objs = [boite(nom + 's', (1.6, 0.45, 0.06), (x, y, 0.45), bois, None, 0.01), boite(nom + 'd', (1.6, 0.06, 0.4), (x, y + 0.22, 0.72), bois, None, 0.01)]
+    for dx in (-0.7, 0.7): objs.append(boite(nom + f'p{dx}', (0.06, 0.45, 0.45), (x + dx, y, 0.22), fonte, None, 0.01))
+    for o in objs:
+        o.rotation_euler.z = rot
+
+def habiller_rue(largeur=7, debut=25, longueur=70, graine=3):
+    rnd = random.Random(graine)
+    bx = largeur / 2 + 1.6  # façades
+    y = debut - 3
+    i = 0
+    while y > debut - longueur:
+        for cote in (-1, 1):
+            if rnd.random() < 0.55: lampadaire(f'lamp{i}{cote}', cote * (largeur / 2 + 0.9), y)
+            if rnd.random() < 0.5: store(f'store{i}{cote}', cote * bx, y - 1.5, 2.4, cote, rnd.choice([('#c0392b', '#f4efe6'), ('#2e6f8e', '#f4efe6'), ('#3d7a4a', '#f2e8c9')]))
+            if rnd.random() < 0.6: pot_fleurs(f'pot{i}{cote}', cote * (bx - 0.35), y - 3.3)
+        if i % 2 == 0: guirlande(f'guir{i}', y - 2, -bx, bx, 6.2 + rnd.uniform(-0.6, 0.6))
+        y -= 7; i += 1
+    banc('banc1', -(largeur / 2 + 1.0), -6, math.pi / 2)
+
+FIG_COULEURS = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#7f8c8d', '#e1b12c']
+def figurants(n=10, zone=((-2.8, 2.8), (-30, -6)), graine=5, exprs=('neutre', 'sourire', 'pensif'), prefixe=None):
+    rnd = random.Random(graine); L = []
+    for i in range(n):
+        P = perso(f'{prefixe or "fig" + str(graine)}_{i}', peau=rnd.choice(['#f2c4a0', '#e0a77e', '#a86f4c', '#f6d3b5', '#7a4a2e']), haut=rnd.choice(FIG_COULEURS), bas=rnd.choice(['#2d3142', '#4a3b2e', '#3a4a5a']),
+                  cheveux=rnd.choice(['#2a1a10', '#5a3420', '#b5843f', '#1e1a18', '#d8d4ce']), coiffure=rnd.choice(['courte', 'chignon', 'longue', 'boucles']),
+                  taille=rnd.choice([0.78, 1.0, 1.0, 1.05]), expr=rnd.choice(exprs))
+        x, y = rnd.uniform(*zone[0]), rnd.uniform(*zone[1]); cap = rnd.choice([0, 180]) + rnd.uniform(-25, 25)
+        place(P, x, y, cap); P['dir'] = cap; L.append(P)
+    return L
+
+def faire_marcher(P, f0, f1, vitesse=1.2, fps=24):
+    cap = math.radians(P['dir']); R = P['racine']; x, y, _ = R.location
+    d = vitesse * (f1 - f0) / fps; dx, dy = -math.sin(cap) * d * -1, -math.cos(cap) * d
+    marche(P, f0, f1, (x, y), (x + math.sin(cap) * d, y - math.cos(cap) * d))
+
+def atmosphere(brume=0.55, couleur=(1.0, 0.86, 0.72), lueur=True, debut=6, fin=60):
+    """Brume de profondeur (passe Mist) + halo lumineux (Glare Fog Glow) dans le compositeur."""
+    sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_mist = True
+    w = sc.world; w.mist_settings.start = debut; w.mist_settings.depth = fin; w.mist_settings.falloff = 'QUADRATIC'
+    nt = bpy.data.node_groups.new('compo', 'CompositorNodeTree'); sc.compositing_node_group = nt
+    nt.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    n = nt.nodes; L = nt.links
+    rl = n.new('CompositorNodeRLayers')
+    mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = brume
+    L.new(rl.outputs['Mist'], mul.inputs[0])
+    mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MIX'
+    L.new(mul.outputs[0], mix.inputs[0]); L.new(rl.outputs['Image'], mix.inputs[6]); mix.inputs[7].default_value = (*couleur, 1)
+    src = mix.outputs[2]
+    if lueur:
+        g = n.new('CompositorNodeGlare')
+        try: g.inputs['Type'].default_value = 'Fog Glow'
+        except Exception as e: print('glare type', e)
+        g.inputs['Threshold'].default_value = 0.85; g.inputs['Strength'].default_value = 0.6
+        L.new(src, g.inputs['Image']); src = g.outputs[0]
+    out = n.new('NodeGroupOutput'); L.new(src, out.inputs[0])

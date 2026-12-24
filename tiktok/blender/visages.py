@@ -1,54 +1,98 @@
-# Visages des persos en blocs (style « Dans cette ville ») : PNG transparents 512x512, un par expression.
+# Visages des persos en blocs (style des comptes « Dans cette ville ») : yeux en amande à blanc, pupille,
+# paupière noire épaisse, sourcils en barre. PNG transparents 512x512, un par expression.
 # python3 visages.py DOSSIER
 import sys, os, math
 from PIL import Image, ImageDraw
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'visages'; os.makedirs(OUT, exist_ok=True)
 S = 4; W = 512 * S
-def oeil(d, cx, cy, ouv=1.0, regard=(0, 0), larme=False, ferme=False, cil=False):
-    rx, ry = 40 * S, 54 * S * ouv
-    if ferme:
-        d.arc([cx - rx, cy - 20 * S, cx + rx, cy + 30 * S], 200, 340, fill='#1b1412', width=9 * S); return
-    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill='#1b1412')
-    hx, hy = cx - 12 * S + regard[0] * 10 * S, cy - 18 * S * ouv + regard[1] * 8 * S
-    d.ellipse([hx - 11 * S, hy - 13 * S, hx + 11 * S, hy + 13 * S], fill='white')
-    d.ellipse([cx + 8 * S, cy + 14 * S * ouv, cx + 16 * S, cy + 22 * S * ouv], fill='white')
-def sourcil(d, cx, cy, angle, cote, h=0):
-    # angle < 0 : intérieur relevé (triste) ; angle > 0 : intérieur baissé (colère)
-    L = 44 * S; k = -angle * 2.6 * S; y = cy - h * S
-    pts = [(cx - L, y), (cx + L, y - k)] if cote < 0 else [(cx - L, y - k), (cx + L, y)]
-    d.line(pts[0] + pts[1], fill='#2a1d18', width=14 * S)
-    for x, yy in pts: d.ellipse([x - 7 * S, yy - 7 * S, x + 7 * S, yy + 7 * S], fill='#2a1d18')
-def bouche(d, forme):
-    cx, cy = 256 * S, 372 * S
-    if forme == 'sourire': d.arc([cx - 46 * S, cy - 40 * S, cx + 46 * S, cy + 22 * S], 20, 160, fill='#3a1e1a', width=11 * S)
-    elif forme == 'grand': d.chord([cx - 52 * S, cy - 30 * S, cx + 52 * S, cy + 46 * S], 0, 180, fill='#5a1f1f'); d.chord([cx - 40 * S, cy - 26 * S, cx + 40 * S, cy + 0], 0, 180, fill='white')
-    elif forme == 'triste': d.arc([cx - 40 * S, cy + 0, cx + 40 * S, cy + 50 * S], 205, 335, fill='#3a1e1a', width=11 * S)
-    elif forme == 'o': d.ellipse([cx - 16 * S, cy - 14 * S, cx + 16 * S, cy + 22 * S], fill='#5a1f1f')
-    elif forme == 'plat': d.line([cx - 30 * S, cy + 6 * S, cx + 30 * S, cy + 6 * S], fill='#3a1e1a', width=11 * S)
-    elif forme == 'serre': d.line([cx - 34 * S, cy + 10 * S, cx + 34 * S, cy + 2 * S], fill='#3a1e1a', width=11 * S)
-EXPR = {  # sourcils (angle, hauteur), yeux (ouverture), bouche, larmes, joues
-    'neutre':   dict(sa=0, sh=0, ouv=1.0, b='plat'),
-    'sourire':  dict(sa=-4, sh=4, ouv=0.95, b='sourire', joues=True),
-    'rire':     dict(sa=-6, sh=8, ouv=1, b='grand', joues=True, ferme=True),
-    'triste':   dict(sa=-16, sh=6, ouv=0.85, b='triste'),
-    'pleure':   dict(sa=-20, sh=8, ouv=0.8, b='triste', larmes=True),
-    'surpris':  dict(sa=0, sh=22, ouv=1.15, b='o'),
-    'peur':     dict(sa=-18, sh=18, ouv=1.1, b='o'),
-    'colere':   dict(sa=20, sh=-4, ouv=0.8, b='serre'),
-    'determine':dict(sa=14, sh=-2, ouv=0.85, b='plat'),
-    'emu':      dict(sa=-14, sh=8, ouv=0.85, b='sourire', joues=True, larmes=True),
-    'yeux_fermes': dict(sa=-4, sh=4, ouv=1, b='sourire', ferme=True, joues=True),
-    'parle':    dict(sa=0, sh=4, ouv=1.0, b='o'),
+NOIR = '#16110f'
+
+def courbe(cx, cy, L, h, tilt, n=40, bas=False):
+    """Points d'une courbe de paupière de largeur L, bombée de h, inclinée (tilt en px : + = côté extérieur plus bas)."""
+    pts = []
+    for i in range(n + 1):
+        u = i / n; x = cx - L / 2 + L * u
+        y = cy + (h if bas else -h) * math.sin(math.pi * u) ** 0.8 + tilt * (u - 0.5)
+        pts.append((x, y))
+    return pts
+
+def oeil(im, cx, cy, cote, e):
+    d = ImageDraw.Draw(im)
+    L = 132 * S * e.get('larg', 1); ht = 62 * S * e.get('ouv', 1); hb = 40 * S * e.get('ouv_bas', 1)
+    tilt = e.get('pli', 0) * 2.6 * S * cote  # paupière : + = extérieur plus bas (triste), - = extérieur plus haut (colère)
+    if e.get('ferme'):
+        pts = courbe(cx, cy + 10 * S, L * 0.9, 26 * S, 0, bas=e.get('ferme') == 'heureux')
+        d.line(pts, fill=NOIR, width=13 * S, joint='curve'); return
+    haut = courbe(cx, cy, L, ht, tilt); bas = courbe(cx, cy, L, hb, 0, bas=True)
+    if e.get('heureux'):  # paupière basse remontée en arc (sourire des yeux)
+        bas = [(x, y - 26 * S * math.sin(math.pi * i / 40)) for i, (x, y) in enumerate(bas)]
+    masque = Image.new('L', im.size, 0); dm = ImageDraw.Draw(masque); dm.polygon(haut + bas[::-1], fill=255)
+    blanc = Image.new('RGBA', im.size, (255, 255, 255, 255)); im.paste(blanc, (0, 0), masque)
+    # pupille (coupée par le blanc)
+    rp = 31 * S * e.get('pupille', 1); px = cx + e.get('regard', (0, 0))[0] * 26 * S * cote ** 0 + 6 * S * cote * 0; py = cy - 4 * S + e.get('regard', (0, 0))[1] * 18 * S
+    pup = Image.new('RGBA', im.size, (0, 0, 0, 0)); dp = ImageDraw.Draw(pup)
+    dp.ellipse([px - rp, py - rp, px + rp, py + rp], fill=NOIR)
+    hr = 13 * S * rp / (31 * S); dp.ellipse([px - rp * 0.15 - hr, py - rp * 0.45 - hr, px - rp * 0.15 + hr, py - rp * 0.45 + hr], fill='white')
+    hr2 = hr * 0.45; dp.ellipse([px + rp * 0.35 - hr2, py + rp * 0.3 - hr2, px + rp * 0.35 + hr2, py + rp * 0.3 + hr2], fill='white')
+    im.paste(pup, (0, 0), Image.composite(pup.split()[3], Image.new('L', im.size, 0), masque))
+    d = ImageDraw.Draw(im)
+    d.line(haut, fill=NOIR, width=15 * S, joint='curve')  # paupière haute épaisse
+    x1, y1 = haut[-1] if cote > 0 else haut[0]; d.line([(x1, y1), (x1 + 16 * S * cote, y1 - 6 * S)], fill=NOIR, width=12 * S)  # petite queue
+    d.line(bas, fill=NOIR, width=5 * S, joint='curve')
+
+def sourcil(d, cx, cy, cote, e):
+    L = 120 * S; k = e.get('sa', 0) * S; y = cy - e.get('sh', 0) * S; ep = 22 * S
+    # k > 0 : intérieur baissé (colère) ; k < 0 : intérieur relevé (triste)
+    xi, xo = cx - cote * L / 2, cx + cote * L / 2
+    yi, yo = y + k, y - k * 0.3
+    d.polygon([(xi, yi - ep / 2), (xo, yo - ep / 2 - 3 * S), (xo, yo + ep / 2 - 6 * S), (xi, yi + ep / 2)], fill=NOIR)
+
+def bouche(d, f):
+    SB = S * 1.35; cx, cy = 256 * S, 396 * S
+    if f == 'plat': d.line([cx - 34 * SB, cy, cx + 34 * SB, cy], fill=NOIR, width=int(10 * SB))
+    elif f == 'sourire': d.arc([cx - 52 * SB, cy - 44 * SB, cx + 52 * SB, cy + 20 * SB], 25, 155, fill=NOIR, width=int(10 * SB))
+    elif f == 'grand':
+        d.chord([cx - 62 * SB, cy - 34 * SB, cx + 62 * SB, cy + 58 * SB], 0, 180, fill='#3b1414'); d.chord([cx - 50 * SB, cy - 30 * SB, cx + 50 * SB, cy + 2 * SB], 0, 180, fill='white')
+        d.ellipse([cx - 26 * SB, cy + 22 * SB, cx + 26 * SB, cy + 50 * SB], fill='#c4505a')
+    elif f == 'triste': d.arc([cx - 40 * SB, cy + 4 * SB, cx + 40 * SB, cy + 50 * SB], 205, 335, fill=NOIR, width=int(10 * SB))
+    elif f == 'o': d.ellipse([cx - 18 * SB, cy - 16 * SB, cx + 18 * SB, cy + 24 * SB], fill='#3b1414')
+    elif f == 'ouvert': d.chord([cx - 34 * SB, cy - 22 * SB, cx + 34 * SB, cy + 30 * SB], 0, 180, fill='#3b1414')
+    elif f == 'dents':
+        d.rounded_rectangle([cx - 50 * SB, cy - 16 * SB, cx + 50 * SB, cy + 22 * SB], int(10 * SB), fill='white', outline=NOIR, width=int(7 * SB))
+        d.line([cx - 50 * SB, cy + 3 * SB, cx + 50 * SB, cy + 3 * SB], fill=NOIR, width=int(5 * SB))
+    elif f == 'tremble':
+        pts = [(cx - 44 * SB + i * 11 * SB, cy + 14 * SB + (6 if i % 2 else -6) * SB) for i in range(9)]; d.line(pts, fill=NOIR, width=int(9 * SB), joint='curve')
+    elif f == 'pleure': d.chord([cx - 42 * SB, cy - 8 * SB, cx + 42 * SB, cy + 46 * SB], 180, 360, fill='#3b1414')
+
+EXPR = {
+    'neutre':    dict(b='plat'),
+    'sourire':   dict(b='sourire', heureux=True, sh=6, joues=True),
+    'rire':      dict(b='grand', ferme='heureux', sh=10, joues=True),
+    'triste':    dict(b='triste', sa=-18, sh=4, pli=18, ouv=0.8, regard=(0, 0.5)),
+    'pleure':    dict(b='pleure', sa=-22, sh=6, pli=20, ouv=0.7, larmes=True, regard=(0, 0.4)),
+    'surpris':   dict(b='o', sh=26, ouv=1.25, ouv_bas=1.2, pupille=0.75),
+    'peur':      dict(b='tremble', sa=-16, sh=22, ouv=1.2, ouv_bas=1.1, pupille=0.6),
+    'colere':    dict(b='dents', sa=22, sh=-2, pli=-22, ouv=0.75),
+    'determine': dict(b='plat', sa=14, pli=-12, ouv=0.8),
+    'emu':       dict(b='sourire', sa=-14, sh=6, heureux=True, larmes=True, joues=True),
+    'yeux_fermes': dict(b='sourire', ferme='heureux', joues=True),
+    'parle':     dict(b='ouvert'),
+    'parle_triste': dict(b='ouvert', sa=-18, sh=4, pli=18, ouv=0.8, regard=(0, 0.5)),
+    'parle_colere': dict(b='ouvert', sa=22, sh=-2, pli=-22, ouv=0.75),
+    'pensif':    dict(b='plat', sa=-6, sh=10, regard=(0.6, -0.5)),
+    'inquiet':   dict(b='tremble', sa=-14, sh=12, ouv=1.05),
 }
 for nom, e in EXPR.items():
     im = Image.new('RGBA', (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if e.get('joues'):
-        for cx in (150, 362): d.ellipse([cx * S - 40 * S, 300 * S, cx * S + 40 * S, 330 * S], fill=(255, 120, 120, 90))
-    for cx, cote in ((186 * S, -1), (326 * S, 1)):
-        oeil(d, cx, 250 * S, e['ouv'], ferme=e.get('ferme', False))
-        sourcil(d, cx, 170 * S, e['sa'], cote, e['sh'])
+        for cx in (128, 384): d.ellipse([cx * S - 46 * S, 318 * S, cx * S + 46 * S, 350 * S], fill=(255, 110, 110, 80))
+    for cx, cote in ((150 * S, -1), (362 * S, 1)):
+        oeil(im, cx, 250 * S, cote, e); sourcil(ImageDraw.Draw(im), cx, 150 * S, cote, e)
+    d = ImageDraw.Draw(im)
     if e.get('larmes'):
-        for cx in (186, 326): d.rounded_rectangle([cx * S - 10 * S, 290 * S, cx * S + 10 * S, 380 * S], 10 * S, fill=(120, 190, 255, 230))
+        for cx in (150, 362):
+            d.rounded_rectangle([cx * S - 12 * S, 292 * S, cx * S + 12 * S, 400 * S], 12 * S, fill=(110, 185, 255, 235))
+            d.ellipse([cx * S - 16 * S, 392 * S, cx * S + 16 * S, 420 * S], fill=(110, 185, 255, 235))
     bouche(d, e['b'])
     im.resize((512, 512), Image.LANCZOS).save(f'{OUT}/{nom}.png')
 print(len(EXPR), 'visages')
