@@ -44,7 +44,7 @@ def mat_verre(nom='verre', transparent=False):
     """Vitre : opaque bleutée réfléchissante par défaut (fenêtres), transparente pour les vitrines (coûteux : peu de surfaces)."""
     if nom in _mats: return _mats[nom]
     m = bpy.data.materials.new(nom); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.42, 0.55, 0.68, 1); b.inputs['Roughness'].default_value = 0.12; b.inputs['Metallic'].default_value = 0.45
+    b.inputs['Base Color'].default_value = (0.6, 0.72, 0.84, 1); b.inputs['Roughness'].default_value = 0.1; b.inputs['Metallic'].default_value = 0.3
     try: b.inputs['Specular IOR Level'].default_value = 0.8
     except Exception: pass
     if transparent:  # la vraie transparence (BLENDED) multiplie le temps de rendu par 6 : vitrine = verre sombre, étalage devant
@@ -122,7 +122,7 @@ def mat_enduit_tex(nom, couleur):
     """Enduit de façade teinté : stuc réel multiplié par la couleur de la façade, bas du mur sali."""
     if nom in _mats: return _mats[nom]
     col = hexc(couleur) if isinstance(couleur, str) else couleur
-    m = mat_pbr(nom, 'white_stucco', echelle=3.0, teinte=tuple(min(1, c * 1.25) for c in col), relief=0.18, lum=1.55, sat=0.0)  # texture en gris x couleur de façade
+    m = mat_pbr(nom, 'white_stucco', echelle=3.0, teinte=tuple(min(1, c * 1.25) for c in col), relief=0.08, lum=1.55, sat=0.0)  # texture en gris x couleur de façade
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     # salissure du bas (z objet) multipliée sur la couleur de base existante
     lien = [l for l in nt.links if l.to_socket == b.inputs['Base Color']][0]; src = lien.from_socket; nt.links.remove(lien)
@@ -270,10 +270,13 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     enduit = mat_pbr('brique_claire', 'castle_brick_02_white', echelle=3.2, relief=0.4, lum=1.6, sat=0.4) if mur == 'brique' else mat_enduit_tex('enduit_' + couleur, col)
     pierre = mat_pbr('pierre_taille', 'large_sandstone_blocks_01', echelle=2.4, teinte=(1.08, 1.0, 0.88), relief=0.35, lum=1.65, sat=0.55)
     blanc = mat('blanc_cadre', hexc('#f4f1ea'), 0.6)
+    trim = mat('trim_creme', hexc('#f3ecdc'), 0.75)
+    arches = rnd.random() < 0.45
     fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
-    zinc = rnd.choice([mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat_pbr('tuiles_tex', 'clay_roof_tiles_02', echelle=2.0, relief=0.6, sat=0.8), mat_pbr('ardoise_tex', 'roof_slates_02', echelle=2.0, relief=0.6, lum=0.7), mat_pbr('tuiles_brunes_tex', 'roof_tiles_14', echelle=2.0, relief=0.6)])
+    zinc = rnd.choice([mat_pbr('tuiles_tex', 'clay_roof_tiles_02', echelle=2.0, relief=0.6, sat=0.8), mat('zinc', hexc('#6b7480'), 0.5, 0.3, grain=0.05), mat_pbr('tuiles_tex', 'clay_roof_tiles_02', echelle=2.0, relief=0.6, sat=0.8), mat_pbr('ardoise_tex', 'roof_slates_02', echelle=2.0, relief=0.6, lum=0.7), mat_pbr('tuiles_brunes_tex', 'roof_tiles_14', echelle=2.0, relief=0.6)])
     bois = mat_pbr('bois_planches', 'dark_wooden_planks', echelle=1.2, relief=0.4)
     verre = mat_verre()
+    emb = mat('emb_' + couleur, tuple(c * 0.42 for c in col), 0.8)
     volet = mat('volet_' + couleur, tuple(min(1, c * 0.55 + 0.05) for c in hexc(rnd.choice(['#2f6b5e', '#8a3b3b', '#3b5a8a', '#4f6b3a', '#6d4b8a']))), 0.7)
     prof = 7 * M
     h_rdc = 4.2 * M; h_et = 3.0 * M; h_tot = h_rdc + etages * h_et
@@ -284,11 +287,11 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     # corniches entre étages
     for e in range(etages + 1):
         z = h_rdc + e * h_et
-        boite(nom + f'_corn{e}', (larg + 0.2 * M, 0.3 * M, 0.18 * M), (0, -0.12 * M, z), pierre, parent=R, biseau=0.03 * M)
+        boite(nom + f'_corn{e}', (larg + 0.2 * M, 0.3 * M, 0.18 * M), (0, -0.12 * M, z), trim, parent=R, biseau=0.03 * M)
     # chaînes d'angle (quoins)
     for sx in (-1, 1):
         for i in range(int(h_tot / (0.6 * M))):
-            if i % 2 == 0:
+            if i % 2 == 0 and mur == 'brique':
                 boite(nom + f'_quoin{sx}{i}', (0.45 * M, 0.12 * M, 0.5 * M), (sx * (larg / 2 - 0.2 * M), -0.04 * M, 0.3 * M + i * 0.6 * M), pierre, parent=R)
     # descentes d'eau en zinc aux deux bords
     for sx in (-1, 1):
@@ -307,7 +310,10 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             fw, fh = fw_fac, 2.1 * M
             zc = z0 + 0.35 * M + fh / 2
             # embrasure sombre + vitre
-            boite(nom + f'_emb{e}{i}', (fw, 0.3 * M, fh), (fx, 0.05 * M, zc), bois, parent=R)
+            boite(nom + f'_emb{e}{i}', (fw, 0.3 * M, fh), (fx, 0.05 * M, zc), emb, parent=R)
+            if arches:
+                cylindre(nom + f'_arc{e}{i}', fw / 2 + 0.15 * M, 0.14 * M, (fx, -0.06 * M, zc + fh / 2), blanc, 24, rot=(math.pi / 2, 0, 0), parent=R)
+                cylindre(nom + f'_arcv{e}{i}', fw / 2 - 0.08 * M, 0.3 * M, (fx, 0.1 * M, zc + fh / 2), verre, 24, rot=(math.pi / 2, 0, 0), parent=R)
             ouverte = rnd.random() < 0.18
             if not ouverte: boite(nom + f'_vit{e}{i}', (fw - 0.16 * M, 0.02 * M, fh - 0.16 * M), (fx, 0.1 * M, zc), verre, parent=R)
             if rnd.random() < 0.7: boite(nom + f'_rid{e}{i}', (fw - 0.2 * M, 0.02 * M, fh - 0.2 * M), (fx, 0.16 * M, zc), rnd.choice(rideaux), parent=R)
@@ -318,10 +324,10 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             boite(nom + f'_cr{e}{i}b', (fw - 0.1 * M, 0.06 * M, 0.05 * M), (fx, -0.05 * M, zc + fh * 0.15), blanc, parent=R)
             # cadre blanc
             for dx in (-1, 1): boite(nom + f'_cad{e}{i}{dx}', (0.12 * M, 0.14 * M, fh + 0.2 * M), (fx + dx * (fw / 2 + 0.03 * M), -0.06 * M, zc), blanc, parent=R)
-            boite(nom + f'_cadh{e}{i}', (fw + 0.36 * M, 0.14 * M, 0.14 * M), (fx, -0.06 * M, zc + fh / 2 + 0.06 * M), blanc, parent=R)
-            boite(nom + f'_cle{e}{i}', (0.3 * M, 0.16 * M, 0.3 * M), (fx, -0.07 * M, zc + fh / 2 + 0.25 * M), pierre, parent=R)  # clé de voûte
+            if not arches: boite(nom + f'_cadh{e}{i}', (fw + 0.36 * M, 0.14 * M, 0.14 * M), (fx, -0.06 * M, zc + fh / 2 + 0.06 * M), blanc, parent=R)
+            if not arches: boite(nom + f'_cle{e}{i}', (0.3 * M, 0.16 * M, 0.3 * M), (fx, -0.07 * M, zc + fh / 2 + 0.25 * M), trim, parent=R)  # clé de voûte
             # appui
-            boite(nom + f'_app{e}{i}', (fw + 0.4 * M, 0.3 * M, 0.1 * M), (fx, -0.12 * M, zc - fh / 2 - 0.05 * M), pierre, parent=R)
+            boite(nom + f'_app{e}{i}', (fw + 0.4 * M, 0.3 * M, 0.1 * M), (fx, -0.12 * M, zc - fh / 2 - 0.05 * M), trim, parent=R)
             # volets ouverts
             if rnd.random() < 0.6:
                 for dx in (-1, 1):
@@ -347,12 +353,12 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
                         boite(nom + f'_bar{e}{i}{k}', (0.03 * M, 0.03 * M, 0.8 * M), (bx, -0.14 * M, z0 + 0.3 * M + 0.4 * M), fonte, parent=R)
                     boite(nom + f'_main{e}{i}', (fw + 0.1 * M, 0.04 * M, 0.04 * M), (fx, -0.14 * M, z0 + 0.3 * M + 0.8 * M), fonte, parent=R)
                 # jardinière fleurie
-                if rnd.random() < 0.5:
+                if rnd.random() < 0.3:
                     jardiniere(nom + f'_jard{e}{i}', R, fx, -0.5 * M, z0 + 0.34 * M, fw * 0.8, rnd)
     # corniche à denticules sous le toit
-    boite(nom + '_corntop', (larg + 0.3 * M, 0.42 * M, 0.22 * M), (0, -0.18 * M, h_tot - 0.1 * M), pierre, parent=R, biseau=0.04 * M)
+    boite(nom + '_corntop', (larg + 0.3 * M, 0.42 * M, 0.22 * M), (0, -0.18 * M, h_tot - 0.1 * M), trim, parent=R, biseau=0.04 * M)
     for k in range(int(larg / (0.45 * M))):
-        boite(nom + f'_dent{k}', (0.22 * M, 0.3 * M, 0.2 * M), (-larg / 2 + 0.2 * M + k * 0.45 * M, -0.15 * M, h_tot - 0.32 * M), pierre, parent=R)
+        boite(nom + f'_dent{k}', (0.22 * M, 0.3 * M, 0.2 * M), (-larg / 2 + 0.2 * M + k * 0.45 * M, -0.15 * M, h_tot - 0.32 * M), trim, parent=R)
     # pilastres aux angles du rez-de-chaussée avec chapiteau
     for sx in (-1, 1):
         boite(nom + f'_pil{sx}', (0.55 * M, 0.25 * M, h_rdc - 0.2 * M), (sx * (larg / 2 - 0.35 * M), -0.2 * M, (h_rdc - 0.2 * M) / 2), pierre, parent=R)
@@ -360,13 +366,20 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         boite(nom + f'_base{sx}', (0.7 * M, 0.35 * M, 0.2 * M), (sx * (larg / 2 - 0.35 * M), -0.22 * M, 0.1 * M), pierre, parent=R)
     # toit mansardé en zinc avec lucarnes + cheminée
     zt = h_tot
-    boite(nom + '_mans', (larg + 0.2 * M, prof * 0.5, 2.2 * M), (0, prof * 0.25 + 0.3 * M, zt + 1.1 * M), zinc, parent=R)
-    boite(nom + '_mans2', (larg + 0.2 * M, prof * 0.35, 1.0 * M), (0, prof * 0.25 + 0.3 * M, zt + 2.7 * M), zinc, parent=R)
+    pente = math.atan2(2.6, prof / M / 2); lp = math.hypot(2.6 * M, prof / 2)
+    boite(nom + '_toitav', (larg + 0.4 * M, lp + 0.3 * M, 0.22 * M), (0, prof * 0.25, zt + 1.3 * M), zinc, rot=(pente, 0, 0), parent=R)
+    boite(nom + '_toitar', (larg + 0.4 * M, lp + 0.3 * M, 0.22 * M), (0, prof * 0.75, zt + 1.3 * M), zinc, rot=(-pente, 0, 0), parent=R)
+    boite(nom + '_faite', (larg + 0.5 * M, 0.3 * M, 0.2 * M), (0, prof * 0.5, zt + 2.65 * M), mat('faitage', hexc('#5a3e34'), 0.7), parent=R)
+    for sx in (-1, 1):  # pignons
+        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=prof * 0.58, depth=0.2 * M, location=(0, 0, 0)); g = bpy.context.object; g.name = nom + f'_pignon{sx}'
+        g.scale = (1, 2.6 * M / (prof * 0.5), 1); g.rotation_euler = (0, math.pi / 2, 0); g.location = (sx * (larg / 2 - 0.1 * M), prof * 0.5, zt); g.data.materials.append(enduit); g.parent = R
     for i in range(n_f):
         fx = -larg / 2 + pas * (i + 0.5)
-        boite(nom + f'_luc{i}', (1.0 * M, 0.9 * M, 1.2 * M), (fx, 0.35 * M, zt + 0.7 * M), zinc, parent=R)
-        boite(nom + f'_lucv{i}', (0.6 * M, 0.05 * M, 0.8 * M), (fx, -0.1 * M, zt + 0.7 * M), verre, parent=R)
-        boite(nom + f'_luct{i}', (1.2 * M, 1.1 * M, 0.15 * M), (fx, 0.35 * M, zt + 1.35 * M), zinc, parent=R)
+        if i % 2 == 0:
+            boite(nom + f'_luc{i}', (1.0 * M, 1.4 * M, 1.2 * M), (fx, 0.8 * M, zt + 0.7 * M), enduit, parent=R)
+            boite(nom + f'_lucv{i}', (0.6 * M, 0.05 * M, 0.8 * M), (fx, 0.08 * M, zt + 0.7 * M), verre, parent=R)
+            boite(nom + f'_lucc{i}', (0.72 * M, 0.06 * M, 0.92 * M), (fx, 0.1 * M, zt + 0.7 * M), blanc, parent=R)
+            boite(nom + f'_luct{i}', (1.3 * M, 1.6 * M, 0.15 * M), (fx, 0.8 * M, zt + 1.4 * M), zinc, rot=(0.35, 0, 0), parent=R)
     boite(nom + '_chem', (0.6 * M, 0.6 * M, 1.6 * M), (larg * 0.3, prof * 0.4, zt + 3.4 * M), mat('brique_chem', hexc('#b8674f'), 0.8, grain=0.1), parent=R)
     for k in range(2): cylindre(nom + f'_pot{k}', 0.12 * M, 0.5 * M, (larg * 0.3 - 0.15 * M + k * 0.3 * M, prof * 0.4, zt + 4.4 * M), mat('terre_cuite', hexc('#c0613f'), 0.8), 10, parent=R)
     # boutique au rez-de-chaussée
@@ -532,7 +545,7 @@ def lanterne_murale(nom, parent, x, z):
 def jardiniere(nom, parent, x, y, z, larg, rnd):
     pot = mat('terre_cuite', hexc('#c0613f'), 0.8)
     boite(nom, (larg, 0.3 * M, 0.25 * M), (x, y, z + 0.12 * M), pot, parent=parent)
-    vert = mat('feuillage', hexc('#3f8a3a'), 0.7); col = rnd.choice(['#e8457a', '#f1c40f', '#ff6b6b', '#ffffff'])
+    vert = mat('feuillage', hexc('#3f8a3a'), 0.7); col = rnd.choice(['#f0a3b8', '#f7e3a1', '#ffffff', '#e8457a'])
     fleur = mat('fleur_' + col, hexc(col), 0.6)
     for i in range(int(larg / (0.18 * M))):
         fx = x - larg / 2 + 0.09 * M + i * 0.18 * M
@@ -544,7 +557,7 @@ def jardiniere(nom, parent, x, y, z, larg, rnd):
 def sol(longueur=120 * 1.0, largeur=9 * M, y0=20 * M):
     """Rue pavée centrée sur l'axe Y (de y0 vers -Y), trottoirs des deux côtés."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y0 - longueur / 2, 0)); g = bpy.context.object; g.name = 'rue'
-    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_floor_08', echelle=2.8, mur=False, teinte=(1.12, 1.02, 0.9), relief=1.1, lum=1.25, sat=0.55, rough=0.5))
+    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_floor_08', echelle=3.0, mur=False, teinte=(1.04, 1.0, 0.98), relief=1.7, lum=1.05, sat=0.6, rough=0.45))
     trot = mat('trottoir', hexc('#a89e8e'), 0.75, grain=0.06, noise_scale=0.5)
     for c in (-1, 1):
         boite(f'trot{c}', (1.8 * M, longueur, 0.15 * M), (c * (largeur / 2 + 0.9 * M), y0 - longueur / 2, 0.075 * M), trot)
@@ -564,7 +577,7 @@ def rue(rnd=None, n=7, y0=14 * M, largeur=9 * M, cote=(-1, 1)):
             nom = f'fac{c}_{i}'
             x = c * (largeur / 2 + 1.8 * M)
             f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([2, 3, 3, 4, 4, 5]), couleur=col, cap=-90 * c + rnd.uniform(-1.5, 1.5), rnd=random.Random(nom),
-                       boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.2 else 'enduit')
+                       boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.12 else 'enduit')
             facs.append(f); y -= larg + 0.1 * M
     return facs
 
@@ -614,7 +627,7 @@ def velo(nom, x, y, cap=0, couleur='#2f7fc1'):
 
 def guirlande(nom, y, x0, x1, z, n=16, rnd=None):
     rnd = rnd or random.Random(nom)
-    fil = mat('fil', hexc('#2a2a2a'), 0.6)
+    fil = mat('fil', hexc('#6a6a6a'), 0.6)
     cols = ['#e8a0a0', '#f3dca0', '#a9c8e8', '#b8dcb0', '#f3ece0', '#d9b8e0']
     for i in range(n):
         u = (i + 0.5) / n; x = x0 + (x1 - x0) * u; zz = z - 1.2 * M * math.sin(math.pi * u)
@@ -624,7 +637,7 @@ def guirlande(nom, y, x0, x1, z, n=16, rnd=None):
     bpy.ops.curve.primitive_bezier_curve_add(location=(0, 0, 0)); c = bpy.context.object; c.name = nom
     sp = c.data.splines[0]; p0, p1 = sp.bezier_points
     p0.co = (x0, y, z); p1.co = (x1, y, z); p0.handle_right = ((x0 * 2 + x1) / 3, y, z - 1.6 * M); p1.handle_left = ((x0 + x1 * 2) / 3, y, z - 1.6 * M)
-    p0.handle_left = p0.co; p1.handle_right = p1.co; c.data.bevel_depth = 0.012 * M; c.data.materials.append(fil)
+    p0.handle_left = p0.co; p1.handle_right = p1.co; c.data.bevel_depth = 0.007 * M; c.data.materials.append(fil)
 
 
 def table_cafe(nom, x, y, rnd=None):

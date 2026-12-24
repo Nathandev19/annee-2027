@@ -5,7 +5,7 @@ from mathutils import Vector
 LOOKS = {
     'jour':     dict(sun=(3.2, 42, -35, '#fff1dc', 3.5), ciel=('#8fc3ea', '#dfeefb'), ambiant=0.9, sat=1.18, contraste=0.08, bloom=0.25, brume=('#d8e6f2', 0.35)),
     'doux':     dict(sun=(4.5, 34, -55, '#ffe6c4', 4.0), ciel=('#9fcbe8', '#f3e6d8'), ambiant=0.65, sat=1.2, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.25)),
-    'dore':     dict(sun=(7.5, 56, -14, '#ffdcb0', 2.5), ciel=('#6fa9e4', '#f6cfa0'), ambiant=0.55, sat=1.3, contraste=0.06, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
+    'dore':     dict(sun=(7.5, 56, -14, '#ffdcb0', 2.5), ciel=('#86c3ee', '#f7e6cc'), ambiant=0.55, sat=1.3, contraste=0.06, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
     'chaud':    dict(sun=(5.0, 40, -55, '#ffeedb', 9.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.95, sat=1.25, contraste=0.03, bloom=0.4, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
     'interieur_nuit': dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#15224a'), ambiant=0.45, sat=1.15, contraste=0.1, bloom=0.5, brume=('#0f2029', 0.0)),
@@ -28,9 +28,9 @@ def monde(look):
     ramp.color_ramp.elements[1].position = 0.4; ramp.color_ramp.elements[1].color = (*hexc(L['ciel'][0]), 1)
     nt.links.new(sep.outputs['Z'], ramp.inputs['Fac'])
     # nuages doux
-    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6; nz.inputs['Roughness'].default_value = 0.6
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.6; nz.inputs['Detail'].default_value = 5; nz.inputs['Roughness'].default_value = 0.55
     nt.links.new(tc.outputs['Generated'], nz.inputs['Vector'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.46; cr.color_ramp.elements[1].position = 0.64
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.52; cr.color_ramp.elements[1].position = 0.66
     cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].color = (1, 1, 1, 1)
     nt.links.new(nz.outputs['Fac'], cr.inputs['Fac'])
     # nuages seulement au-dessus de l'horizon

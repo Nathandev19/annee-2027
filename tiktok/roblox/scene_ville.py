@@ -21,8 +21,10 @@ largeur = 8 * M
 P.sol(longueur=160 * M, y0=20 * M, largeur=largeur)
 facs = P.rue(rnd, n=7, y0=3 * M, largeur=largeur)  # rien de la façade à côté de la caméra (sinon enseigne floue plein cadre)
 # immeuble qui ferme le fond de la rue (avec tourelle), face à la caméra
-P.facade('fond', 2 * M, -52 * M, 22 * M, etages=5, couleur='#e2a165', cap=180, rnd=random.Random(21), boutique=True, store=('#2e6f8e', '#f3ece0'), tourelle=True)
-P.facade('fond2', -14 * M, -52 * M, 10 * M, etages=4, couleur='#9ec5de', cap=180, rnd=random.Random(22), boutique=False)
+# tour-horloge au centre du bout de la rue (monument), encadrée de deux immeubles
+P.facade('fond', 6.2 * M, -52 * M, 12 * M, etages=6, couleur='#e2a165', cap=180, rnd=random.Random(21), boutique=True, store=('#2e6f8e', '#f3ece0'), tourelle=True, horloge=True)
+P.facade('fond2', -7 * M, -52 * M, 12 * M, etages=4, couleur='#9ec5de', cap=180, rnd=random.Random(22), boutique=False)
+P.facade('fond3', 18.5 * M, -52 * M, 10 * M, etages=3, couleur='#d98a70', cap=180, rnd=random.Random(23), boutique=False)
 # guirlandes en travers de la rue, lampadaires, vélos, tables
 for i in range(6):
     y = 8 * M - i * 9 * M
