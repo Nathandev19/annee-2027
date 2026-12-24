@@ -1,0 +1,54 @@
+# Vue large de la rue (comme la référence « ville ») : deux rangées de façades, tourelle, guirlandes, vélo, passants.
+#   python3 scene_ville.py SORTIE.png [l] [h] [EEVEE|CYCLES] [ech] [look]
+import sys, os, math, time, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import importer as R, paris as P, look as K
+from paris import M
+
+out = sys.argv[1]
+l, h = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (540, 960)
+moteur = sys.argv[4] if len(sys.argv) > 4 else 'EEVEE'
+ech = int(sys.argv[5]) if len(sys.argv) > 5 else 24
+lk = sys.argv[6] if len(sys.argv) > 6 else 'dore'
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+import addon_utils; addon_utils.enable('cycles')
+K.rendu(moteur, l, h, ech, final=True)
+K.monde(lk)
+rnd = random.Random(4)
+largeur = 8 * M
+P.sol(longueur=160 * M, y0=20 * M, largeur=largeur)
+facs = P.rue(rnd, n=7, y0=14 * M, largeur=largeur)
+# immeuble qui ferme le fond de la rue (avec tourelle), face à la caméra
+P.facade('fond', 2 * M, -52 * M, 22 * M, etages=5, couleur='#e2a165', cap=180, rnd=random.Random(21), boutique=True, store=('#2e6f8e', '#f3ece0'), tourelle=True)
+P.facade('fond2', -14 * M, -52 * M, 10 * M, etages=4, couleur='#9ec5de', cap=180, rnd=random.Random(22), boutique=False)
+# guirlandes en travers de la rue, lampadaires, vélos, tables
+for i in range(6):
+    y = 8 * M - i * 9 * M
+    P.guirlande(f'guir{i}', y, -(largeur / 2 + 1.8 * M), largeur / 2 + 1.8 * M, (6.8 + (i % 2) * 0.8) * M, n=22, rnd=rnd)
+for i in range(5):
+    y = 4 * M - i * 11 * M
+    P.lampadaire(f'lampg{i}', -(largeur / 2 + 0.6 * M), y); P.lampadaire(f'lampd{i}', largeur / 2 + 0.6 * M, y - 5 * M)
+P.velo('velo1', -(largeur / 2 - 0.9 * M), 2.2 * M, cap=70, couleur='#c9a24a')
+P.velo('velo2', largeur / 2 + 0.3 * M, -16 * M, cap=-95, couleur='#2f7fc1')
+P.table_cafe('tab1', largeur / 2 + 0.9 * M, -9 * M); P.table_cafe('tab2', largeur / 2 + 0.9 * M, -11 * M)
+for i, (x, y) in enumerate(((-(largeur / 2 + 1.2 * M), -6 * M), (largeur / 2 + 1.2 * M, -22 * M), (-(largeur / 2 + 1.2 * M), -30 * M))):
+    P.jardiniere(f'jard{i}', None, x, y, 0.15 * M, 1.4 * M, rnd)
+# passants
+figs = [('mia', 'sourire', (-1.5 * M, -10 * M, 160)), ('kai', 'neutre', (2.2 * M, -14 * M, 20)), ('nora', 'sourire', (3.0 * M, -14.6 * M, 10)),
+        ('dad', 'neutre', (-2.8 * M, -24 * M, 175)), ('theo', 'joie', (0.8 * M, -32 * M, 0)), ('mom', 'parle', (1.6 * M, -6 * M, 200))]
+for n, e, (x, y, cap) in figs:
+    Pp = R.importer(n, 'fig_' + n, visage=os.path.join(R.ICI, 'visages', e + '.png'))
+    R.poser(Pp, x, y, cap)
+# Lou de dos au premier plan, qui regarde la rue
+lou = R.importer('red', 'lou', visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=('Red Bear Beanie',)); R.echarpe(lou)
+R.poser(lou, 0.6 * M, -1.6 * M, 180)
+# caméra basse, vers le fond de la rue, comme la référence
+if os.environ.get('DEBUG'):
+    cam, cible = K.camera((0, 30 * M, 12 * M), (0, -20 * M, 6 * M), focale=28, fstop=0)
+else:
+    cam, cible = K.camera((-0.9 * M, 5.5 * M, 0.8 * M), (0.5 * M, -16 * M, 5.2 * M), focale=26, fstop=2.5)
+K.compositeur(lk)
+bpy.context.scene.render.filepath = out
+t = time.time(); bpy.ops.render.render(write_still=True); print('rendu', round(time.time() - t, 1), 's')

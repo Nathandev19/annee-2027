@@ -1,0 +1,140 @@
+# Lumière, ciel, caméra, étalonnage (compositeur) : le « rendu doux » des comptes Dans cette ville.
+import bpy, math, os
+from mathutils import Vector
+
+LOOKS = {
+    'jour':     dict(sun=(3.2, 42, -35, '#fff1dc', 3.5), ciel=('#8fc3ea', '#dfeefb'), ambiant=0.9, sat=1.18, contraste=0.08, bloom=0.25, brume=('#d8e6f2', 0.35)),
+    'doux':     dict(sun=(4.5, 34, -55, '#ffe6c4', 4.0), ciel=('#9fcbe8', '#f3e6d8'), ambiant=0.65, sat=1.2, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.25)),
+    'dore':     dict(sun=(5.0, 38, -22, '#ffe3b8', 3.0), ciel=('#7fb3e6', '#f7dcc0'), ambiant=0.6, sat=1.25, contraste=0.08, bloom=0.35, brume=('#f3dcc0', 0.22)),
+    'chaud':    dict(sun=(5.0, 32, -55, '#ffe9cf', 4.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.65, sat=1.22, contraste=0.07, bloom=0.3, brume=('#e6dfd4', 0.22)),
+    'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
+    'nuit':     dict(sun=(0.9, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#243a6a'), ambiant=0.5, sat=1.15, contraste=0.12, bloom=0.6, brume=('#0f2029', 0.6)),
+}
+
+
+def monde(look):
+    L = LOOKS[look]
+    w = bpy.context.scene.world or bpy.data.worlds.new('W'); bpy.context.scene.world = w; w.use_nodes = True
+    nt = w.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputWorld'); bg = nt.nodes.new('ShaderNodeBackground')
+    # ciel en dégradé (bas chaud -> haut bleu) : lumière ambiante douce et bleutée
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
+    mp = nt.nodes.new('ShaderNodeMapping'); nt.links.new(tc.outputs['Generated'], mp.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'EASE'
+    from paris import hexc
+    ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (*hexc(L['ciel'][1]), 1)
+    ramp.color_ramp.elements[1].position = 0.4; ramp.color_ramp.elements[1].color = (*hexc(L['ciel'][0]), 1)
+    nt.links.new(sep.outputs['Z'], ramp.inputs['Fac'])
+    # nuages doux
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 5; nz.inputs['Roughness'].default_value = 0.55
+    nt.links.new(tc.outputs['Generated'], nz.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.52; cr.color_ramp.elements[1].position = 0.7
+    cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].color = (1, 1, 1, 1)
+    nt.links.new(nz.outputs['Fac'], cr.inputs['Fac'])
+    # nuages seulement au-dessus de l'horizon
+    hz = nt.nodes.new('ShaderNodeMath'); hz.operation = 'MULTIPLY'; nt.links.new(cr.outputs['Color'], hz.inputs[0])
+    clampz = nt.nodes.new('ShaderNodeMath'); clampz.operation = 'MULTIPLY'; clampz.inputs[1].default_value = 3.0; clampz.use_clamp = True
+    nt.links.new(sep.outputs['Z'], clampz.inputs[0]); nt.links.new(clampz.outputs[0], hz.inputs[1])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[7].default_value = (1, 1, 1, 1)
+    nt.links.new(hz.outputs[0], mix.inputs[0]); nt.links.new(ramp.outputs['Color'], mix.inputs[6])
+    nt.links.new(mix.outputs[2], bg.inputs['Color']); bg.inputs['Strength'].default_value = L['ambiant']
+    nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
+    # soleil
+    e, elev, az, col, ang = L['sun']
+    s = bpy.data.lights.new('soleil', 'SUN'); s.energy = e; s.angle = math.radians(ang); s.color = hexc(col)
+    so = bpy.data.objects.new('soleil', s); bpy.context.scene.collection.objects.link(so)
+    so.rotation_euler = (math.radians(90 - elev), 0, math.radians(az))
+    # brume de distance
+    w.mist_settings.start = 12 * 3.4; w.mist_settings.depth = 90 * 3.4; w.mist_settings.falloff = 'QUADRATIC'
+    return so
+
+
+def appoint(pos, vise, energie=400, taille=3.0, couleur=(1, 0.9, 0.8), nom='appoint'):
+    """Lumière d'appoint douce (area) pour déboucher un visage."""
+    l = bpy.data.lights.new(nom, 'AREA'); l.energy = energie; l.size = taille; l.color = couleur; l.specular_factor = 0.0
+    o = bpy.data.objects.new(nom, l); bpy.context.scene.collection.objects.link(o); o.location = pos
+    t = bpy.data.objects.new(nom + '_cible', None); bpy.context.scene.collection.objects.link(t); t.location = vise
+    tr = o.constraints.new('TRACK_TO'); tr.target = t; tr.track_axis = 'TRACK_NEGATIVE_Z'; tr.up_axis = 'UP_Y'
+    return o
+
+
+def camera(pos, vise, focale=50, fstop=2.2, roulis=0.0):
+    c = bpy.data.cameras.new('cam'); c.lens = focale; c.sensor_fit = 'VERTICAL'; c.sensor_height = 24
+    o = bpy.data.objects.new('cam', c); bpy.context.scene.collection.objects.link(o); o.location = pos; bpy.context.scene.camera = o
+    t = bpy.data.objects.new('cible', None); bpy.context.scene.collection.objects.link(t); t.location = vise
+    tr = o.constraints.new('TRACK_TO'); tr.target = t; tr.track_axis = 'TRACK_NEGATIVE_Z'; tr.up_axis = 'UP_Y'
+    c.dof.use_dof = fstop > 0; c.dof.aperture_fstop = max(fstop, 0.1); c.dof.focus_object = t
+    c.clip_end = 3000
+    return o, t
+
+
+def rendu(moteur='EEVEE', l=1080, h=1920, ech=32, final=True):
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = l, h; sc.render.resolution_percentage = 100; sc.render.fps = 30
+    if moteur == 'EEVEE':
+        sc.render.engine = 'BLENDER_EEVEE'; ee = sc.eevee; ee.taa_render_samples = ech
+        final = final and not os.environ.get('NO_RT')
+        for a, v in (('use_shadows', True), ('use_raytracing', final), ('shadow_ray_count', 3 if final else 1), ('shadow_step_count', 12 if final else 6),
+                     ('use_fast_gi', True), ('fast_gi_distance', 10.0), ('shadow_resolution_scale', 1.0), ('bokeh_max_size', 80.0), ('gi_diffuse_bounces', 2),
+                     ('use_volumetric_shadows', False)):
+            try: setattr(ee, a, v)
+            except Exception: pass
+        try: ee.ray_tracing_options.resolution_scale = '2'
+        except Exception: pass
+    else:
+        sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+    sc.view_settings.exposure = -0.15
+    sc.view_layers[0].use_pass_mist = True
+
+
+def compositeur(look, vignette=0.0):  # vignette : faite au montage (PIL), le masque ellipse du compositeur est peu fiable
+    if os.environ.get('NO_COMPO'): return
+    """Brume de distance colorée, halo (bloom), saturation/contraste, vignette."""
+    from paris import hexc
+    L = LOOKS[look]
+    sc = bpy.context.scene
+    nt = bpy.data.node_groups.new('compo', 'CompositorNodeTree'); sc.compositing_node_group = nt
+    nt.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    n = nt.nodes; Lk = nt.links
+    rl = n.new('CompositorNodeRLayers'); src = rl.outputs['Image']
+    # brume
+    mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = L['brume'][1]
+    Lk.new(rl.outputs['Mist'], mul.inputs[0])
+    mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs[7].default_value = (*hexc(L['brume'][0]), 1)
+    Lk.new(mul.outputs[0], mix.inputs[0]); Lk.new(src, mix.inputs[6]); src = mix.outputs[2]
+    # bloom
+    g = n.new('CompositorNodeGlare')
+    try: g.inputs['Type'].default_value = 'Bloom'
+    except Exception:
+        try: g.glare_type = 'BLOOM'
+        except Exception: pass
+    for k, v in (('Threshold', 1.0), ('Strength', L['bloom']), ('Size', 0.5)):
+        try: g.inputs[k].default_value = v
+        except Exception: pass
+    Lk.new(src, g.inputs['Image']); src = g.outputs[0]
+    # saturation / contraste
+    hs = n.new('CompositorNodeHueSat')
+    try: hs.inputs['Saturation'].default_value = L['sat']
+    except Exception: hs.color_saturation = L['sat']
+    Lk.new(src, hs.inputs['Image']); src = hs.outputs[0]
+    bc = n.new('CompositorNodeBrightContrast')
+    try: bc.inputs['Contrast'].default_value = L['contraste'] * 30; bc.inputs['Bright'].default_value = 0.0
+    except Exception: pass
+    Lk.new(src, bc.inputs['Image']); src = bc.outputs[0]
+    # vignette : masque ellipse flou multiplié
+    if vignette > 0:
+        el = n.new('CompositorNodeEllipseMask'); el.width = 1.6; el.height = 1.6
+        bl = n.new('CompositorNodeBlur')
+        for a, v in (('filter_type', 'FAST_GAUSS'), ('use_relative', True), ('size_x', 1.0), ('size_y', 1.0)):
+            try: setattr(bl, a, v)
+            except Exception: pass
+        for k, v in (('Size', 600.0), (1, 600.0)):
+            try: bl.inputs[k].default_value = v
+            except Exception: pass
+        Lk.new(el.outputs['Mask'], bl.inputs['Image'])
+        inv = n.new('ShaderNodeMath'); inv.operation = 'MULTIPLY_ADD'; inv.inputs[1].default_value = vignette; inv.inputs[2].default_value = 1 - vignette
+        Lk.new(bl.outputs['Image'], inv.inputs[0])
+        vm = n.new('ShaderNodeMix'); vm.data_type = 'RGBA'; vm.blend_type = 'MULTIPLY'; vm.inputs[0].default_value = 1.0
+        Lk.new(src, vm.inputs[6]); Lk.new(inv.outputs[0], vm.inputs[7]); src = vm.outputs[2]
+    out = n.new('NodeGroupOutput'); Lk.new(src, out.inputs[0])
