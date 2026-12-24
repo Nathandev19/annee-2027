@@ -27,9 +27,9 @@ F0 = P.facade('f0', 0, y_f, 11 * M, etages=4, couleur='#e8c170', boutique=True, 
 F1 = P.facade('f1', -11.1 * M - 4.5 * M, y_f, 9 * M, etages=5, couleur='#7fb7b0', boutique=True, store=('#2e6f8e', '#f3ece0'), rnd=random.Random(5))
 F2 = P.facade('f2', 11.1 * M + 4.5 * M, y_f, 9 * M, etages=3, couleur='#c96d5b', boutique=False, rnd=random.Random(9), tourelle=True)
 # accessoires devant la boutique
-dx_porte = 11 * M * 0.72 - 11 * M / 2
+dx_porte = 0.0
 P.echelle('ech', dx_porte + 1.15 * M, y_f - 0.85 * M, cap=0, incl=-12, h=4.6 * M)
-P.lampadaire('lamp', dx_porte + 2.0 * M, y_f - 0.5 * M)
+P.lampadaire('lamp', dx_porte + 2.4 * M, y_f - 0.6 * M)
 P.velo('velo', -5.5 * M, y_f - 1.3 * M, cap=96)
 P.table_cafe('tab', -3.6 * M, y_f - 3.0 * M)
 P.guirlande('guir', y_f - 6 * M, -12 * M, 12 * M, 9.5 * M)
@@ -38,7 +38,7 @@ for i, (x, y) in enumerate(((-9 * M, y_f - 0.8 * M), (7.5 * M, y_f - 0.7 * M))):
 # Lou : avatar enfant, cheveux de « red » sans le bonnet, visage inquiet
 vis = os.path.join(R.ICI, 'visages', 'inquiet.png')
 lou = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',)); R.echarpe(lou)
-R.poser(lou, dx_porte - 0.2 * M, y_f - 2.6 * M, 180)
+R.poser(lou, dx_porte, y_f - 2.6 * M, 180)
 R.articuler(lou, 'Right Arm', x=-12); R.articuler(lou, 'Left Arm', x=8); R.articuler(lou, 'Head', y=-8)
 # caméra : plan moyen à hauteur d'yeux, légère contre-plongée, flou d'arrière-plan
 cx, cy = dx_porte - 0.2 * M, y_f - 2.6 * M
@@ -48,7 +48,7 @@ if os.environ.get('DEBUG') == '2':
 elif os.environ.get('DEBUG'):
     cam, cible = K.camera((2 * M, y_f - 26 * M, 6 * M), (0, y_f, 7 * M), focale=28, fstop=0)
 else:
-    cam, cible = K.camera((cx + 0.45 * M, cy - 6.2 * M, 3.6), (cx + 0.5 * M, cy, 6.0), focale=40, fstop=1.8)
+    cam, cible = K.camera((cx, cy - 6.6 * M, 3.3), (cx, cy, 5.3), focale=40, fstop=1.4)
 K.appoint((cx - 2.5 * M, cy - 4.5 * M, 7), (cx, cy, 4), energie=350, taille=5.0)
 K.compositeur(lk)
 bpy.context.scene.render.filepath = out

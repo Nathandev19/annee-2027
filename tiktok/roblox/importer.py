@@ -145,7 +145,6 @@ def echarpe(P, couleur=(0.98, 0.78, 0.15), nom='echarpe'):
     import paris as PA
     m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.06, noise_scale=3)
     torse = P['parts']['Torso']
-    a = PA.boite(nom + '_anneau', (2.2, 1.25, 0.3), (0, 0, 0.84), m, biseau=0.12); a.parent = torse
-    b = PA.boite(nom + '_pan', (0.6, 0.15, 1.3), (0.45, 0.6, 0.15), m, biseau=0.05); b.parent = torse; b.rotation_euler = (-0.08, 0, 0)
-    c = PA.boite(nom + '_pan2', (0.5, 0.14, 0.8), (-0.15, 0.58, 0.35), m, biseau=0.05); c.parent = torse
+    a = PA.boite(nom + '_anneau', (2.12, 1.15, 0.26), (0, 0, 0.9), m, biseau=0.1); a.parent = torse
+    b = PA.boite(nom + '_pan', (0.42, 0.12, 1.0), (-0.62, 0.56, 0.3), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.06, 0, 0.05)
     return a

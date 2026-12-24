@@ -69,7 +69,7 @@ def dessiner(expr, taille=N):
     # géométrie de base
     ecart = 0.175 * 1024 * u
     cy = 0.49 * 1024 * u
-    ew, eh = 0.37 * 1024 * u, 0.28 * 1024 * u
+    ew, eh = 0.36 * 1024 * u, 0.27 * 1024 * u
     ouv, ir, dx, dy, paup = p['oeil']
     for cote, cx in ((-1, W / 2 - ecart), (1, W / 2 + ecart)):
         ferme = (ouv <= 0.05) or (p.get('clin') and cote == 1)
@@ -88,7 +88,7 @@ def dessiner(expr, taille=N):
         oeil = Image.new('RGBA', (W, W), (0, 0, 0, 0)); do = ImageDraw.Draw(oeil)
         do.polygon(poly_in, fill=BLANC)
         # iris : gros disque sombre
-        r = eh * 0.47 * ir
+        r = eh * 0.36 * ir
         icx, icy = cx + dx * ew + cote * 0.0, cy + dy * eh + eh * 0.04
         do.ellipse([icx - r, icy - r, icx + r, icy + r], fill=(30, 24, 26, 255))
         do.ellipse([icx - r * 0.86, icy - r * 0.86, icx + r * 0.86, icy + r * 0.86], fill=(22, 18, 20, 255))
@@ -111,7 +111,7 @@ def dessiner(expr, taille=N):
     # sourcils : barres épaisses, légèrement effilées à l'intérieur
     sh, sang, sep = p['sourcil']
     for cote, cx in ((-1, W / 2 - ecart), (1, W / 2 + ecart)):
-        by = cy - eh * 0.82 - sh * 1024 * u
+        by = cy - eh * 0.9 - sh * 1024 * u
         ang = math.radians(sang) * cote  # positif = intérieur plus haut (tristesse)
         L = ew * 1.0; th = 48 * u * sep
         x0, x1 = cx - cote * L * 0.5, cx + cote * L * 0.5  # x0 = côté interne

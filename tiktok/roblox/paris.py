@@ -76,11 +76,11 @@ def mat_paves(nom='paves'):
     """Pavés arrondis : briques en quinconce + bump, joints sombres, légère mousse."""
     if nom in _mats: return _mats[nom]
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.24 * M), 1 / (0.24 * M), 1)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (0.3 * M), 1 / (0.3 * M), 1)
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
-    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = 0.1; br.inputs['Mortar Smooth'].default_value = 0.9
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = 0.12; br.inputs['Mortar Smooth'].default_value = 0.9
     br.inputs['Bias'].default_value = 0.0; br.inputs['Brick Width'].default_value = 1.0; br.inputs['Row Height'].default_value = 1.0; br.offset = 0.5
-    br.inputs['Color1'].default_value = (0.5, 0.47, 0.42, 1); br.inputs['Color2'].default_value = (0.36, 0.34, 0.31, 1); br.inputs['Mortar'].default_value = (0.16, 0.15, 0.12, 1)
+    br.inputs['Color1'].default_value = (0.55, 0.5, 0.44, 1); br.inputs['Color2'].default_value = (0.42, 0.39, 0.35, 1); br.inputs['Mortar'].default_value = (0.14, 0.13, 0.11, 1)
     nt.links.new(mp.outputs['Vector'], br.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.6; nz.inputs['Detail'].default_value = 3
     nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
@@ -89,8 +89,8 @@ def mat_paves(nom='paves'):
     ramp.color_ramp.elements[0].color = (0.7, 0.72, 0.6, 1); ramp.color_ramp.elements[1].color = (1.1, 1.05, 1.0, 1)
     nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs[7])
     nt.links.new(mix.outputs[2], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.7
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6; bump.inputs['Distance'].default_value = 0.4
+    b.inputs['Roughness'].default_value = 0.55
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.9; bump.inputs['Distance'].default_value = 0.6
     # relief : le pavé bombé = 1 - facteur mortier adouci
     inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
     nt.links.new(br.outputs['Fac'], inv.inputs[1]); nt.links.new(inv.outputs[0], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
@@ -135,7 +135,7 @@ def cylindre(nom, r, h, pos, m, verts=20, rot=(0, 0, 0), r2=None, parent=None):
 PALETTE = ['#e8c170', '#7fb7b0', '#e2a165', '#c96d5b', '#9ec5de', '#f1d8a8', '#8fb36b', '#d9a0b4', '#f0b460', '#6f9fc2', '#e7e0cf', '#c9b48b']
 
 
-def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutique=True, store=('#c0392b', '#f3ece0'), enseigne=None, porte_affiche=None, tourelle=False):
+def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutique=True, store=('#c0392b', '#f3ece0'), enseigne=None, porte_affiche=None, tourelle=False, horloge=False):
     """Façade le long de l'axe X (devant = -Y) de largeur larg (studs), posée en (x, y) au niveau du sol, tournée de cap degrés."""
     rnd = rnd or random.Random(nom)
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
@@ -145,7 +145,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     pierre = mat_pierre()
     blanc = mat('blanc_cadre', hexc('#f4f1ea'), 0.6)
     fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
-    zinc = mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05)
+    zinc = mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05) if rnd.random() < 0.6 else mat('tuiles', hexc('#b5563c'), 0.8, grain=0.1, noise_scale=1.5)
     bois = mat('bois_sombre', hexc('#3a2a22'), 0.6)
     verre = mat_verre()
     volet = mat('volet_' + couleur, tuple(min(1, c * 0.55 + 0.05) for c in hexc(rnd.choice(['#2f6b5e', '#8a3b3b', '#3b5a8a', '#4f6b3a', '#6d4b8a']))), 0.7)
@@ -212,7 +212,8 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     for k in range(2): cylindre(nom + f'_pot{k}', 0.12 * M, 0.5 * M, (larg * 0.3 - 0.15 * M + k * 0.3 * M, prof * 0.4, zt + 4.4 * M), mat('terre_cuite', hexc('#c0613f'), 0.8), 10, parent=R)
     # boutique au rez-de-chaussée
     if boutique:
-        vit_w = min(larg * 0.42, 3.2 * M); px = -larg / 2 + larg * 0.3; dx_ = larg * 0.72 - larg / 2
+        # porte au centre, vitrines de part et d'autre
+        dx_ = 0.0; vit_w = min(larg * 0.3, 2.8 * M); px = -(1.0 * M + vit_w / 2 + 0.3 * M); px2 = -px
         # porte cintrée (en avant du mur de pierre)
         boite(nom + '_portecadre', (1.7 * M, 0.3 * M, 3.0 * M), (dx_, -0.2 * M, 1.5 * M), pierre, parent=R)
         boite(nom + '_porte', (1.2 * M, 0.08 * M, 2.6 * M), (dx_, -0.33 * M, 1.3 * M), bois, parent=R)
@@ -227,6 +228,11 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         boite(nom + '_vitcadre', (vit_w + 0.3 * M, 0.3 * M, 2.6 * M), (px, -0.2 * M, 1.5 * M), bois, parent=R)
         boite(nom + '_vitrine', (vit_w, 0.04 * M, 2.3 * M), (px, -0.33 * M, 1.5 * M), verre, parent=R)
         boite(nom + '_vitbas', (vit_w + 0.3 * M, 0.35 * M, 0.5 * M), (px, -0.2 * M, 0.25 * M), bois, parent=R)
+        if larg > 7.5 * M:
+            boite(nom + '_vitcadre2', (vit_w + 0.3 * M, 0.3 * M, 2.6 * M), (px2, -0.2 * M, 1.5 * M), bois, parent=R)
+            boite(nom + '_vitrine2', (vit_w, 0.04 * M, 2.3 * M), (px2, -0.33 * M, 1.5 * M), verre, parent=R)
+            boite(nom + '_vitbas2', (vit_w + 0.3 * M, 0.35 * M, 0.5 * M), (px2, -0.2 * M, 0.25 * M), bois, parent=R)
+            store_banne(nom + '_store3', R, px2, 2.95 * M, vit_w + 0.6 * M, 1.4 * M, store)
         # enseigne au-dessus
         boite(nom + '_ens', (larg * 0.9, 0.25 * M, 0.7 * M), (0, -0.2 * M, 3.5 * M), pierre if enseigne else mat('enseigne_' + couleur, tuple(c * 0.35 for c in col), 0.6), parent=R)
         if enseigne:
@@ -236,17 +242,32 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         store_banne(nom + '_store2', R, px, 2.95 * M, vit_w + 0.6 * M, 1.4 * M, store)
         # lanterne murale
         lanterne_murale(nom + '_lant', R, -larg / 2 + 0.6 * M, 3.0 * M)
+    if horloge:
+        hz = h_rdc + (etages - 1) * h_et + 1.5 * M
+        cylindre(nom + '_horl', 0.9 * M, 0.12 * M, (0, -0.1 * M, hz), mat('horloge_fond', hexc('#f4efe0'), 0.6), 32, rot=(math.pi / 2, 0, 0), parent=R)
+        cylindre(nom + '_horlc', 1.0 * M, 0.08 * M, (0, -0.06 * M, hz), fonte, 32, rot=(math.pi / 2, 0, 0), parent=R)
+        boite(nom + '_aig1', (0.08 * M, 0.03 * M, 0.7 * M), (0, -0.18 * M, hz + 0.3 * M), fonte, parent=R)
+        boite(nom + '_aig2', (0.5 * M, 0.03 * M, 0.07 * M), (0.22 * M, -0.18 * M, hz - 0.05 * M), fonte, parent=R)
+        for k in range(12):
+            a = k * math.pi / 6
+            boite(nom + f'_hm{k}', (0.06 * M, 0.03 * M, 0.12 * M), (math.sin(a) * 0.75 * M, -0.17 * M, hz + math.cos(a) * 0.75 * M), fonte, rot=(0, -a, 0), parent=R)
     if tourelle:
         tx = larg / 2 + 0.2 * M
-        cylindre(nom + '_tour', 1.8 * M, h_tot + 1.0 * M, (tx, 1.2 * M, (h_tot + 1.0 * M) / 2), enduit, 24, parent=R)
-        cylindre(nom + '_tourtoit', 2.1 * M, 3.2 * M, (tx, 1.2 * M, h_tot + 1.0 * M + 1.6 * M), zinc, 24, r2=0.05 * M, parent=R)
-        cylindre(nom + '_tourpic', 0.08 * M, 1.2 * M, (tx, 1.2 * M, h_tot + 4.6 * M), fonte, 8, parent=R)
+        ty = 1.1 * M; ht = h_tot + 2.6 * M
+        cylindre(nom + '_tour', 1.8 * M, ht, (tx, ty, ht / 2), enduit, 24, parent=R)
+        cylindre(nom + '_tourtoit', 2.15 * M, 4.2 * M, (tx, ty, ht + 2.1 * M), mat('ardoise', hexc('#3f4a5a'), 0.55, 0.2, grain=0.06), 24, r2=0.04 * M, parent=R)
+        cylindre(nom + '_tourpic', 0.08 * M, 1.4 * M, (tx, ty, ht + 4.8 * M), fonte, 8, parent=R)
+        boule_m = mat('laiton', hexc('#c9a24a'), 0.35, 0.9)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.2 * M, location=(tx, ty, ht + 5.5 * M), segments=12, ring_count=8); o = bpy.context.object; o.data.materials.append(boule_m); o.parent = R
         for e in range(etages):
             z = h_rdc + e * h_et + 1.3 * M
-            for a in (-0.5, 0.3):
-                boite(nom + f'_tfen{e}{a}', (0.9 * M, 0.3 * M, 1.6 * M), (tx + math.sin(a) * 1.75 * M, 1.2 * M - math.cos(a) * 1.75 * M, z), blanc, rot=(0, 0, -a), parent=R)
-                boite(nom + f'_tvit{e}{a}', (0.7 * M, 0.3 * M, 1.4 * M), (tx + math.sin(a) * 1.78 * M, 1.2 * M - math.cos(a) * 1.78 * M, z), verre, rot=(0, 0, -a), parent=R)
-            cylindre(nom + f'_tcorn{e}', 1.95 * M, 0.15 * M, (tx, 1.2 * M, h_rdc + e * h_et), pierre, 24, parent=R)
+            for a in (-0.55, 0.35):
+                boite(nom + f'_tfen{e}{a}', (0.9 * M, 0.3 * M, 1.6 * M), (tx + math.sin(a) * 1.75 * M, ty - math.cos(a) * 1.75 * M, z), blanc, rot=(0, 0, -a), parent=R)
+                boite(nom + f'_tvit{e}{a}', (0.7 * M, 0.3 * M, 1.4 * M), (tx + math.sin(a) * 1.78 * M, ty - math.cos(a) * 1.78 * M, z), verre, rot=(0, 0, -a), parent=R)
+            cylindre(nom + f'_tcorn{e}', 1.95 * M, 0.15 * M, (tx, ty, h_rdc + e * h_et), pierre, 24, parent=R)
+        for e in range(2):  # étage supplémentaire de la tourelle au-dessus du toit
+            z = h_tot + 0.8 * M + e * 1.2 * M
+            cylindre(nom + f'_tcornh{e}', 1.95 * M, 0.12 * M, (tx, ty, z), pierre, 24, parent=R)
     fusionner(R, nom)
     return R
 
@@ -339,7 +360,7 @@ def rue(rnd=None, n=7, y0=14 * M, largeur=9 * M, cote=(-1, 1)):
             nom = f'fac{c}_{i}'
             x = c * (largeur / 2 + 1.8 * M)
             f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([3, 4, 4, 5]), couleur=col, cap=-90 * c, rnd=random.Random(nom),
-                       boutique=rnd.random() < 0.7, store=rnd.choice([('#c0392b', '#f3ece0'), ('#2e6f8e', '#f3ece0'), ('#3d7a4a', '#f2e8c9'), ('#8e44ad', '#f3ece0')]), tourelle=(i == 2 and c > 0))
+                       boutique=rnd.random() < 0.7, store=rnd.choice([('#c0392b', '#f3ece0'), ('#2e6f8e', '#f3ece0'), ('#3d7a4a', '#f2e8c9'), ('#8e44ad', '#f3ece0')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0))
             facs.append(f); y -= larg + 0.1 * M
     return facs
 
@@ -390,12 +411,12 @@ def velo(nom, x, y, cap=0, couleur='#2f7fc1'):
 def guirlande(nom, y, x0, x1, z, n=16, rnd=None):
     rnd = rnd or random.Random(nom)
     fil = mat('fil', hexc('#2a2a2a'), 0.6)
-    cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#e67e22', '#9b59b6', '#f3ece0']
+    cols = ['#e8a0a0', '#f3dca0', '#a9c8e8', '#b8dcb0', '#f3ece0', '#d9b8e0']
     for i in range(n):
         u = (i + 0.5) / n; x = x0 + (x1 - x0) * u; zz = z - 1.2 * M * math.sin(math.pi * u)
-        m = mat('fanion_' + cols[i % 7], hexc(cols[i % 7]), 0.8)
-        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.16 * M, depth=0.01 * M, location=(x, y, zz - 0.17 * M), rotation=(math.pi / 2, 0, 0))
-        o = bpy.context.object; o.scale = (1, 1.6, 1); o.data.materials.append(m)
+        m = mat('fanion_' + cols[i % 6], hexc(cols[i % 6]), 0.8)
+        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.11 * M, depth=0.01 * M, location=(x, y, zz - 0.12 * M), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.object; o.scale = (1, 1.5, 1); o.data.materials.append(m)
     bpy.ops.curve.primitive_bezier_curve_add(location=(0, 0, 0)); c = bpy.context.object; c.name = nom
     sp = c.data.splines[0]; p0, p1 = sp.bezier_points
     p0.co = (x0, y, z); p1.co = (x1, y, z); p0.handle_right = ((x0 * 2 + x1) / 3, y, z - 1.6 * M); p1.handle_left = ((x0 + x1 * 2) / 3, y, z - 1.6 * M)

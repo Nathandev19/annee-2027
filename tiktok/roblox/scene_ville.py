@@ -28,16 +28,17 @@ for i in range(6):
     y = 8 * M - i * 9 * M
     P.guirlande(f'guir{i}', y, -(largeur / 2 + 1.8 * M), largeur / 2 + 1.8 * M, (6.8 + (i % 2) * 0.8) * M, n=22, rnd=rnd)
 for i in range(5):
-    y = 4 * M - i * 11 * M
+    y = -4 * M - i * 11 * M
     P.lampadaire(f'lampg{i}', -(largeur / 2 + 0.6 * M), y); P.lampadaire(f'lampd{i}', largeur / 2 + 0.6 * M, y - 5 * M)
-P.velo('velo1', -(largeur / 2 - 0.9 * M), 2.2 * M, cap=70, couleur='#c9a24a')
+P.velo('velo1', -1.55 * M, 3.3 * M, cap=65, couleur='#c9a24a')
 P.velo('velo2', largeur / 2 + 0.3 * M, -16 * M, cap=-95, couleur='#2f7fc1')
 P.table_cafe('tab1', largeur / 2 + 0.9 * M, -9 * M); P.table_cafe('tab2', largeur / 2 + 0.9 * M, -11 * M)
 for i, (x, y) in enumerate(((-(largeur / 2 + 1.2 * M), -6 * M), (largeur / 2 + 1.2 * M, -22 * M), (-(largeur / 2 + 1.2 * M), -30 * M))):
     P.jardiniere(f'jard{i}', None, x, y, 0.15 * M, 1.4 * M, rnd)
 # passants
 figs = [('mia', 'sourire', (-1.5 * M, -10 * M, 160)), ('kai', 'neutre', (2.2 * M, -14 * M, 20)), ('nora', 'sourire', (3.0 * M, -14.6 * M, 10)),
-        ('dad', 'neutre', (-2.8 * M, -24 * M, 175)), ('theo', 'joie', (0.8 * M, -32 * M, 0)), ('mom', 'parle', (1.6 * M, -6 * M, 200))]
+        ('dad', 'neutre', (-2.8 * M, -24 * M, 175)), ('theo', 'joie', (0.8 * M, -32 * M, 0)), ('mom', 'parle', (1.6 * M, -6 * M, 200)),
+        ('gary', 'neutre', (-3.4 * M, -4 * M, 120)), ('zoe', 'joie', (3.2 * M, -3 * M, 220)), ('teacher', 'pensif', (-1.0 * M, -40 * M, 170)), ('milo', 'sourire', (2.5 * M, -26 * M, 30))]
 for n, e, (x, y, cap) in figs:
     Pp = R.importer(n, 'fig_' + n, visage=os.path.join(R.ICI, 'visages', e + '.png'))
     R.poser(Pp, x, y, cap)
@@ -48,7 +49,7 @@ R.poser(lou, 0.6 * M, -1.6 * M, 180)
 if os.environ.get('DEBUG'):
     cam, cible = K.camera((0, 30 * M, 12 * M), (0, -20 * M, 6 * M), focale=28, fstop=0)
 else:
-    cam, cible = K.camera((-0.9 * M, 5.5 * M, 0.8 * M), (0.5 * M, -16 * M, 5.2 * M), focale=26, fstop=2.5)
+    cam, cible = K.camera((-0.9 * M, 5.5 * M, 0.8 * M), (0.5 * M, -16 * M, 5.2 * M), focale=26, fstop=1.6)
 K.compositeur(lk)
 bpy.context.scene.render.filepath = out
 t = time.time(); bpy.ops.render.render(write_still=True); print('rendu', round(time.time() - t, 1), 's')
