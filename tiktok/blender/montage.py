@@ -12,7 +12,7 @@ def police(t):
     try: f.set_variation_by_name('ExtraBold')
     except Exception: pass
     return f
-fm, ft = police(64), police(74)
+fm, ft = police(84), police(74)
 MODE = os.environ.get('SOUS', 'phrase')  # 'phrase' : 2 à 4 mots comme Moussa City ; 'mot' : 1 mot
 M = json.load(open(minu)); mots = M['mots']
 # groupes de 2 à 4 mots, coupés à la ponctuation
@@ -54,8 +54,8 @@ for i, p in enumerate(imgs):
             for w in txt.split():
                 if d.textlength((cur + ' ' + w).strip(), font=fm) > 900: lignes.append(cur); cur = w
                 else: cur = (cur + ' ' + w).strip()
-            lignes.append(cur); y = 1150
-            for l in lignes: texte_centre(d, y, l, fm, 'white', 0) if False else ombre_texte(im, y, l); y += 80
+            lignes.append(cur); y = 1120
+            for l in lignes: texte_centre(d, y, l, fm, 'white', 0) if False else ombre_texte(im, y, l); y += 100
             d = ImageDraw.Draw(im)
     if titre and t < fin_titre:
         y = 300
