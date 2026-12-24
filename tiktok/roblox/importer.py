@@ -147,11 +147,33 @@ def echarpe(P, couleur=(0.9, 0.7, 0.2), nom='echarpe'):
     import paris as PA
     m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.06, noise_scale=3)
     torse = P['parts']['Torso']
-    a = PA.boite(nom + '_anneau', (1.4, 1.2, 0.2), (0, 0.02, 0.92), m, biseau=0.09); a.parent = torse
-    b = PA.boite(nom + '_pan', (0.34, 0.1, 0.62), (-0.58, 0.58, 0.55), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.08, 0, 0.14)
+    a = PA.boite(nom + '_anneau', (1.5, 1.35, 0.22), (0, 0.04, 1.0), m, biseau=0.1); a.parent = torse
+    b = PA.boite(nom + '_pan', (0.34, 0.1, 0.62), (-0.58, 0.72, 0.55), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.08, 0, 0.14)
     return a
 
 
 def repos(P, ecart=1.0, avant=0.0):
     """Pose de repos : bras le long du corps, très légèrement écartés (pas de pose en T ni bras collés)."""
     articuler(P, 'Right Arm', x=avant, z=ecart); articuler(P, 'Left Arm', x=-avant, z=-ecart)
+
+
+def veste(P, couleur=(0.5, 0.05, 0.05), nom='veste', capuche=True):
+    """Sweat à capuche en relief par-dessus le torse (identité de Lou) : panneaux, capuche, poche kangourou, fermeture, poignets.
+    Le torse R6 fait 2 x 1 x 2 studs, centré sur l'origine de la pièce ; devant = +Y."""
+    import paris as PA
+    m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.04, noise_scale=4)
+    fonce = PA.mat(nom + '_fonce', tuple(c * 0.55 for c in couleur), 0.9)
+    torse = P['parts']['Torso']; e = 0.07
+    PA.boite(nom + '_devant', (2.02, 0.1, 1.9), (0, 0.5 + e, -0.03), m, biseau=0.04).parent = torse
+    PA.boite(nom + '_dos', (2.02, 0.1, 1.98), (0, -0.5 - e, 0), m, biseau=0.04).parent = torse
+    for sx in (-1, 1): PA.boite(nom + f'_cote{sx}', (0.1, 1.0 + 2 * e, 1.98), (sx * (1.0 + e), 0, 0), m, biseau=0.03).parent = torse
+    PA.boite(nom + '_epaules', (2.0 + 2 * e, 1.0 + 2 * e, 0.1), (0, 0, 1.0 + e / 2), m, biseau=0.03).parent = torse
+    PA.boite(nom + '_poche', (1.1, 0.1, 0.5), (0, 0.5 + 2 * e + 0.05, -0.55), fonce, biseau=0.04).parent = torse
+    PA.boite(nom + '_zip', (0.08, 0.06, 1.75), (0, 0.5 + 2 * e + 0.03, 0.05), fonce).parent = torse
+    for sx in (-1, 1): PA.boite(nom + f'_cordon{sx}', (0.06, 0.06, 0.5), (sx * 0.22, 0.5 + 2 * e + 0.03, 0.55), (PA.mat('cordon', (0.95, 0.93, 0.88), 0.8))).parent = torse
+    if capuche: PA.boite(nom + '_capuche', (1.5, 0.7, 0.55), (0, -0.55, 0.9), m, biseau=0.12).parent = torse
+    for part in ('Left Arm', 'Right Arm'):
+        bras = P['parts'][part]
+        PA.boite(nom + '_manche_' + part[0], (1.0 + 2 * e, 1.0 + 2 * e, 1.6), (0, 0, 0.15), m, biseau=0.04).parent = bras
+        PA.boite(nom + '_poignet_' + part[0], (1.0 + 2 * e + 0.02, 1.0 + 2 * e + 0.02, 0.18), (0, 0, -0.72), fonce, biseau=0.03).parent = bras
+    return m

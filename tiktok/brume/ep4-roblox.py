@@ -17,7 +17,7 @@ def CU(x, y, cap, d=2.6, dec=0, focale=35, fstop=1.2, z=4.3, zoom=0.0, h_vise=No
     fin = [x - math.sin(a) * (d - zoom) * M, y + math.cos(a) * (d - zoom) * M, z]
     return C(de, [x, y, h_vise if h_vise is not None else z - 0.3], fin if zoom else None, focale=focale, fstop=fstop)
 # persos : Lou (écharpe), Malo (le nouveau), Léa, Tom, figurants
-lou = lambda **k: dict({"id": "lou", "avatar": "red", "sans": ["Red Bear Beanie"], "echarpe": True, "lanterne": 1.0}, **k)
+lou = lambda **k: dict({"id": "lou", "avatar": "red", "sans": ["Red Bear Beanie"], "veste": True, "echarpe": True, "lanterne": 1.0}, **k)
 malo = lambda **k: dict({"id": "malo", "avatar": "jax", "lanterne": 0.0}, **k)
 lea = lambda **k: dict({"id": "lea", "avatar": "mia", "lanterne": 1.0}, **k)
 tom = lambda **k: dict({"id": "tom", "avatar": "kai", "lanterne": 1.0}, **k)

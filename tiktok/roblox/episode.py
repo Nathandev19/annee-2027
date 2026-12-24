@@ -75,6 +75,7 @@ def perso(d):
     if pid in PERSOS: return PERSOS[pid]
     avant = {o.name for o in sc.collection.objects}
     Pj = R.importer(d.get('avatar', pid), pid, visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=tuple(d.get('sans', ())))
+    if d.get('veste'): R.veste(Pj)
     if d.get('echarpe'): R.echarpe(Pj)
     if 'lanterne' in d: LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0)
     for o in list(sc.collection.objects):  # objets hors collection de l'avatar (écharpe, lanterne) -> dedans

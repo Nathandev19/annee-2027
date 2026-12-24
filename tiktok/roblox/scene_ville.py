@@ -43,7 +43,7 @@ for n, e, (x, y, cap) in figs:
     Pp = R.importer(n, 'fig_' + n, visage=os.path.join(R.ICI, 'visages', e + '.png'))
     R.poser(Pp, x, y, cap)
 # Lou de dos au premier plan, qui regarde la rue
-lou = R.importer('red', 'lou', visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=('Red Bear Beanie',)); R.echarpe(lou)
+lou = R.importer('red', 'lou', visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=('Red Bear Beanie',)); R.veste(lou); R.echarpe(lou)
 R.poser(lou, 0.6 * M, -1.6 * M, 180)
 # caméra basse, vers le fond de la rue, comme la référence
 if os.environ.get('DEBUG'):

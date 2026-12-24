@@ -13,7 +13,7 @@ sc.view_settings.view_transform = 'Standard'
 vis = os.path.join(R.ICI, 'visages', expr + '.png')
 P = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',))
 R.poser(P, 0, 0, 180)
-R.echarpe(P)
+R.veste(P); R.echarpe(P)
 # sol
 bpy.ops.mesh.primitive_plane_add(size=60); g = bpy.context.object
 m = bpy.data.materials.new('sol'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.5, 0.45, 1); g.data.materials.append(m)

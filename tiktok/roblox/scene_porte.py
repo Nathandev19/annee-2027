@@ -37,7 +37,7 @@ for i, (x, y) in enumerate(((-9 * M, y_f - 0.8 * M), (7.5 * M, y_f - 0.7 * M))):
     P.jardiniere(f'jard{i}', None, x, y, 0.15 * M, 1.4 * M, rnd)
 # Lou : avatar enfant, cheveux de « red » sans le bonnet, visage inquiet
 vis = os.path.join(R.ICI, 'visages', 'inquiet.png')
-lou = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',)); R.echarpe(lou)
+lou = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',)); R.veste(lou); R.echarpe(lou)
 R.poser(lou, dx_porte - 0.6 * M, y_f - 2.6 * M, 180)  # un peu à gauche : l'affiche reste lisible à droite de sa tête
 R.articuler(lou, 'Head', y=-8)
 # caméra : plan moyen à hauteur d'yeux, légère contre-plongée, flou d'arrière-plan
