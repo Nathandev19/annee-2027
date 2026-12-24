@@ -24,10 +24,10 @@ def script(nom):
     ph = lambda x: [x, None]
     sc = [
      {"type": "intro", "signe": nom, "couleur": coul, "phrases": [ph(f"Attends… t'es {nom} ? Ton partenaire parfait en 2027… c'est pas celui que tu crois.")]},
-     {"type": "saison", "role": "faux", "signe": nom, "a": a, "b": b, "couleur": coul, "mots": [a, b, "Trop pareil"],
+     {"type": "saison", "role": "faux", "signe": nom, "ca": a, "cb": b, "couleur": coul, "mots": [a, b, "Trop pareil"],
       "phrases": [ph(f"Tout le monde te dit : {art(a)} ou {art(b)}. Même énergie que toi."), ph("Sauf que deux comme toi… ça s'épuise vite.")]},
      {"type": "cle", "role": "vrai", "signe": nom, "v": v, "couleur": SIG[v][1], "mots": [v] + mots,
-      "phrases": [ph(f"Ton vrai match, c'est {art(v)}."), ph(raison), ph(f"Et en 2027, ouvre l'œil en {mois}.")]},
+      "phrases": [ph(f"Ton vrai match, c'est {art(v)}."), ph(raison), ph("Et le pire ? Tu l'as sûrement déjà croisé sans le voir."), ph(f"Et en 2027, ouvre l'œil en {mois}.")]},
      {"type": "outro", "signe": nom, "couleur": coul, "phrases": [ph("Ton mois de l'amour à toi dépend de ta date de naissance. Il est offert, en lien dans la bio."), ph("Et dis-moi en commentaire si c'est vrai.")]},
     ]
     return {"titre": f"{nom}, ton partenaire parfait en 2027", "scenes": sc}

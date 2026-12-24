@@ -62,8 +62,8 @@ window.rendre = (t) => {
     h += `<div class="abs" style="top:220px">${ap('<span class="badge" style="font-size:56px;padding:14px 36px">Ce que tout le monde croit</span>', lt, 0.05)}</div>`;
     const barre = (k) => `<div style="position:absolute;left:-10px;right:-10px;top:50%;height:14px;background:#ff3b3b;border-radius:8px;transform:rotate(-12deg) scaleX(${ease((lt - k) / 0.3)});transform-origin:left"></div>`;
     const ts = phraseT(1);
-    h += `<div class="abs" style="top:420px"><div style="display:inline-block;position:relative">${rond(sc.a, 1, 1, 260)}${barre(ts)}</div><div style="display:inline-block;position:relative">${rond(sc.b, 1, 1, 260)}${barre(ts + 0.25)}</div></div>`;
-    h += `<div class="abs nom" style="top:830px;font-size:100px;line-height:1.05">${ap(sc.a, lt, 0.3)}${ap('<span style="opacity:.7;font-size:70px">ou</span> ' + sc.b, lt, 0.6)}</div>`;
+    h += `<div class="abs" style="top:420px"><div style="display:inline-block;position:relative">${rond(sc.ca, 1, 1, 260)}${barre(ts)}</div><div style="display:inline-block;position:relative">${rond(sc.cb, 1, 1, 260)}${barre(ts + 0.25)}</div></div>`;
+    h += `<div class="abs nom" style="top:830px;font-size:100px;line-height:1.05">${ap(sc.ca, lt, 0.3)}${ap('<span style="opacity:.7;font-size:70px">ou</span> ' + sc.cb, lt, 0.6)}</div>`;
     h += `<div class="abs" style="top:1170px;padding:0 60px">${sc.mots.map((w, k) => `<div style="display:inline-block">${ap(`<span class="puce" style="font-size:48px">${w}</span>`, lt, 0.8 + k * 1.4)}</div>`).join('')}</div>`;
   } else if (sc.type === 'cle') {
     h += petit;
