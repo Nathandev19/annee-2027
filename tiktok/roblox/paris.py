@@ -267,8 +267,8 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
     R.location = (x, y, 0); R.rotation_euler = (0, 0, math.radians(cap))
     col = hexc(couleur)
-    enduit = mat_pbr('brique_claire', 'castle_brick_02_white', echelle=3.2, relief=0.6, lum=1.35, sat=0.55) if mur == 'brique' else mat_enduit_tex('enduit_' + couleur, col)
-    pierre = mat_pbr('pierre_taille', 'large_sandstone_blocks_01', echelle=2.4, relief=0.5, lum=1.3, sat=0.7)
+    enduit = mat_pbr('brique_claire', 'castle_brick_02_white', echelle=3.2, relief=0.4, lum=1.6, sat=0.4) if mur == 'brique' else mat_enduit_tex('enduit_' + couleur, col)
+    pierre = mat_pbr('pierre_taille', 'large_sandstone_blocks_01', echelle=2.4, teinte=(1.08, 1.0, 0.88), relief=0.35, lum=1.65, sat=0.55)
     blanc = mat('blanc_cadre', hexc('#f4f1ea'), 0.6)
     fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
     zinc = rnd.choice([mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat_pbr('tuiles_tex', 'clay_roof_tiles_02', echelle=2.0, relief=0.6, sat=0.8), mat_pbr('ardoise_tex', 'roof_slates_02', echelle=2.0, relief=0.6, lum=0.7), mat_pbr('tuiles_brunes_tex', 'roof_tiles_14', echelle=2.0, relief=0.6)])
@@ -349,6 +349,15 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
                 # jardinière fleurie
                 if rnd.random() < 0.5:
                     jardiniere(nom + f'_jard{e}{i}', R, fx, -0.5 * M, z0 + 0.34 * M, fw * 0.8, rnd)
+    # corniche à denticules sous le toit
+    boite(nom + '_corntop', (larg + 0.3 * M, 0.42 * M, 0.22 * M), (0, -0.18 * M, h_tot - 0.1 * M), pierre, parent=R, biseau=0.04 * M)
+    for k in range(int(larg / (0.45 * M))):
+        boite(nom + f'_dent{k}', (0.22 * M, 0.3 * M, 0.2 * M), (-larg / 2 + 0.2 * M + k * 0.45 * M, -0.15 * M, h_tot - 0.32 * M), pierre, parent=R)
+    # pilastres aux angles du rez-de-chaussée avec chapiteau
+    for sx in (-1, 1):
+        boite(nom + f'_pil{sx}', (0.55 * M, 0.25 * M, h_rdc - 0.2 * M), (sx * (larg / 2 - 0.35 * M), -0.2 * M, (h_rdc - 0.2 * M) / 2), pierre, parent=R)
+        boite(nom + f'_chap{sx}', (0.7 * M, 0.35 * M, 0.25 * M), (sx * (larg / 2 - 0.35 * M), -0.22 * M, h_rdc - 0.3 * M), pierre, parent=R, biseau=0.04 * M)
+        boite(nom + f'_base{sx}', (0.7 * M, 0.35 * M, 0.2 * M), (sx * (larg / 2 - 0.35 * M), -0.22 * M, 0.1 * M), pierre, parent=R)
     # toit mansardé en zinc avec lucarnes + cheminée
     zt = h_tot
     boite(nom + '_mans', (larg + 0.2 * M, prof * 0.5, 2.2 * M), (0, prof * 0.25 + 0.3 * M, zt + 1.1 * M), zinc, parent=R)
@@ -409,6 +418,24 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             boite(nom + '_potv', (0.05 * M, 0.05 * M, 0.5 * M), (ex, -0.9 * M, 3.85 * M), fonte_, parent=R)
             boite(nom + '_ensusp', (0.06 * M, 0.9 * M, 0.6 * M), (ex, -0.9 * M, 3.3 * M), mat('ens_' + ec, hexc(ec), 0.6), parent=R, biseau=0.02 * M)
             boite(nom + '_ensusp2', (0.08 * M, 0.5 * M, 0.3 * M), (ex, -0.9 * M, 3.3 * M), mat('laiton', hexc('#c9a24a'), 0.35, 0.9), parent=R)
+    else:
+        # arcades au rez-de-chaussée : ouvertures cintrées en retrait, une porte d'immeuble au centre
+        sombre = mat('arcade_fond', tuple(c * 0.45 for c in col), 0.8)
+        n_a = max(2, int(larg / (2.8 * M))); pa = (larg - 1.2 * M) / n_a
+        for i in range(n_a):
+            ax = -larg / 2 + 0.6 * M + pa * (i + 0.5); aw = pa - 0.7 * M
+            boite(nom + f'_arcf{i}', (aw, 0.05 * M, 2.3 * M), (ax, 0.17 * M, 1.15 * M), sombre, parent=R)
+            cylindre(nom + f'_arcfa{i}', aw / 2, 0.05 * M, (ax, 0.17 * M, 2.3 * M), sombre, 24, rot=(math.pi / 2, 0, 0), parent=R)
+            boite(nom + f'_arcc{i}', (0.3 * M, 0.3 * M, 2.3 * M), (ax - aw / 2 - 0.15 * M, -0.2 * M, 1.15 * M), pierre, parent=R)
+            boite(nom + f'_arcc2{i}', (0.3 * M, 0.3 * M, 2.3 * M), (ax + aw / 2 + 0.15 * M, -0.2 * M, 1.15 * M), pierre, parent=R)
+            cylindre(nom + f'_arca{i}', aw / 2 + 0.3 * M, 0.3 * M, (ax, -0.2 * M, 2.3 * M), pierre, 28, rot=(math.pi / 2, 0, 0), parent=R)
+            boite(nom + f'_arck{i}', (0.3 * M, 0.36 * M, 0.45 * M), (ax, -0.2 * M, 2.3 * M + aw / 2 + 0.1 * M), pierre, parent=R)
+            if i == n_a // 2:
+                boite(nom + f'_arcp{i}', (min(aw - 0.2 * M, 1.4 * M), 0.08 * M, 2.4 * M), (ax, 0.12 * M, 1.2 * M), bois, parent=R)
+                boite(nom + f'_arcpo{i}', (0.06 * M, 0.08 * M, 0.3 * M), (ax + 0.35 * M, 0.06 * M, 1.1 * M), mat('laiton', hexc('#c9a24a'), 0.35, 0.9), parent=R)
+            elif rnd.random() < 0.6:
+                boite(nom + f'_arcv{i}', (aw - 0.3 * M, 0.04 * M, 1.6 * M), (ax, 0.12 * M, 1.3 * M), mat_verre(), parent=R)
+        lanterne_murale(nom + '_lant', R, -larg / 2 + 0.6 * M, 3.0 * M)
     # plaque de rue bleue en haut du rez-de-chaussée, côté gauche
     if rnd.random() < 0.5:
         boite(nom + '_plaque', (0.9 * M, 0.04 * M, 0.35 * M), (-larg / 2 + 0.9 * M, -0.22 * M, 3.9 * M), mat('plaque_rue', hexc('#1d3f73'), 0.5), parent=R)
@@ -517,7 +544,7 @@ def jardiniere(nom, parent, x, y, z, larg, rnd):
 def sol(longueur=120 * 1.0, largeur=9 * M, y0=20 * M):
     """Rue pavée centrée sur l'axe Y (de y0 vers -Y), trottoirs des deux côtés."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y0 - longueur / 2, 0)); g = bpy.context.object; g.name = 'rue'
-    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_05', echelle=2.6, mur=False, teinte=(1.12, 1.0, 0.92), relief=0.8, lum=1.15, sat=0.7))
+    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_floor_08', echelle=2.8, mur=False, teinte=(1.12, 1.02, 0.9), relief=1.1, lum=1.25, sat=0.55, rough=0.5))
     trot = mat('trottoir', hexc('#a89e8e'), 0.75, grain=0.06, noise_scale=0.5)
     for c in (-1, 1):
         boite(f'trot{c}', (1.8 * M, longueur, 0.15 * M), (c * (largeur / 2 + 0.9 * M), y0 - longueur / 2, 0.075 * M), trot)
@@ -537,7 +564,7 @@ def rue(rnd=None, n=7, y0=14 * M, largeur=9 * M, cote=(-1, 1)):
             nom = f'fac{c}_{i}'
             x = c * (largeur / 2 + 1.8 * M)
             f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([2, 3, 4, 4, 5, 6]), couleur=col, cap=-90 * c + rnd.uniform(-1.5, 1.5), rnd=random.Random(nom),
-                       boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.35 else 'enduit')
+                       boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.2 else 'enduit')
             facs.append(f); y -= larg + 0.1 * M
     return facs
 

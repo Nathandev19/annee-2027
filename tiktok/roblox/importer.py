@@ -171,9 +171,21 @@ def veste(P, couleur=(0.5, 0.05, 0.05), nom='veste', capuche=True):
     PA.boite(nom + '_poche', (1.1, 0.1, 0.5), (0, 0.5 + 2 * e + 0.05, -0.55), fonce, biseau=0.04).parent = torse
     PA.boite(nom + '_zip', (0.08, 0.06, 1.75), (0, 0.5 + 2 * e + 0.03, 0.05), fonce).parent = torse
     for sx in (-1, 1): PA.boite(nom + f'_cordon{sx}', (0.06, 0.06, 0.5), (sx * 0.22, 0.5 + 2 * e + 0.03, 0.55), (PA.mat('cordon', (0.95, 0.93, 0.88), 0.8))).parent = torse
-    if capuche: PA.boite(nom + '_capuche', (1.5, 0.7, 0.55), (0, -0.55, 0.9), m, biseau=0.12).parent = torse
+    creme = PA.mat('cordon', (0.95, 0.93, 0.88), 0.8)
+    # surpiqûres de la poche, écusson sur la poitrine, embouts des cordons
+    for sz in (-1, 1): PA.boite(nom + f'_piq{sz}', (1.1, 0.02, 0.025), (0, 0.5 + 2 * e + 0.11, -0.55 + sz * 0.22), creme).parent = torse
+    PA.boite(nom + '_ecusson', (0.3, 0.04, 0.3), (0.6, 0.5 + 2 * e + 0.09, 0.45), PA.mat(nom + '_ecu', (0.95, 0.78, 0.25), 0.6), biseau=0.08).parent = torse
+    for sx in (-1, 1): PA.boite(nom + f'_embout{sx}', (0.08, 0.08, 0.1), (sx * 0.22, 0.5 + 2 * e + 0.03, 0.28), PA.mat('metal_cordon', (0.75, 0.75, 0.78), 0.3, 1.0)).parent = torse
+    if capuche:
+        # capuche en deux volumes + doublure sombre visible, col roulé autour du cou
+        PA.boite(nom + '_capuche', (1.5, 0.75, 0.5), (0, -0.55, 0.9), m, biseau=0.14).parent = torse
+        PA.boite(nom + '_capuche2', (1.2, 0.5, 0.3), (0, -0.75, 1.2), m, biseau=0.12).parent = torse
+        PA.boite(nom + '_doublure', (1.3, 0.4, 0.2), (0, -0.4, 1.15), fonce, biseau=0.06).parent = torse
+        PA.boite(nom + '_col', (1.3, 1.1, 0.14), (0, 0.05, 1.08), m, biseau=0.06).parent = torse
     for part in ('Left Arm', 'Right Arm'):
         bras = P['parts'][part]
         PA.boite(nom + '_manche_' + part[0], (1.0 + 2 * e, 1.0 + 2 * e, 1.6), (0, 0, 0.15), m, biseau=0.04).parent = bras
         PA.boite(nom + '_poignet_' + part[0], (1.0 + 2 * e + 0.02, 1.0 + 2 * e + 0.02, 0.18), (0, 0, -0.72), fonce, biseau=0.03).parent = bras
+        for k in range(2):  # deux bandes crème sur le haut de la manche
+            PA.boite(nom + f'_bande{k}_' + part[0], (1.0 + 2 * e + 0.02, 1.0 + 2 * e + 0.02, 0.07), (0, 0, 0.72 - k * 0.16), creme, biseau=0.02).parent = bras
     return m

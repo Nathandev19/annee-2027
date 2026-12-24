@@ -5,8 +5,8 @@ from mathutils import Vector
 LOOKS = {
     'jour':     dict(sun=(3.2, 42, -35, '#fff1dc', 3.5), ciel=('#8fc3ea', '#dfeefb'), ambiant=0.9, sat=1.18, contraste=0.08, bloom=0.25, brume=('#d8e6f2', 0.35)),
     'doux':     dict(sun=(4.5, 34, -55, '#ffe6c4', 4.0), ciel=('#9fcbe8', '#f3e6d8'), ambiant=0.65, sat=1.2, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.25)),
-    'dore':     dict(sun=(9.0, 52, -70, '#ffd8a0', 3.0), ciel=('#6fa9e4', '#f6cfa0'), ambiant=0.75, sat=1.3, contraste=0.08, bloom=0.45, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
-    'chaud':    dict(sun=(6.0, 32, -55, '#ffe9cf', 4.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.6, sat=1.32, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
+    'dore':     dict(sun=(7.0, 55, -70, '#ffdcae', 9.0), ciel=('#6fa9e4', '#f6cfa0'), ambiant=1.0, sat=1.25, contraste=0.03, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
+    'chaud':    dict(sun=(5.0, 40, -55, '#ffeedb', 9.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.95, sat=1.25, contraste=0.03, bloom=0.4, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
     'interieur_nuit': dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#15224a'), ambiant=0.45, sat=1.15, contraste=0.1, bloom=0.5, brume=('#0f2029', 0.0)),
     'interieur_jour': dict(sun=(0.0, 40, 35, '#ffffff', 4.0), ciel=('#dfe9f2', '#f6efe4'), ambiant=1.1, sat=1.2, contraste=0.06, bloom=0.3, brume=('#ffffff', 0.0)),
