@@ -76,6 +76,66 @@ def mat_brique(nom='brique', couleur='#c9a98a', mortier='#e4dccb', taille=0.22):
     _mats[nom] = m; return m
 
 
+
+TEX = os.path.join(ICI, 'textures')
+def mat_pbr(nom, dossier, echelle=2.0, teinte=None, mur=True, relief=0.6, rough=None, sat=1.0, lum=1.0):
+    """Matériau à textures réelles (CC0 Poly Haven) : couleur (teintée si teinte), rugosité, relief par carte de déplacement.
+    echelle = taille d'une tuile en mètres. mur=True projette sur la façade (X+Y, Z), sinon au sol (X, Y)."""
+    if nom in _mats: return _mats[nom]
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
+    comb = nt.nodes.new('ShaderNodeCombineXYZ')
+    if mur:
+        ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'ADD'; nt.links.new(sep.outputs['X'], ad.inputs[0]); nt.links.new(sep.outputs['Y'], ad.inputs[1])
+        nt.links.new(ad.outputs[0], comb.inputs['X']); nt.links.new(sep.outputs['Z'], comb.inputs['Y'])
+    else:
+        nt.links.new(sep.outputs['X'], comb.inputs['X']); nt.links.new(sep.outputs['Y'], comb.inputs['Y'])
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / (echelle * M),) * 3; nt.links.new(comb.outputs['Vector'], mp.inputs['Vector'])
+    def img(fichier, non_color=True):
+        chemin = os.path.join(TEX, dossier, fichier)
+        for ext in ('.jpg', '.png'):
+            if os.path.exists(chemin + ext): chemin += ext; break
+        else: return None
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(chemin, check_existing=True)
+        if non_color: t.image.colorspace_settings.name = 'Non-Color'
+        nt.links.new(mp.outputs['Vector'], t.inputs['Vector']); return t
+    d = img('Diffuse', non_color=False)
+    hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = sat; hs.inputs['Value'].default_value = lum
+    nt.links.new(d.outputs['Color'], hs.inputs['Color']); src = hs.outputs['Color']
+    if teinte:
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1.0
+        mix.inputs[7].default_value = (*teinte, 1); nt.links.new(src, mix.inputs[6]); src = mix.outputs[2]
+    nt.links.new(src, b.inputs['Base Color'])
+    r = img('Rough')
+    if rough is not None: b.inputs['Roughness'].default_value = rough
+    elif r: nt.links.new(r.outputs['Color'], b.inputs['Roughness'])
+    h = img('Displacement')
+    if h and relief > 0:
+        bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = relief; bump.inputs['Distance'].default_value = 0.15
+        nt.links.new(h.outputs['Color'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    try: b.inputs['Specular IOR Level'].default_value = 0.3
+    except Exception: pass
+    _mats[nom] = m; return m
+
+
+def mat_enduit_tex(nom, couleur):
+    """Enduit de façade teinté : stuc réel multiplié par la couleur de la façade, bas du mur sali."""
+    if nom in _mats: return _mats[nom]
+    col = hexc(couleur) if isinstance(couleur, str) else couleur
+    m = mat_pbr(nom, 'white_stucco', echelle=3.0, teinte=tuple(min(1, c * 1.25) for c in col), relief=0.35, lum=1.5, sat=0.0)  # texture en gris x couleur de façade
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    # salissure du bas (z objet) multipliée sur la couleur de base existante
+    lien = [l for l in nt.links if l.to_socket == b.inputs['Base Color']][0]; src = lien.from_socket; nt.links.remove(lien)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
+    zr = nt.nodes.new('ShaderNodeMapRange'); zr.inputs['From Min'].default_value = -0.2 * M; zr.inputs['From Max'].default_value = 2.6 * M
+    zr.inputs['To Min'].default_value = 0.74; zr.inputs['To Max'].default_value = 1.0; nt.links.new(sep.outputs['Z'], zr.inputs['Value'])
+    gris = nt.nodes.new('ShaderNodeCombineColor')
+    for i in range(3): nt.links.new(zr.outputs['Result'], gris.inputs[i])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1.0
+    nt.links.new(src, mix.inputs[6]); nt.links.new(gris.outputs['Color'], mix.inputs[7]); nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+    return m
+
+
 def mat_enduit(nom, couleur):
     """Enduit de façade : variation de teinte, léger relief, bas du mur sali (gradient sur Z) et traînées sous les saillies."""
     if nom in _mats: return _mats[nom]
@@ -207,12 +267,12 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
     R.location = (x, y, 0); R.rotation_euler = (0, 0, math.radians(cap))
     col = hexc(couleur)
-    enduit = mat_brique('brique_' + couleur, couleur, mortier='#ebe4d6' if sum(col) > 1.8 else '#cfc6b6') if mur == 'brique' else mat_enduit('enduit_' + couleur, col)
-    pierre = mat_pierre()
+    enduit = mat_pbr('brique_claire', 'castle_brick_02_white', echelle=3.2, relief=0.6, lum=1.35, sat=0.55) if mur == 'brique' else mat_enduit_tex('enduit_' + couleur, col)
+    pierre = mat_pbr('pierre_taille', 'large_sandstone_blocks_01', echelle=2.4, relief=0.5, lum=1.3, sat=0.7)
     blanc = mat('blanc_cadre', hexc('#f4f1ea'), 0.6)
     fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
-    zinc = rnd.choice([mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('tuiles', hexc('#b5563c'), 0.8, grain=0.1, noise_scale=1.5), mat('ardoise', hexc('#3f4a5a'), 0.55, 0.2, grain=0.06), mat('tuiles_brunes', hexc('#8a5a44'), 0.8, grain=0.1, noise_scale=1.5)])
-    bois = mat('bois_sombre', hexc('#3a2a22'), 0.6)
+    zinc = rnd.choice([mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat('zinc', hexc('#5d6670'), 0.5, 0.3, grain=0.05), mat_pbr('tuiles_tex', 'clay_roof_tiles_02', echelle=2.0, relief=0.6, sat=0.8), mat_pbr('ardoise_tex', 'roof_slates_02', echelle=2.0, relief=0.6, lum=0.7), mat_pbr('tuiles_brunes_tex', 'roof_tiles_14', echelle=2.0, relief=0.6)])
+    bois = mat_pbr('bois_planches', 'dark_wooden_planks', echelle=1.2, relief=0.4)
     verre = mat_verre()
     volet = mat('volet_' + couleur, tuple(min(1, c * 0.55 + 0.05) for c in hexc(rnd.choice(['#2f6b5e', '#8a3b3b', '#3b5a8a', '#4f6b3a', '#6d4b8a']))), 0.7)
     prof = 7 * M
@@ -249,8 +309,8 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
             # embrasure sombre + vitre
             boite(nom + f'_emb{e}{i}', (fw, 0.3 * M, fh), (fx, 0.05 * M, zc), bois, parent=R)
             ouverte = rnd.random() < 0.18
-            if not ouverte: boite(nom + f'_vit{e}{i}', (fw - 0.16 * M, 0.02 * M, fh - 0.16 * M), (fx, -0.02 * M, zc), verre, parent=R)
-            if rnd.random() < 0.7: boite(nom + f'_rid{e}{i}', (fw - 0.2 * M, 0.02 * M, fh - 0.2 * M), (fx, 0.12 * M, zc), rnd.choice(rideaux), parent=R)
+            if not ouverte: boite(nom + f'_vit{e}{i}', (fw - 0.16 * M, 0.02 * M, fh - 0.16 * M), (fx, 0.1 * M, zc), verre, parent=R)
+            if rnd.random() < 0.7: boite(nom + f'_rid{e}{i}', (fw - 0.2 * M, 0.02 * M, fh - 0.2 * M), (fx, 0.16 * M, zc), rnd.choice(rideaux), parent=R)
             if ouverte:  # battant ouvert vers l'extérieur
                 boite(nom + f'_batt{e}{i}', (fw / 2 - 0.05 * M, 0.04 * M, fh - 0.1 * M), (fx - fw / 2 - 0.1 * M, -0.3 * M, zc), blanc, rot=(0, 0, math.radians(-70)), parent=R)
             # croisillons
@@ -457,7 +517,7 @@ def jardiniere(nom, parent, x, y, z, larg, rnd):
 def sol(longueur=120 * 1.0, largeur=9 * M, y0=20 * M):
     """Rue pavée centrée sur l'axe Y (de y0 vers -Y), trottoirs des deux côtés."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y0 - longueur / 2, 0)); g = bpy.context.object; g.name = 'rue'
-    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_paves())
+    g.scale = (largeur, longueur, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(mat_pbr('paves_tex', 'cobblestone_05', echelle=2.6, mur=False, teinte=(1.12, 1.0, 0.92), relief=0.8, lum=1.15, sat=0.7))
     trot = mat('trottoir', hexc('#a89e8e'), 0.75, grain=0.06, noise_scale=0.5)
     for c in (-1, 1):
         boite(f'trot{c}', (1.8 * M, longueur, 0.15 * M), (c * (largeur / 2 + 0.9 * M), y0 - longueur / 2, 0.075 * M), trot)

@@ -31,7 +31,7 @@ def banc(nom, x, y, cap=0):
 def cour(rnd=None):
     """Cour d'école : bâtiment au fond (face +Y), sol bitume avec marelle, préau, bancs, arbres, grille."""
     rnd = rnd or random.Random(12)
-    bitume = mat('bitume', hexc('#8d8378'), 0.9, grain=0.1, noise_scale=0.4)
+    bitume = P.mat_pbr('bitume_tex', 'asphalt_03', echelle=4.0, mur=False, relief=0.3, lum=1.5, sat=0.6)
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0)); g = bpy.context.object; g.name = 'cour_sol'
     g.scale = (60 * M, 60 * M, 1); bpy.ops.object.transform_apply(scale=True); g.data.materials.append(bitume)
     ecole = facade('ecole', 0, -16 * M, 24 * M, etages=2, couleur='#e6cfa6', cap=180, rnd=random.Random(31), boutique=False, mur='brique', horloge=True)
