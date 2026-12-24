@@ -122,13 +122,13 @@ def mat_enduit_tex(nom, couleur):
     """Enduit de façade teinté : stuc réel multiplié par la couleur de la façade, bas du mur sali."""
     if nom in _mats: return _mats[nom]
     col = hexc(couleur) if isinstance(couleur, str) else couleur
-    m = mat_pbr(nom, 'white_stucco', echelle=3.0, teinte=tuple(min(1, c * 1.25) for c in col), relief=0.35, lum=1.5, sat=0.0)  # texture en gris x couleur de façade
+    m = mat_pbr(nom, 'white_stucco', echelle=3.0, teinte=tuple(min(1, c * 1.25) for c in col), relief=0.18, lum=1.55, sat=0.0)  # texture en gris x couleur de façade
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     # salissure du bas (z objet) multipliée sur la couleur de base existante
     lien = [l for l in nt.links if l.to_socket == b.inputs['Base Color']][0]; src = lien.from_socket; nt.links.remove(lien)
     tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs['Vector'])
     zr = nt.nodes.new('ShaderNodeMapRange'); zr.inputs['From Min'].default_value = -0.2 * M; zr.inputs['From Max'].default_value = 2.6 * M
-    zr.inputs['To Min'].default_value = 0.74; zr.inputs['To Max'].default_value = 1.0; nt.links.new(sep.outputs['Z'], zr.inputs['Value'])
+    zr.inputs['To Min'].default_value = 0.86; zr.inputs['To Max'].default_value = 1.0; nt.links.new(sep.outputs['Z'], zr.inputs['Value'])
     gris = nt.nodes.new('ShaderNodeCombineColor')
     for i in range(3): nt.links.new(zr.outputs['Result'], gris.inputs[i])
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1.0
@@ -258,14 +258,14 @@ def cylindre(nom, r, h, pos, m, verts=20, rot=(0, 0, 0), r2=None, parent=None):
 
 
 # ------------------------------------------------------------------ façade
-PALETTE = ['#e3c384', '#86b3ad', '#dfa876', '#c3786a', '#a4c1d4', '#efdcb4', '#9bb282', '#d5aab8', '#e9b876', '#86a6bf', '#e6dfd0', '#c8b797']
+PALETTE = ['#e8b55a', '#5fa9a0', '#f1e2c2', '#d98a70', '#8fb8d8', '#efd27a', '#9fbd88', '#d9a3aa', '#e6a24e', '#6f9fc0', '#f3e8d6', '#c9b07a']
 
 
 def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutique=True, store=('#c0392b', '#f3ece0'), enseigne=None, porte_affiche=None, tourelle=False, horloge=False, mur='enduit', pots=True):
     """Façade le long de l'axe X (devant = -Y) de largeur larg (studs), posée en (x, y) au niveau du sol, tournée de cap degrés."""
     rnd = rnd or random.Random(nom)
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
-    R.location = (x, y, 0); R.rotation_euler = (0, 0, math.radians(cap))
+    R.location = (x, y, 0); R.rotation_euler = (math.radians(rnd.uniform(-1.0, 1.0)), math.radians(rnd.uniform(-1.4, 1.4)), math.radians(cap))
     col = hexc(couleur)
     enduit = mat_pbr('brique_claire', 'castle_brick_02_white', echelle=3.2, relief=0.4, lum=1.6, sat=0.4) if mur == 'brique' else mat_enduit_tex('enduit_' + couleur, col)
     pierre = mat_pbr('pierre_taille', 'large_sandstone_blocks_01', echelle=2.4, teinte=(1.08, 1.0, 0.88), relief=0.35, lum=1.65, sat=0.55)
@@ -328,7 +328,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
                     boite(nom + f'_vol{e}{i}{dx}', (0.5 * M, 0.06 * M, fh), (fx + dx * (fw / 2 + 0.4 * M), -0.1 * M, zc), volet, parent=R)
             # balcon : fer forgé, pierre à balustres, ou simple garde-corps (varie par fenêtre)
             style_b = rnd.random()
-            if e >= 1 and (e == 1 or style_b < 0.45):
+            if e >= 1 and (e == 1 and style_b < 0.6 or style_b < 0.3):
                 if style_b < 0.3:  # balustrade en pierre
                     boite(nom + f'_bal{e}{i}', (fw + 0.6 * M, 0.5 * M, 0.1 * M), (fx, -0.25 * M, z0 + 0.3 * M), pierre, parent=R)
                     for k in range(7):
@@ -563,7 +563,7 @@ def rue(rnd=None, n=7, y0=14 * M, largeur=9 * M, cote=(-1, 1)):
             col = PALETTE[(i * 5 + (0 if c < 0 else 3)) % len(PALETTE)]
             nom = f'fac{c}_{i}'
             x = c * (largeur / 2 + 1.8 * M)
-            f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([2, 3, 4, 4, 5, 6]), couleur=col, cap=-90 * c + rnd.uniform(-1.5, 1.5), rnd=random.Random(nom),
+            f = facade(nom, x, y - larg / 2, larg, etages=rnd.choice([2, 3, 3, 4, 4, 5]), couleur=col, cap=-90 * c + rnd.uniform(-1.5, 1.5), rnd=random.Random(nom),
                        boutique=rnd.random() < 0.7, store=rnd.choice([('#b5473a', '#f1e9dc'), ('#3a6f88', '#f1e9dc'), ('#4a7a55', '#efe6cc'), ('#7a5a90', '#f1e9dc'), ('#c98a3a', '#f3ecdf')]), tourelle=(i == 4 and c > 0) or (i == 5 and c < 0), horloge=(i == 2 and c < 0), mur='brique' if rnd.random() < 0.2 else 'enduit')
             facs.append(f); y -= larg + 0.1 * M
     return facs
