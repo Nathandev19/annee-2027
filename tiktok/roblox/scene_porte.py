@@ -23,7 +23,7 @@ P.sol(longueur=140 * M, y0=16 * M)
 affiche = P.affiche_texte('a_louer', [('À', 150, '#c0392b'), ('LOUER', 110, '#1b1b1b'), ('ne s\'ouvre pas', 34, '#5b5b5b')])
 ens = P.affiche_texte('ens_boul', [('BOULANGERIE', 90, '#8a2b24')], taille=(2800, 180), fond='#ece3d0')  # même rapport que le bandeau (sinon texte étiré)
 y_f = 2.0 * M
-F0 = P.facade('f0', 0, y_f, 11 * M, etages=4, couleur='#e8c170', boutique=True, store=('#c0392b', '#f3ece0'), enseigne=ens, porte_affiche=affiche, rnd=random.Random(11))
+F0 = P.facade('f0', 0, y_f, 11 * M, etages=4, couleur='#e3cfa8', boutique=True, store=('#c0392b', '#f3ece0'), enseigne=ens, porte_affiche=affiche, rnd=random.Random(11), mur='brique')
 F1 = P.facade('f1', -11.1 * M - 4.5 * M, y_f, 9 * M, etages=5, couleur='#7fb7b0', boutique=True, store=('#2e6f8e', '#f3ece0'), rnd=random.Random(5))
 F2 = P.facade('f2', 11.1 * M + 4.5 * M, y_f, 9 * M, etages=3, couleur='#c96d5b', boutique=False, rnd=random.Random(9), tourelle=True)
 # accessoires devant la boutique
@@ -38,8 +38,8 @@ for i, (x, y) in enumerate(((-9 * M, y_f - 0.8 * M), (7.5 * M, y_f - 0.7 * M))):
 # Lou : avatar enfant, cheveux de « red » sans le bonnet, visage inquiet
 vis = os.path.join(R.ICI, 'visages', 'inquiet.png')
 lou = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',)); R.echarpe(lou)
-R.poser(lou, dx_porte, y_f - 2.6 * M, 180)
-R.articuler(lou, 'Right Arm', x=-12); R.articuler(lou, 'Left Arm', x=8); R.articuler(lou, 'Head', y=-8)
+R.poser(lou, dx_porte - 0.6 * M, y_f - 2.6 * M, 180)  # un peu à gauche : l'affiche reste lisible à droite de sa tête
+R.articuler(lou, 'Head', y=-8)
 # caméra : plan moyen à hauteur d'yeux, légère contre-plongée, flou d'arrière-plan
 cx, cy = dx_porte - 0.2 * M, y_f - 2.6 * M
 if os.environ.get('DEBUG') == '2':

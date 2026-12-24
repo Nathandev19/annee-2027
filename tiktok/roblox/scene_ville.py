@@ -49,7 +49,7 @@ R.poser(lou, 0.6 * M, -1.6 * M, 180)
 if os.environ.get('DEBUG'):
     cam, cible = K.camera((0, 30 * M, 12 * M), (0, -20 * M, 6 * M), focale=28, fstop=0)
 else:
-    cam, cible = K.camera((-0.9 * M, 5.5 * M, 0.8 * M), (0.5 * M, -16 * M, 5.2 * M), focale=26, fstop=1.6)
+    cam, cible = K.camera((-0.9 * M, 5.5 * M, 0.8 * M), (0.5 * M, -16 * M, 5.2 * M), focale=26, fstop=1.1)
 K.compositeur(lk)
 bpy.context.scene.render.filepath = out
 t = time.time(); bpy.ops.render.render(write_still=True); print('rendu', round(time.time() - t, 1), 's')

@@ -120,7 +120,9 @@ def importer(avatar, nom=None, visage=None, dossier=None, cheveux=None, sans=())
         tex = os.path.join(dd, a['texture']) if a['texture'] else None
         o = maillage(f'{nom}_{a["name"]}', a, mat_accessoire(f'{nom}_acc_{a["id"]}', tex, a['tint']), col)
         o.parent = parts[a['part']]
-    return dict(root=root, joints=joints, parts=parts, col=col, tete_mat=tete_mat, taille=data.get('height', 1.0))
+    P = dict(root=root, joints=joints, parts=parts, col=col, tete_mat=tete_mat, taille=data.get('height', 1.0))
+    repos(P)
+    return P
 
 
 def poser(P, x, y, cap=0.0, echelle=1.0):
@@ -141,10 +143,15 @@ def articuler(P, part, x=0, y=0, z=0):
 
 
 def echarpe(P, couleur=(0.98, 0.78, 0.15), nom='echarpe'):
-    """Écharpe nouée autour du cou (identité de Lou) : anneau + pan qui pend devant."""
+    """Écharpe nouée autour du cou (identité de Lou) : anneau serré autour du cou + pan qui pend devant."""
     import paris as PA
     m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.06, noise_scale=3)
     torse = P['parts']['Torso']
-    a = PA.boite(nom + '_anneau', (2.12, 1.15, 0.26), (0, 0, 0.9), m, biseau=0.1); a.parent = torse
-    b = PA.boite(nom + '_pan', (0.42, 0.12, 1.0), (-0.62, 0.56, 0.3), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.06, 0, 0.05)
+    a = PA.boite(nom + '_anneau', (1.5, 1.25, 0.3), (0, 0.02, 0.9), m, biseau=0.13); a.parent = torse
+    b = PA.boite(nom + '_pan', (0.4, 0.14, 0.95), (-0.42, 0.6, 0.45), m, biseau=0.05); b.parent = torse; b.rotation_euler = (-0.06, 0, 0.08)
     return a
+
+
+def repos(P, ecart=6.0, avant=0.0):
+    """Pose de repos : bras le long du corps, très légèrement écartés (pas de pose en T ni bras collés)."""
+    articuler(P, 'Right Arm', x=avant, z=-ecart); articuler(P, 'Left Arm', x=-avant, z=ecart)

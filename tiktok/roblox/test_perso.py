@@ -13,7 +13,7 @@ sc.view_settings.view_transform = 'Standard'
 vis = os.path.join(R.ICI, 'visages', expr + '.png')
 P = R.importer('red', 'lou', visage=vis, sans=('Red Bear Beanie',))
 R.poser(P, 0, 0, 180)
-R.articuler(P, 'Right Arm', x=-25); R.articuler(P, 'Left Arm', x=10)
+R.echarpe(P)
 # sol
 bpy.ops.mesh.primitive_plane_add(size=60); g = bpy.context.object
 m = bpy.data.materials.new('sol'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.5, 0.45, 1); g.data.materials.append(m)
@@ -22,6 +22,6 @@ w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.node
 s = bpy.data.lights.new('sun', 'SUN'); s.energy = 3; s.angle = math.radians(3); so = bpy.data.objects.new('sun', s); sc.collection.objects.link(so); so.rotation_euler = (math.radians(50), 0, math.radians(-30))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 50; cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 24
-cam.location = (1.5, -9, 4.2); cam.rotation_euler = (math.radians(86), 0, math.radians(9))
+cam.location = (1.2, -13, 3.2); cam.rotation_euler = (math.radians(88), 0, math.radians(5))
 sc.render.filepath = out
 t = time.time(); bpy.ops.render.render(write_still=True); print('rendu', round(time.time() - t, 1), 's')

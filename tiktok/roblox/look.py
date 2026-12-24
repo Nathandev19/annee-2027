@@ -26,9 +26,9 @@ def monde(look):
     ramp.color_ramp.elements[1].position = 0.4; ramp.color_ramp.elements[1].color = (*hexc(L['ciel'][0]), 1)
     nt.links.new(sep.outputs['Z'], ramp.inputs['Fac'])
     # nuages doux
-    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 5; nz.inputs['Roughness'].default_value = 0.55
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6; nz.inputs['Roughness'].default_value = 0.6
     nt.links.new(tc.outputs['Generated'], nz.inputs['Vector'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.52; cr.color_ramp.elements[1].position = 0.7
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.46; cr.color_ramp.elements[1].position = 0.64
     cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].color = (1, 1, 1, 1)
     nt.links.new(nz.outputs['Fac'], cr.inputs['Fac'])
     # nuages seulement au-dessus de l'horizon
