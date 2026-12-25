@@ -7,7 +7,9 @@ LOOKS = {
     'doux':     dict(sun=(4.5, 34, -55, '#ffe6c4', 4.0), ciel=('#9fcbe8', '#f3e6d8'), ambiant=0.65, sat=1.2, contraste=0.06, bloom=0.3, brume=('#e6dfd4', 0.25)),
     'dore':     dict(sun=(7.5, 56, -14, '#ffdcb0', 2.5), ciel=('#86c3ee', '#f7e6cc'), ambiant=0.55, sat=1.3, contraste=0.06, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
     'chaud':    dict(sun=(5.0, 40, -55, '#ffeedb', 9.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.95, sat=1.25, contraste=0.03, bloom=0.4, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
+    'place':    dict(sun=(8.5, 46, -48, '#ffdcae', 4.0), rebond=(1.6, '#ffc48a'), ciel=('#7fbfee', '#f6e2c6'), ambiant=0.5, sat=1.25, contraste=0.05, bloom=0.4, brume=('#f8d6ae', 0.22), teinte=(1.05, 1.0, 0.92), ombres=(0.99, 1.0, 1.03)),
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
+    'grenier':  dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0d1838', '#1a2a58'), ambiant=0.55, sat=1.2, contraste=0.06, bloom=0.7, brume=('#0f2029', 0.0), teinte=(0.97, 1.0, 1.06)),
     'interieur_nuit': dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#15224a'), ambiant=0.45, sat=1.15, contraste=0.1, bloom=0.5, brume=('#0f2029', 0.0)),
     'interieur_jour': dict(sun=(0.0, 40, 35, '#ffffff', 4.0), ciel=('#dfe9f2', '#f6efe4'), ambiant=1.1, sat=1.2, contraste=0.06, bloom=0.3, brume=('#ffffff', 0.0)),
     'nuit':     dict(sun=(0.9, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#243a6a'), ambiant=0.5, sat=1.15, contraste=0.12, bloom=0.6, brume=('#0f2029', 0.6)),
@@ -41,11 +43,19 @@ def monde(look):
     nt.links.new(hz.outputs[0], mix.inputs[0]); nt.links.new(ramp.outputs['Color'], mix.inputs[6])
     nt.links.new(mix.outputs[2], bg.inputs['Color']); bg.inputs['Strength'].default_value = L['ambiant']
     nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
-    # soleil
+    # soleil (un seul : on retire ceux du look précédent)
+    for o in [o for o in bpy.data.objects if o.name.startswith(('soleil', 'rebond'))]: bpy.data.objects.remove(o, do_unlink=True)
     e, elev, az, col, ang = L['sun']
     s = bpy.data.lights.new('soleil', 'SUN'); s.energy = e; s.angle = math.radians(ang); s.color = hexc(col)
     so = bpy.data.objects.new('soleil', s); bpy.context.scene.collection.objects.link(so)
     so.rotation_euler = (math.radians(90 - elev), 0, math.radians(az))
+    # lumière de rebond : le sol clair renvoie une lumière chaude vers le haut (dessous des auvents, mentons, côtés à l'ombre).
+    # Sans illumination globale, on l'imite avec deux soleils sans ombre : un qui monte du sol, un de face à l'opposé du soleil.
+    if L.get('rebond'):
+        er, cr_ = L['rebond']
+        for nom, rot, f in (('rebond_sol', (math.radians(180 - 25), 0, math.radians(az + 180)), 1.0), ('rebond_face', (math.radians(90 - 12), 0, math.radians(az + 150)), 0.55)):
+            r = bpy.data.lights.new(nom, 'SUN'); r.energy = er * f; r.color = hexc(cr_); r.use_shadow = False; r.specular_factor = 0.0
+            ro = bpy.data.objects.new(nom, r); bpy.context.scene.collection.objects.link(ro); ro.rotation_euler = rot
     # brume de distance
     w.mist_settings.start = 10 * 3.4; w.mist_settings.depth = 70 * 3.4; w.mist_settings.falloff = 'QUADRATIC'
     return so
@@ -76,6 +86,7 @@ def rendu(moteur='EEVEE', l=1080, h=1920, ech=32, final=True):
     if moteur == 'EEVEE':
         sc.render.engine = 'BLENDER_EEVEE'; ee = sc.eevee; ee.taa_render_samples = ech
         final = final and not os.environ.get('NO_RT')
+        gi = os.environ.get('GI')  # GI=1 : occlusion/rebond rapides renforcés (blocs, pavés : ombres de contact)
         for a, v in (('use_shadows', True), ('use_raytracing', final), ('shadow_ray_count', 3 if final else 1), ('shadow_step_count', 12 if final else 6),
                      ('use_fast_gi', True), ('fast_gi_distance', 10.0), ('shadow_resolution_scale', 1.0), ('bokeh_max_size', 80.0), ('gi_diffuse_bounces', 2),
                      ('use_volumetric_shadows', False)):
@@ -83,6 +94,13 @@ def rendu(moteur='EEVEE', l=1080, h=1920, ech=32, final=True):
             except Exception: pass
         try: ee.ray_tracing_options.resolution_scale = '2'
         except Exception: pass
+        if gi:
+            for a_, v_ in (('ray_tracing_method', 'SCREEN'), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('fast_gi_resolution', '2'), ('fast_gi_ray_count', 2), ('fast_gi_step_count', 8),
+                           ('fast_gi_quality', 0.25), ('fast_gi_distance', 6.0), ('fast_gi_thickness_near', 0.5), ('fast_gi_thickness_far', 0.8), ('fast_gi_bias', 0.02)):
+                try: setattr(ee, a_, v_)
+                except Exception as ex: print('gi', a_, ex)
+            try: ee.ray_tracing_options.trace_max_roughness = 0.3
+            except Exception as ex: print('gi rt', ex)
     else:
         sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
     vt = os.environ.get('VT', 'AgX'); sc.view_settings.view_transform = vt

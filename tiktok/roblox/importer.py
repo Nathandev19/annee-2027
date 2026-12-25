@@ -84,7 +84,7 @@ def _vide(nom, col, taille=0.3):
     e = bpy.data.objects.new(nom, None); e.empty_display_size = taille; col.objects.link(e); return e
 
 
-def importer(avatar, nom=None, visage=None, dossier=None, cheveux=None, sans=()):
+def importer(avatar, nom=None, visage=None, dossier=None, cheveux=None, sans=(), grosse_tete=1.5):
     """avatar : nom du dossier dans avatars/. visage : PNG 1024x1024 (alpha) à la place du visage d'origine.
     cheveux : (dossier_avatar, index) pour prendre la coiffure d'un autre avatar. sans : noms d'accessoires à ignorer.
     Renvoie dict(root, joints{part: empty}, parts{part: objet}, col, tete_mat)."""
@@ -120,8 +120,10 @@ def importer(avatar, nom=None, visage=None, dossier=None, cheveux=None, sans=())
         tex = os.path.join(dd, a['texture']) if a['texture'] else None
         o = maillage(f'{nom}_{a["name"]}', a, mat_accessoire(f'{nom}_acc_{a["id"]}', tex, a['tint']), col)
         o.parent = parts[a['part']]
-    P = dict(root=root, joints=joints, parts=parts, col=col, tete_mat=tete_mat, taille=data.get('height', 1.0))
+    P = dict(root=root, joints=joints, parts=parts, col=col, tete_mat=tete_mat, taille=data.get('height', 1.0), peau=tuple(data['parts']['Head']['color'][:3]) if 'Head' in data['parts'] else (0.9, 0.75, 0.6))
     repos(P)
+    if grosse_tete and 'Head' in joints: joints['Head'].scale = (grosse_tete,) * 3   # têtes plus grosses = visages lisibles (comme les références)
+    P['peau'] = tuple(lin(P['peau'])); P['nom'] = nom; P['torse_base'] = joints['Torso'].location.copy()
     return P
 
 
@@ -142,13 +144,16 @@ def articuler(P, part, x=0, y=0, z=0):
     P['joints'][part].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
 
 
-def echarpe(P, couleur=(0.9, 0.7, 0.2), nom='echarpe'):
-    """Écharpe nouée autour du cou (identité de Lou) : anneau serré autour du cou + pan qui pend devant."""
+def echarpe(P, couleur=(0.93, 0.66, 0.08), nom=None):
+    """Écharpe nouée autour du cou (identité de Lou) : gros anneau arrondi sous le menton, nœud sur le côté et pan qui pend devant."""
     import paris as PA
-    m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.06, noise_scale=3)
+    nom = nom or P['nom'] + '_echarpe'
+    m = mat_tissu(nom + '_mat', couleur, grain=0.1)
     torse = P['parts']['Torso']
-    a = PA.boite(nom + '_anneau', (1.5, 1.35, 0.22), (0, 0.04, 1.0), m, biseau=0.1); a.parent = torse
-    b = PA.boite(nom + '_pan', (0.34, 0.1, 0.62), (-0.58, 0.72, 0.55), m, biseau=0.04); b.parent = torse; b.rotation_euler = (-0.08, 0, 0.14)
+    a = _rond(PA.boite(nom + '_anneau', (2.0, 1.72, 0.36), (0, 0.02, 1.08), m, biseau=0.16), 3); a.parent = torse
+    n = _rond(PA.boite(nom + '_noeud', (0.5, 0.34, 0.42), (-0.6, 0.86, 1.02), m, biseau=0.14), 3); n.parent = torse
+    b = PA.boite(nom + '_pan', (0.44, 0.13, 0.8), (-0.62, 0.9, 0.5), m, biseau=0.05); b.parent = torse; b.rotation_euler = (-0.1, 0, 0.1)
+    for k in range(3): PA.boite(nom + f'_frange{k}', (0.1, 0.1, 0.16), (-0.78 + k * 0.16, 0.94, 0.06), m).parent = torse
     return a
 
 
@@ -157,35 +162,112 @@ def repos(P, ecart=1.0, avant=0.0):
     articuler(P, 'Right Arm', x=avant, z=ecart); articuler(P, 'Left Arm', x=-avant, z=-ecart)
 
 
-def veste(P, couleur=(0.5, 0.05, 0.05), nom='veste', capuche=True):
-    """Sweat à capuche en relief par-dessus le torse (identité de Lou) : panneaux, capuche, poche kangourou, fermeture, poignets.
-    Le torse R6 fait 2 x 1 x 2 studs, centré sur l'origine de la pièce ; devant = +Y."""
+def mat_tissu(nom, couleur, rough=0.88, grain=0.07):
+    """Tissu mat : légère variation de teinte + petit relief tissé, reflet doux (sheen)."""
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = rough
+    for k, v in (('Specular IOR Level', 0.25), ('Sheen Weight', 0.6), ('Sheen Roughness', 0.5)):
+        try: b.inputs[k].default_value = v
+        except Exception: pass
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 3
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.3; ramp.color_ramp.elements[1].position = 0.7
+    ramp.color_ramp.elements[0].color = (*[c * (1 - grain) for c in couleur], 1); ramp.color_ramp.elements[1].color = (*[min(1, c * (1 + grain)) for c in couleur], 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 55; nz2.inputs['Detail'].default_value = 2
+    nt.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.22; bump.inputs['Distance'].default_value = 0.05
+    nt.links.new(nz2.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def veste(P, couleur=(0.5, 0.05, 0.05), nom=None, capuche=True, poche=True, bandes=True, boutons=False, col=None):
+    """Sweat / veste en relief par-dessus le torse et les bras : coques arrondies (formes douces « jouet »), bord-côte, poche kangourou,
+    fermeture, cordons, écusson, capuche, col, poignets. Le torse R6 fait 2 x 1 x 2 studs, centré sur l'origine de la pièce ; devant = +Y.
+    boutons=True : veste boutonnée (boutons dorés) au lieu du zip ; col = couleur d'un col rabattu (sinon col du sweat)."""
     import paris as PA
-    m = PA.mat(nom + '_mat', couleur, 0.9, grain=0.04, noise_scale=4)
-    fonce = PA.mat(nom + '_fonce', tuple(c * 0.55 for c in couleur), 0.9)
-    torse = P['parts']['Torso']; e = 0.07
-    PA.boite(nom + '_devant', (2.02, 0.1, 1.9), (0, 0.5 + e, -0.03), m, biseau=0.04).parent = torse
-    PA.boite(nom + '_dos', (2.02, 0.1, 1.98), (0, -0.5 - e, 0), m, biseau=0.04).parent = torse
-    for sx in (-1, 1): PA.boite(nom + f'_cote{sx}', (0.1, 1.0 + 2 * e, 1.98), (sx * (1.0 + e), 0, 0), m, biseau=0.03).parent = torse
-    PA.boite(nom + '_epaules', (2.0 + 2 * e, 1.0 + 2 * e, 0.1), (0, 0, 1.0 + e / 2), m, biseau=0.03).parent = torse
-    PA.boite(nom + '_poche', (1.1, 0.1, 0.5), (0, 0.5 + 2 * e + 0.05, -0.55), fonce, biseau=0.04).parent = torse
-    PA.boite(nom + '_zip', (0.08, 0.06, 1.75), (0, 0.5 + 2 * e + 0.03, 0.05), fonce).parent = torse
-    for sx in (-1, 1): PA.boite(nom + f'_cordon{sx}', (0.06, 0.06, 0.5), (sx * 0.22, 0.5 + 2 * e + 0.03, 0.55), (PA.mat('cordon', (0.95, 0.93, 0.88), 0.8))).parent = torse
-    creme = PA.mat('cordon', (0.95, 0.93, 0.88), 0.8)
-    # surpiqûres de la poche, écusson sur la poitrine, embouts des cordons
-    for sz in (-1, 1): PA.boite(nom + f'_piq{sz}', (1.1, 0.02, 0.025), (0, 0.5 + 2 * e + 0.11, -0.55 + sz * 0.22), creme).parent = torse
-    PA.boite(nom + '_ecusson', (0.3, 0.04, 0.3), (0.6, 0.5 + 2 * e + 0.09, 0.45), PA.mat(nom + '_ecu', (0.95, 0.78, 0.25), 0.6), biseau=0.08).parent = torse
-    for sx in (-1, 1): PA.boite(nom + f'_embout{sx}', (0.08, 0.08, 0.1), (sx * 0.22, 0.5 + 2 * e + 0.03, 0.28), PA.mat('metal_cordon', (0.75, 0.75, 0.78), 0.3, 1.0)).parent = torse
+    nom = nom or P['nom'] + '_veste'
+    m = mat_tissu(nom + '_mat', couleur); fonce = mat_tissu(nom + '_fonce', tuple(c * 0.6 for c in couleur))
+    creme = PA.mat('cordon', (0.95, 0.93, 0.88), 0.8); torse = P['parts']['Torso']; yf = 0.545
+    _rond(PA.boite(nom + '_corps', (2.09, 1.09, 2.05), (0, 0, 0), m, biseau=0.14), 3).parent = torse
+    PA.boite(nom + '_bord', (2.13, 1.13, 0.2), (0, 0, -0.93), fonce, biseau=0.06).parent = torse
+    if poche:
+        PA.boite(nom + '_poche', (1.2, 0.1, 0.52), (0, yf + 0.03, -0.48), mat_tissu(nom + '_poche_mat', tuple(c * 0.82 for c in couleur)), biseau=0.05).parent = torse
+        pass
+    if boutons:
+        or_ = PA.mat('bouton_or', (0.83, 0.62, 0.22), 0.3, 1.0)
+        for k in range(4): PA.cylindre(nom + f'_bouton{k}', 0.085, 0.05, (0.0, yf + 0.03, 0.62 - k * 0.36), or_, verts=12, rot=(1.5708, 0, 0), parent=torse)
+        PA.boite(nom + '_patte', (0.3, 0.03, 1.7), (0, yf + 0.005, 0.05), fonce).parent = torse
+    else:
+        PA.boite(nom + '_zip', (0.07, 0.04, 1.8), (0, yf + 0.01, 0.05), fonce).parent = torse
+        for sx in (-1, 1):
+            PA.boite(nom + f'_cordon{sx}', (0.06, 0.05, 0.5), (sx * 0.22, yf + 0.02, 0.6), creme).parent = torse
+            PA.boite(nom + f'_embout{sx}', (0.08, 0.07, 0.1), (sx * 0.22, yf + 0.02, 0.33), PA.mat('metal_cordon', (0.75, 0.75, 0.78), 0.3, 1.0)).parent = torse
+    PA.boite(nom + '_ecusson', (0.3, 0.04, 0.3), (0.6, yf + 0.01, 0.45), PA.mat(nom + '_ecu', (0.95, 0.78, 0.25), 0.5), biseau=0.08).parent = torse
     if capuche:
-        # capuche en deux volumes + doublure sombre visible, col roulé autour du cou
-        PA.boite(nom + '_capuche', (1.5, 0.75, 0.5), (0, -0.55, 0.9), m, biseau=0.14).parent = torse
+        PA.boite(nom + '_capuche', (1.5, 0.75, 0.5), (0, -0.55, 0.9), m, biseau=0.16).parent = torse
         PA.boite(nom + '_capuche2', (1.2, 0.5, 0.3), (0, -0.75, 1.2), m, biseau=0.12).parent = torse
         PA.boite(nom + '_doublure', (1.3, 0.4, 0.2), (0, -0.4, 1.15), fonce, biseau=0.06).parent = torse
-        PA.boite(nom + '_col', (1.3, 1.1, 0.14), (0, 0.05, 1.08), m, biseau=0.06).parent = torse
+    if col:
+        mc = mat_tissu(nom + '_colmat', col)
+        for sx in (-1, 1):
+            o = PA.boite(nom + f'_col{sx}', (0.72, 0.5, 0.12), (sx * 0.42, 0.3, 1.07), mc, biseau=0.05); o.parent = torse; o.rotation_euler = (0.25, sx * 0.2, sx * -0.35)
+        PA.boite(nom + '_col_dos', (1.5, 0.5, 0.12), (0, -0.3, 1.07), mc, biseau=0.05).parent = torse
+    else:
+        PA.boite(nom + '_col', (1.36, 1.12, 0.16), (0, 0.03, 1.07), m, biseau=0.07).parent = torse
     for part in ('Left Arm', 'Right Arm'):
         bras = P['parts'][part]
-        PA.boite(nom + '_manche_' + part[0], (1.0 + 2 * e, 1.0 + 2 * e, 1.6), (0, 0, 0.15), m, biseau=0.04).parent = bras
-        PA.boite(nom + '_poignet_' + part[0], (1.0 + 2 * e + 0.02, 1.0 + 2 * e + 0.02, 0.18), (0, 0, -0.72), fonce, biseau=0.03).parent = bras
-        for k in range(2):  # deux bandes crème sur le haut de la manche
-            PA.boite(nom + f'_bande{k}_' + part[0], (1.0 + 2 * e + 0.02, 1.0 + 2 * e + 0.02, 0.07), (0, 0, 0.72 - k * 0.16), creme, biseau=0.02).parent = bras
+        _rond(PA.boite(nom + '_manche_' + part[0], (1.09, 1.09, 1.78), (0, 0, 0.13), m, biseau=0.14), 3).parent = bras
+        PA.boite(nom + '_poignet_' + part[0], (1.13, 1.13, 0.2), (0, 0, -0.74), fonce, biseau=0.06).parent = bras
+        for k in range(2 if bandes else 0):  # deux bandes crème sur le haut de la manche
+            PA.boite(nom + f'_bande{k}_' + part[0], (1.11, 1.11, 0.07), (0, 0, 0.62 - k * 0.16), creme, biseau=0.02).parent = bras
     return m
+
+
+def pantalon(P, couleur=(0.08, 0.09, 0.14), nom=None, revers=True):
+    """Pantalon en relief sur les jambes (coques arrondies + revers en bas)."""
+    import paris as PA
+    nom = nom or P['nom'] + '_pantalon'
+    m = mat_tissu(nom + '_mat', couleur, grain=0.05); fonce = mat_tissu(nom + '_fonce', tuple(c * 0.7 for c in couleur))
+    for part in ('Left Leg', 'Right Leg'):
+        j = P['parts'][part]
+        _rond(PA.boite(nom + '_' + part[0], (0.985, 1.06, 1.7), (0, 0, 0.13), m, biseau=0.1), 3).parent = j
+        if revers: PA.boite(nom + '_revers_' + part[0], (1.0, 1.1, 0.16), (0, 0, -0.66), fonce, biseau=0.04).parent = j
+    return m
+
+
+def _rond(o, seg=4):
+    """Biseau plus rond (formes « jouet »)."""
+    for m in o.modifiers:
+        if m.type == 'BEVEL': m.segments = seg
+    return o
+
+
+def mains(P, couleur=None):
+    """Mains rondes (moufles) au bout des bras : couleur de peau par défaut, ou gants. Le bras va de z +1 (épaule) à z -1 dans son repère."""
+    import paris as PA
+    m = PA.mat(f"{P['nom']}_main", couleur or P['peau'], 0.5)
+    for part in ('Left Arm', 'Right Arm'):
+        o = _rond(PA.boite(f"{P['nom']}_main_{part[0]}", (1.14, 1.14, 0.66), (0, 0, -1.0), m, biseau=0.3)); o.parent = P['parts'][part]
+    return m
+
+
+def chaussures(P, couleur=(0.35, 0.16, 0.08), semelle=(0.93, 0.9, 0.84)):
+    """Chaussures rondes et brillantes au bas des jambes (devant = +Y)."""
+    import paris as PA
+    m = PA.mat(f"{P['nom']}_chaussure", couleur, 0.22, spec=0.7); ms = PA.mat(f"{P['nom']}_semelle", semelle, 0.6)
+    for part in ('Left Leg', 'Right Leg'):
+        j = P['parts'][part]
+        _rond(PA.boite(f"{P['nom']}_ch_{part[0]}", (0.99, 1.45, 0.62), (0, 0.18, -0.7), m, biseau=0.24)).parent = j
+        PA.boite(f"{P['nom']}_sem_{part[0]}", (1.01, 1.54, 0.12), (0, 0.2, -0.95), ms, biseau=0.05).parent = j
+        PA.boite(f"{P['nom']}_bout_{part[0]}", (0.8, 0.5, 0.3), (0, 0.75, -0.8), m, biseau=0.14).parent = j
+    return m
+
+
+def pencher(P, avant=0.0, cote=0.0, tourne=0.0, dz=0.0):
+    """Penche le buste (degrés ; avant > 0 = vers l'avant) en gardant les hanches en place. Les jambes sont redressées par l'appelant
+    (articuler(P, 'Left Leg', x=avant + ...)). dz = petit décalage vertical (respiration, rebond)."""
+    import math
+    a = math.radians(-avant); j = P['joints']['Torso']
+    j.rotation_euler = (a, math.radians(cote), math.radians(tourne))
+    b = P['torse_base']; j.location = (b[0], b[1] - math.sin(a), b[2] + math.cos(a) - 1 + dz)

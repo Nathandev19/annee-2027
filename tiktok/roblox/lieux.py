@@ -116,30 +116,56 @@ def chambre(nuit=True):
     return None
 
 
-def lanterne_main(Pj, nom, allumee=0.0):
-    """Petite lanterne tenue dans la main gauche du perso (suspendue sous le bras). Renvoie le matériau du verre (emission animable)."""
-    fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
+def _mat_verre_lanterne(nom, allumee=0.0):
     verre = bpy.data.materials.new(nom + '_verre'); verre.use_nodes = True; b = verre.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.9, 0.82, 0.6, 1); b.inputs['Roughness'].default_value = 0.3
-    b.inputs['Emission Color'].default_value = (1.0, 0.78, 0.4, 1); b.inputs['Emission Strength'].default_value = 6.0 * allumee
-    bras = Pj['parts']['Left Arm']
-    # le bras va de z 0 (épaule) à z -2 (main) dans son repère : anse puis corps sous la main
-    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.parent = bras; R.location = (0, 0.1, -1.0)
-    boite(nom + '_anse', (0.5, 0.08, 0.08), (0, 0, -0.1), fonte, parent=R)
-    boite(nom + '_corps', (0.5, 0.5, 0.7), (0, 0, -0.55), verre, parent=R, biseau=0.03)
-    for dz in (-0.18, -0.92): boite(nom + f'_cap{dz}', (0.58, 0.58, 0.08), (0, 0, dz), fonte, parent=R)
+    b.inputs['Base Color'].default_value = (0.62, 0.68, 0.72, 1); b.inputs['Roughness'].default_value = 0.12
+    try: b.inputs['Specular IOR Level'].default_value = 0.8
+    except Exception: pass
+    b.inputs['Emission Color'].default_value = (1.0, 0.70, 0.26, 1); b.inputs['Emission Strength'].default_value = 9.0 * allumee
+    return verre
+
+
+def _lanterne(nom, R, verre, t=1.0):
+    """Lanterne de laiton façon jouet, suspendue sous R (anneau en z 0, corps vers le bas) : anneau, toit en pyramide, 4 montants,
+    vitres (matériau « verre » émissif quand elle brille), croisillons, socle."""
+    laiton = mat('laiton_lanterne', hexc('#d9a441'), 0.28, 1.0); sombre = mat('laiton_fonce', hexc('#8a5e22'), 0.4, 1.0)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.2 * t, minor_radius=0.04 * t, major_segments=20, minor_segments=8, location=(0, 0, -0.2 * t), rotation=(math.radians(90), 0, 0))
+    o = bpy.context.object; o.name = nom + '_anneau'; o.data.materials.append(laiton); o.parent = R
+    for p in o.data.polygons: p.use_smooth = True
+    cylindre(nom + '_pommeau', 0.085 * t, 0.12 * t, (0, 0, -0.44 * t), laiton, verts=10, parent=R)
+    cylindre(nom + '_toit', 0.56 * t, 0.3 * t, (0, 0, -0.63 * t), laiton, verts=4, rot=(0, 0, math.radians(45)), r2=0.12 * t, parent=R)
+    boite(nom + '_plaque_h', (0.84 * t, 0.84 * t, 0.08 * t), (0, 0, -0.81 * t), sombre, parent=R, biseau=0.02 * t)
+    boite(nom + '_verre', (0.6 * t, 0.6 * t, 0.78 * t), (0, 0, -1.24 * t), verre, parent=R)
     for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        boite(nom + f'_mont{k}', (0.09 * t, 0.09 * t, 0.8 * t), (math.cos(a) * 0.43 * t, math.sin(a) * 0.43 * t, -1.24 * t), laiton, parent=R)
+    for k in range(4):  # croisillon fin au milieu de chaque vitre
         a = k * math.pi / 2
-        boite(nom + f'_mont{k}', (0.05, 0.05, 0.7), (math.cos(a + math.pi / 4) * 0.27, math.sin(a + math.pi / 4) * 0.27, -0.55), fonte, parent=R)
-    # petite lumière réelle pour éclairer le visage quand elle brille
-    l = bpy.data.lights.new(nom + '_lum', 'POINT'); l.energy = 0.0; l.color = (1.0, 0.78, 0.4); l.shadow_soft_size = 0.3
-    o = bpy.data.objects.new(nom + '_lum', l); bpy.context.scene.collection.objects.link(o); o.parent = R; o.location = (0, -0.4, -0.55)
-    return dict(mat=verre, lum=l, root=R)
+        boite(nom + f'_crois{k}', (0.6 * t, 0.03 * t, 0.035 * t), (math.cos(a) * 0.305 * t, math.sin(a) * 0.305 * t, -1.24 * t), laiton, rot=(0, 0, a + math.pi / 2), parent=R)
+    boite(nom + '_plaque_b', (0.84 * t, 0.84 * t, 0.09 * t), (0, 0, -1.68 * t), sombre, parent=R, biseau=0.02 * t)
+    boite(nom + '_pied', (0.66 * t, 0.66 * t, 0.07 * t), (0, 0, -1.76 * t), laiton, parent=R)
+    l = bpy.data.lights.new(nom + '_lum', 'POINT'); l.energy = 0.0; l.color = (1.0, 0.74, 0.36); l.shadow_soft_size = 0.5 * t
+    o = bpy.data.objects.new(nom + '_lum', l); bpy.context.scene.collection.objects.link(o); o.parent = R; o.location = (0, 0, -1.24 * t)
+    try: l.use_shadow = False
+    except Exception: pass
+    return l
+
+
+def lanterne_main(Pj, nom, allumee=0.0, taille=1.0, bras='Left Arm'):
+    """Lanterne tenue dans la main gauche : elle pend toujours à la verticale sous la main, quel que soit le geste du bras
+    (contrainte de position sur la main, rotation = cap du perso seulement)."""
+    verre = _mat_verre_lanterne(nom, allumee)
+    main = bpy.data.objects.new(nom + '_prise', None); bpy.context.scene.collection.objects.link(main); main.parent = Pj['parts'][bras]; main.location = (0, 0.0, -1.0)
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R)
+    c = R.constraints.new('COPY_LOCATION'); c.target = main
+    c = R.constraints.new('COPY_ROTATION'); c.target = Pj['root']; c.use_x = False; c.use_y = False; c.use_z = True
+    lum = _lanterne(nom, R, verre, taille)
+    lan = dict(mat=verre, lum=lum, root=R); allumer(lan, allumee); return lan
 
 
 def allumer(lan, v):
-    lan['mat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 6.0 * v
-    lan['lum'].energy = 40.0 * v
+    lan['mat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 9.0 * v
+    lan['lum'].energy = 70.0 * v
 
 
 # ---------- accessoires de mise en scène (une idée visuelle par phrase, comme les comptes de référence)
@@ -221,16 +247,266 @@ def texte3d(nom, texte, pos, cap=0, taille=1.0 * M, couleur='#ffd23c', epaisseur
     return o
 
 
-def lanterne_posee(nom, pos, allumee=1.0):
-    """Lanterne posée (sur un banc, au sol) : même modèle que lanterne_main mais sans perso."""
-    fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
-    verre = bpy.data.materials.new(nom + '_verre'); verre.use_nodes = True; b = verre.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.9, 0.82, 0.6, 1); b.inputs['Roughness'].default_value = 0.3
-    b.inputs['Emission Color'].default_value = (1.0, 0.78, 0.4, 1); b.inputs['Emission Strength'].default_value = 6.0 * allumee
-    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos
-    boite(nom + '_base', (0.55, 0.55, 0.08), (0, 0, 0.04), fonte, parent=R); boite(nom + '_verre', (0.42, 0.42, 0.62), (0, 0, 0.39), verre, parent=R)
-    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)): boite(nom + f'_m{sx}{sy}', (0.05, 0.05, 0.66), (sx * 0.22, sy * 0.22, 0.41), fonte, parent=R)
-    boite(nom + '_toit', (0.6, 0.6, 0.08), (0, 0, 0.76), fonte, parent=R); boite(nom + '_anse', (0.3, 0.04, 0.18), (0, 0, 0.9), fonte, parent=R)
-    l = bpy.data.lights.new(nom + '_lum', 'POINT'); l.energy = 40.0 * allumee; l.color = (1.0, 0.78, 0.4); l.shadow_soft_size = 0.3
-    o = bpy.data.objects.new(nom + '_lum', l); bpy.context.scene.collection.objects.link(o); o.parent = R; o.location = (0, 0, 0.4)
-    return dict(mat=verre, lum=l, root=R)
+def lanterne_posee(nom, pos, allumee=1.0, taille=1.0):
+    """Lanterne posée (sur un banc, au sol) : même modèle que lanterne_main."""
+    verre = _mat_verre_lanterne(nom, allumee)
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = (pos[0], pos[1], pos[2] + 1.8 * taille)
+    lum = _lanterne(nom, R, verre, taille)
+    lan = dict(mat=verre, lum=lum, root=R); allumer(lan, allumee); return lan
+
+
+# ------------------------------------------------------------------ place de l'école (décor héros, style jouet)
+def horloge(nom, parent, x, y, z, r=1.5):
+    blanc = mat('cadran', hexc('#fbf7ec'), 0.5); laiton = mat('laiton', hexc('#d8a640'), 0.25, metal=1.0); noir = mat('aiguille', hexc('#1c1d20'), 0.4)
+    cylindre(nom + '_cercle', r * 1.14, 0.3, (x, y - 0.1, z), laiton, 32, rot=(math.radians(90), 0, 0), parent=parent)
+    cylindre(nom + '_cadran', r, 0.34, (x, y - 0.14, z), blanc, 32, rot=(math.radians(90), 0, 0), parent=parent)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        boite(nom + f'_h{k}', (0.09, 0.06, 0.26 if k % 3 else 0.42), (x + math.sin(a) * r * 0.8, y - 0.32, z + math.cos(a) * r * 0.8), noir, rot=(0, a, 0), parent=parent)
+    boite(nom + '_petite', (0.13, 0.06, r * 0.5), (x - 0.27 * r * 0.5, y - 0.36, z + 0.42 * r * 0.5), noir, rot=(0, math.radians(-33), 0), parent=parent)
+    boite(nom + '_grande', (0.09, 0.06, r * 0.78), (x + 0.33 * r * 0.4, y - 0.4, z + 0.31 * r * 0.4 + r * 0.22), noir, rot=(0, math.radians(25), 0), parent=parent)
+
+
+def arbre_rond(nom, x, y, h=5.2 * M, rnd=None, bac=True):
+    """Arbre « jouet » : tronc droit, houppier en grappes de boules lisses, bac rond en pierre."""
+    rnd = rnd or random.Random(nom)
+    tronc = mat('tronc', hexc('#6a4a34'), 0.85)
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = (x, y, 0)
+    cylindre(nom + '_tronc', 0.2 * M, h * 0.6, (0, 0, h * 0.3), tronc, 12, r2=0.13 * M, parent=R)
+    verts = ['#5c9e45', '#6aa84a', '#4f8f3e', '#78b257']
+    for k in range(9):
+        a = rnd.uniform(0, 6.28); d = rnd.uniform(0, h * 0.2); r = h * rnd.uniform(0.15, 0.24)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=r, location=(math.cos(a) * d, math.sin(a) * d, h * rnd.uniform(0.62, 0.9))); o = bpy.context.object
+        for p in o.data.polygons: p.use_smooth = True
+        o.data.materials.append(mat('feuillage_' + verts[k % 4], hexc(verts[k % 4]), 0.85)); o.name = nom + f'_f{k}'; o.parent = R
+    if bac:
+        pierre = mat('bac_pierre', hexc('#e6dcc6'), 0.75)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.85 * M, minor_radius=0.14 * M, location=(0, 0, 0.14 * M), major_segments=28, minor_segments=10); t = bpy.context.object
+        for p in t.data.polygons: p.use_smooth = True
+        t.data.materials.append(pierre); t.name = nom + '_bac'; t.parent = R
+        cylindre(nom + '_terre', 0.82 * M, 0.2 * M, (0, 0, 0.1 * M), mat('terre', hexc('#5b4636'), 0.95), 24, parent=R)
+    return R
+
+
+def place_ecole(rnd=None, fond=True):
+    """Place pavée devant l'école de Brumeville. L'école est au fond (mur à y = 2M, face vers -Y) ; les persos jouent entre y = -1M et -14M.
+    Rosace de pavés centrée en (0, -5M). Façades colorées à gauche, à droite et en face (y = -24M) pour les contrechamps."""
+    import jouet as J
+    rnd = rnd or random.Random(12)
+    W = 16 * M; x0 = -W / 2; yf = 2 * M; H1 = 17.0
+    J.paves('paves_place', -19 * M, -27 * M, 19 * M, yf + 0.5 * M, rnd=random.Random(5), cercle=(0, -5 * M, 2.3 * M))
+    # --- rez-de-chaussée en blocs de pierre
+    cxp = W / 2; porte = (cxp - 3.9, 0.0, cxp + 3.9, 11.6, True)
+    fen = [(cxp + s * d - 2.4, 3.4, cxp + s * d + 2.4, 10.8, True) for s in (-1, 1) for d in (12.0, 21.0)]
+    mur = J.mur_blocs('ecole_rdc', W, H1, [porte] + fen, couleur='#f1e4c8', pos=(x0, yf, 0), rnd=random.Random(2))
+    J.arche('ecole_porte_arc', mur, *porte[:4], ep=0.75, prof=0.85)
+    J.porte_arche('ecole_porte', mur, porte[0], porte[2], porte[3], couleur='#2f6b62', y=0.45)
+    for k, f in enumerate(fen):
+        J.arche(f'ecole_fen_arc{k}', mur, *f[:4], ep=0.5, prof=0.7)
+        J.fenetre_arche(f'ecole_fen{k}', mur, *f[:4], y=0.4)
+        P.jardiniere(f'ecole_jard{k}', mur, (f[0] + f[2]) / 2, -0.75, f[1] + 0.05, 4.2, rnd)
+    trim = mat('trim_creme', hexc('#f8f1e1'), 0.6)
+    boite('ecole_socle', (W + 0.6, 0.9, 1.3), (W / 2, -0.25, 0.65), mat('socle_pierre', hexc('#d9cbb0'), 0.8), parent=mur, biseau=0.06)
+    boite('ecole_corniche1', (W + 1.0, 1.3, 0.7), (W / 2, -0.35, H1 + 0.35), trim, parent=mur, biseau=0.08)
+    boite('ecole_corniche1b', (W + 0.6, 0.9, 0.35), (W / 2, -0.2, H1 - 0.15), trim, parent=mur, biseau=0.05)
+    boite('ecole_marche', (11.5, 2.4, 0.5), (cxp, -1.2, 0.25), mat('marche_pierre', hexc('#e4d8c0'), 0.75), parent=mur, biseau=0.08)
+    boite('ecole_marche2', (9.6, 1.4, 0.9), (cxp, -0.7, 0.45), mat('marche_pierre', hexc('#e4d8c0'), 0.75), parent=mur, biseau=0.08)
+    J.auvent('ecole_auvent', mur, cxp - 7.2, cxp + 7.2, 15.2, prof=4.2, couleur='#1f6f6b', texte='ÉCOLE', bandeau=1.9, y=-0.4)
+    for s in (-1, 1): J.lampe_murale(f'ecole_lampe{s}', mur, cxp + s * 6.6, 8.6, y=-0.5, allumee=0.0, taille=1.35)
+    # plaque et cloche
+    plaque = J.lettres('ecole_plaque_txt', 'BRUMEVILLE', 0.62, (cxp - 16.5, -0.62, 12.6), mur, couleur='#3a2f25', metal=0.0, rough=0.6, ep=0.04)
+    boite('ecole_plaque', (7.2, 0.14, 1.3), (cxp - 16.5, -0.5, 12.6), mat('plaque_email', hexc('#f4ead2'), 0.35), parent=mur, biseau=0.05)
+    # --- étage : enduit ocre, fenêtres cintrées à volets, horloge
+    H2 = 14.5; ocre = mat('ecole_ocre', hexc('#efc272'), 0.8, grain=0.035, noise_scale=1.2)
+    boite('ecole_etage', (W, 1.2, H2), (W / 2, 0.6, H1 + 0.7 + H2 / 2), ocre, parent=mur)
+    for k, d in enumerate((-21.0, -12.0, 12.0, 21.0)):
+        f = (cxp + d - 2.1, H1 + 3.4, cxp + d + 2.1, H1 + 11.4)
+        boite(f'ecole_f2_emb{k}', (4.2, 0.3, 8.0 - 2.1), (cxp + d, 0.12, f[1] + (8.0 - 2.1) / 2), mat('emb', hexc('#b58f4c'), 0.8), parent=mur)
+        J.fenetre_arche(f'ecole_f2_{k}', mur, *f, y=-0.02, volets='#2f7f78')
+        J.arche(f'ecole_f2_arc{k}', mur, *f, ep=0.4, prof=0.35, y=0.0)
+    horloge('ecole_horloge', mur, cxp, 0.0, H1 + 7.6, r=2.6)
+    boite('ecole_corniche2', (W + 1.2, 1.6, 0.8), (W / 2, -0.3, H1 + 0.7 + H2 + 0.4), trim, parent=mur, biseau=0.08)
+    for k in range(int(W / 1.3)):
+        boite(f'ecole_dent{k}', (0.6, 0.5, 0.5), (0.65 + k * 1.3, -0.75, H1 + 0.7 + H2 - 0.25), trim, parent=mur)
+    # toit en pente tuilé + fronton
+    tuile = P.mat_pbr('tuiles_ecole', 'clay_roof_tiles_02', 2.2, mur=False, teinte=(1.0, 0.9, 0.85), relief=0.8, lum=1.1, sat=1.0)
+    zt = H1 + 0.7 + H2 + 0.8
+    boite('ecole_toit', (W + 1.6, 9.0, 0.4), (W / 2, 3.6, zt + 2.2), tuile, rot=(math.radians(-28), 0, 0), parent=mur)
+    boite('ecole_pignon', (W, 0.6, 4.4), (W / 2, 7.2, zt + 2.2), ocre, parent=mur)
+    # mât et drapeau
+    cylindre('ecole_mat', 0.09, 6.0, (cxp, -0.9, zt + 2.6), mat('laiton', hexc('#d8a640'), 0.25, metal=1.0), 8, parent=mur)
+    boite('ecole_drapeau', (2.6, 0.05, 1.6), (cxp + 1.4, -0.9, zt + 4.6), mat('drapeau', hexc('#f2c230'), 0.8), parent=mur)
+    # --- façades voisines et d'en face
+    if fond:
+        cols = ['#d98a70', '#5fa9a0', '#e8b55a', '#8fb8d8', '#d9a3aa', '#f1e2c2', '#9fbd88', '#6f9fc0']
+        xg = x0; k = 0
+        for larg, et in ((9, 4), (8, 3)):
+            xg -= larg * M / 2 + 0.05 * M; P.facade(f'vg{k}', xg, yf, larg * M, etages=et, couleur=cols[k], rnd=random.Random(20 + k), boutique=k == 0, store=('#c0392b', '#f3ece0')); xg -= larg * M / 2; k += 1
+        xd = -x0
+        for larg, et in ((8, 3), (9, 4)):
+            xd += larg * M / 2 + 0.05 * M; P.facade(f'vd{k}', xd, yf, larg * M, etages=et, couleur=cols[k], rnd=random.Random(20 + k), boutique=k == 3, store=('#2e6f8e', '#f3ece0'), tourelle=k == 2); xd += larg * M / 2; k += 1
+        # en face (contrechamps) : rangée à y = -27M tournée vers +Y
+        xe = -19 * M
+        for j, (larg, et) in enumerate(((8, 4), (10, 3), (9, 5), (11, 4))):
+            xe += larg * M / 2; P.facade(f've{j}', xe, -27 * M, larg * M, etages=et, couleur=cols[(j + 4) % 8], cap=180, rnd=random.Random(40 + j), boutique=j % 2 == 0, store=(('#b5651d', '#f3ece0') if j else ('#7a3b69', '#f3ece0')), tourelle=j == 2, horloge=False); xe += larg * M / 2 + 0.05 * M
+        # côtés de la place
+        for j, (yy, larg, et) in enumerate(((-6 * M, 9, 3), (-16 * M, 10, 4))):
+            P.facade(f'cg{j}', -19 * M, yy, larg * M, etages=et, couleur=cols[(j + 1) % 8], cap=-90, rnd=random.Random(60 + j), boutique=j == 0, store=('#3f7f55', '#f3ece0'))
+            P.facade(f'cd{j}', 19 * M, yy, larg * M, etages=et, couleur=cols[(j + 5) % 8], cap=90, rnd=random.Random(70 + j), boutique=j == 1, store=('#c0392b', '#f3ece0'))
+        for o in bpy.context.scene.collection.all_objects:
+            if o.name.startswith(('ve', 'cg', 'vg')) and o.name[2:3].isdigit(): o.visible_shadow = False
+    # --- mobilier de la place
+    for s in (-1, 1):
+        J.reverbere(f'place_lamp{s}', s * 6.6 * M, -1.3 * M)
+        arbre_rond(f'place_arbre{s}', s * 9.5 * M, -7.5 * M, rnd=random.Random(30 + s))
+    banc('place_banc1', -6.6 * M, -4.2 * M, cap=180 + 25); banc('place_banc2', 7.4 * M, -9.5 * M, cap=180 - 70)
+    P.velo('place_velo', 4.6 * M, yf - 0.75 * M, cap=96, couleur='#58b9a6')
+    P.guirlande('place_guir1', -3 * M, -19 * M, 19 * M, 9.5 * M, n=22); P.guirlande('place_guir2', -12 * M, -19 * M, 19 * M, 10.5 * M, n=22)
+    return mur
+
+
+# ------------------------------------------------------------------ chambre sous les toits, la nuit (style jouet)
+def _image_lune(taille=768):
+    """Ciel de nuit vu par la fenêtre ronde : dégradé bleu, étoiles, grosse lune avec halo."""
+    from PIL import Image, ImageDraw, ImageFilter
+    rnd = random.Random(5); im = Image.new('RGB', (taille, taille)); d = ImageDraw.Draw(im)
+    for y in range(taille):
+        t = y / taille; d.line([(0, y), (taille, y)], fill=(int(18 + 40 * t), int(34 + 62 * t), int(86 + 82 * t)))
+    for _ in range(70):
+        x, y, r = rnd.uniform(0, taille), rnd.uniform(0, taille), rnd.choice((1.5, 2, 2, 3))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(235, 240, 255))
+    halo = Image.new('RGB', (taille, taille), (0, 0, 0)); dh = ImageDraw.Draw(halo); cx, cy, r = taille * 0.6, taille * 0.4, taille * 0.2
+    dh.ellipse([cx - r * 1.5, cy - r * 1.5, cx + r * 1.5, cy + r * 1.5], fill=(70, 90, 130))
+    halo = halo.resize((taille // 4, taille // 4)).filter(ImageFilter.GaussianBlur(taille // 40)).resize((taille, taille))
+    from PIL import ImageChops
+    im = ImageChops.add(im, halo); d = ImageDraw.Draw(im)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(250, 248, 235))
+    for dx, dy, rr in ((-0.3, -0.2, 0.22), (0.25, 0.3, 0.16), (0.3, -0.35, 0.1), (-0.1, 0.4, 0.12)):
+        d.ellipse([cx + (dx - rr) * r, cy + (dy - rr) * r, cx + (dx + rr) * r, cy + (dy + rr) * r], fill=(228, 226, 214))
+    return im
+
+
+def _disque(nom, r, pos, m, n=40, rot=(math.radians(90), 0, 0), parent=None):
+    """Disque plat avec UV (image entière), face vers -Y par défaut."""
+    me = bpy.data.meshes.new(nom); vs = [(math.cos(2 * math.pi * k / n) * r, math.sin(2 * math.pi * k / n) * r, 0) for k in range(n)]
+    me.from_pydata(vs, [], [tuple(range(n))]); me.update(); uv = me.uv_layers.new(name='UVMap')
+    for li, l in enumerate(me.loops): x, y, _ = vs[l.vertex_index]; uv.data[li].uv = (0.5 - x / (2 * r), 0.5 + y / (2 * r))
+    me.materials.append(m); o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(o); o.location = pos; o.rotation_euler = rot
+    if parent: o.parent = parent
+    return o
+
+
+def plancher(nom, x0, y0, x1, y1, rnd=None, larg=0.78, long=(5.0, 9.0), palette=('#9a6843', '#8a5a3a', '#a47148', '#93613e', '#7f5236', '#a87850'), parent=None):
+    """Parquet en vraies lames (une teinte par lame, bords arrondis), lames dans le sens Y, vernis brillant."""
+    import jouet as J
+    rnd = rnd or random.Random(11); verts, faces, cols = [], [], []; pal = [hexc(c) for c in palette]
+    x = x0
+    while x < x1:
+        y = y0 - rnd.uniform(0, long[0])
+        while y < y1:
+            l = rnd.uniform(*long); ya, yb = max(y, y0), min(y + l, y1)
+            if yb - ya > 0.3: J._pierre(verts, faces, cols, x + larg / 2, (ya + yb) / 2, larg / 2 - 0.02, (yb - ya) / 2 - 0.02, 0.12, 0.035, 0, J._teinte(rnd.choice(pal), rnd, 0.06, 0.02))
+            y += l
+        x += larg
+    o = J._objet(nom, verts, faces, cols, J.mat_sommets('parquet3d', rough=0.2, spec=0.7, relief=0.05, echelle=9.0), parent)
+    boite(nom + '_dessous', (x1 - x0 + 1, y1 - y0 + 1, 0.1), ((x0 + x1) / 2, (y0 + y1) / 2, 0.0), mat('parquet_joint', hexc('#3a2618'), 0.9), parent=parent)
+    return o
+
+
+def grenier(rnd=None):
+    """Chambre de Lou sous les toits, la nuit : mur du fond à y = +2,6M (face vers -Y) avec fenêtre ronde + lune, toit en pente à poutres,
+    parquet en lames, lit à gauche (tête contre le mur du fond), table de nuit avec la lanterne, tapis rond, guirlande.
+    On filme vers +Y (pas de mur côté caméra). Lou couché : pos (-1.55M, 0.46M), couche = 2.75, cap 180."""
+    import jouet as J
+    from importer import mat_tissu
+    rnd = rnd or random.Random(21)
+    LX, Y0, Y1, HG, HF = 2.6 * M, -3.2 * M, 2.6 * M, 1.2 * M, 3.5 * M
+    plancher('gr_sol', -LX, Y0, LX, Y1, rnd)
+    # mur du fond : lames verticales peintes en bleu, soubassement crème
+    mur = J.mur_blocs('gr_fond', 2 * LX, HF + 0.5 * M, [], couleur='#51688c', bloc=(1.0, 40.0), ep=0.25, joint=0.05, rnd=random.Random(3), pos=(-LX, Y1, 0), fond='#2b3852', var=0.035)
+    J.mur_blocs('gr_soub', 2 * LX, 1.0 * M, [], couleur='#e9dfc8', bloc=(0.8, 40.0), ep=0.18, joint=0.05, rnd=random.Random(4), pos=(-LX, Y1 - 0.25, 0), fond='#b9aa8c', var=0.03)
+    creme = mat('gr_creme', hexc('#efe6d2'), 0.55); bois = mat('gr_bois', hexc('#6e4a30'), 0.5, grain=0.08, noise_scale=1.5); bois_c = mat('gr_bois_clair', hexc('#b98a5a'), 0.45, grain=0.06, noise_scale=1.5)
+    boite('gr_cimaise', (2 * LX, 0.16, 0.22), (0, Y1 - 0.48, 1.0 * M + 0.1), creme, biseau=0.05)
+    boite('gr_plinthe', (2 * LX, 0.14, 0.4), (0, Y1 - 0.5, 0.26), creme, biseau=0.04)
+    for o in bpy.context.scene.collection.all_objects:
+        if o.name.startswith(('gr_fond', 'gr_soub')): o.visible_shadow = False
+    # murs bas des côtés + toit en pente (deux pans) + poutres
+    murb = mat('gr_mur_bleu', hexc('#51688c'), 0.85, grain=0.03); pan = mat('gr_pan', hexc('#647b9e'), 0.85, grain=0.03)
+    pente = math.atan2(HF - HG, LX); lp = math.hypot(LX, HF - HG)
+    for s in (-1, 1):
+        boite(f'gr_cote{s}', (0.3, Y1 - Y0, HG), (s * (LX + 0.15), (Y0 + Y1) / 2, HG / 2), murb)
+        boite(f'gr_plinthe_c{s}', (0.14, Y1 - Y0, 0.4), (s * (LX - 0.07), (Y0 + Y1) / 2, 0.26), creme, biseau=0.04)
+        boite(f'gr_pan{s}', (lp + 0.6, Y1 - Y0, 0.2), (s * LX / 2, (Y0 + Y1) / 2, (HG + HF) / 2 + 0.12), pan, rot=(0, s * pente, 0))
+        for k, y in enumerate([Y1 - 0.35 - j * 1.15 * M for j in range(6)]):
+            boite(f'gr_chevron{s}_{k}', (lp + 0.3, 0.42, 0.42), (s * LX / 2, y, (HG + HF) / 2 - 0.12), bois, rot=(0, s * pente, 0), biseau=0.05)
+        boite(f'gr_sabliere{s}', (0.5, Y1 - Y0, 0.45), (s * (LX - 0.25), (Y0 + Y1) / 2, HG - 0.1), bois, biseau=0.05)
+    boite('gr_faitage', (0.55, Y1 - Y0, 0.55), (0, (Y0 + Y1) / 2, HF - 0.3), bois, biseau=0.06)
+    # fenêtre ronde : ciel + lune lumineux, cadre, croisillons
+    fx, fz, fr = 0.95 * M, 1.95 * M, 0.72 * M
+    ciel = _mat_pil('gr_lune', _image_lune(), emission=2.6)
+    d = _disque('gr_vitre', fr, (fx, Y1 - 0.3, fz), ciel); d.visible_shadow = False
+    bpy.ops.mesh.primitive_torus_add(major_radius=fr, minor_radius=0.2, major_segments=40, minor_segments=10, location=(fx, Y1 - 0.4, fz), rotation=(math.radians(90), 0, 0))
+    t = bpy.context.object; t.name = 'gr_cadre'; t.data.materials.append(creme)
+    for p in t.data.polygons: p.use_smooth = True
+    boite('gr_croix_v', (0.14, 0.16, 2 * fr), (fx, Y1 - 0.42, fz), creme); boite('gr_croix_h', (2 * fr, 0.16, 0.14), (fx, Y1 - 0.42, fz), creme)
+    boite('gr_appui', (2 * fr * 0.8, 0.5, 0.14), (fx, Y1 - 0.55, fz - fr - 0.16), creme, biseau=0.04)
+    # clair de lune : projecteur placé derrière le mur, dont le cône épouse la fenêtre (les croisillons dessinent une croix au sol)
+    D = 3.2 * M; cible = Vector((0.15 * M, 0.2 * M, 0.0)); centre = Vector((fx, Y1 - 0.42, fz)); dirv = (centre - cible).normalized(); src = centre + dirv * D
+    sp = bpy.data.lights.new('gr_lune_spot', 'SPOT'); sp.energy = 60000; sp.color = hexc('#9dbcff'); sp.spot_size = 2 * math.atan((fr * 0.97) / D); sp.spot_blend = 0.08; sp.shadow_soft_size = 0.12
+    so = bpy.data.objects.new('gr_lune_spot', sp); bpy.context.scene.collection.objects.link(so); so.location = src
+    so.rotation_euler = (-dirv).to_track_quat('-Z', 'Y').to_euler()
+    # lueur bleue générale venant de la fenêtre (douce, sans ombre dure) + léger débouchage côté caméra
+    la = bpy.data.lights.new('gr_fenetre', 'AREA'); la.energy = 2600; la.color = hexc('#6f93e6'); la.size = 1.6 * M; la.specular_factor = 0.0
+    lo = bpy.data.objects.new('gr_fenetre', la); bpy.context.scene.collection.objects.link(lo); lo.location = (fx, Y1 - 0.8, fz); lo.rotation_euler = (math.radians(-70), 0, math.radians(20))
+    lb = bpy.data.lights.new('gr_debouche', 'AREA'); lb.energy = 900; lb.color = hexc('#5c78c8'); lb.size = 3.0 * M; lb.specular_factor = 0.0; lb.use_shadow = False
+    bo = bpy.data.objects.new('gr_debouche', lb); bpy.context.scene.collection.objects.link(bo); bo.location = (0.8 * M, Y0 + 0.5 * M, 2.0 * M); bo.rotation_euler = (math.radians(62), 0, math.radians(8))
+    # lit (tête contre le mur du fond, à gauche)
+    bx, by0, by1, zl = -1.55 * M, 0.35 * M, Y1 - 0.6, 0.42 * M
+    drap = mat_tissu('gr_drap', hexc('#f3efe6'), grain=0.03); couette = mat_tissu('gr_couette', hexc('#3f6fa3'), grain=0.08); revers = mat_tissu('gr_revers', hexc('#f1e7d0'), grain=0.04)
+    boite('lit_cadre', (1.3 * M, by1 - by0, 0.3 * M), (bx, (by0 + by1) / 2, zl - 0.12 * M), bois_c, biseau=0.06)
+    for sx in (-1, 1):
+        for yy, hh in ((by0 + 0.12, 0.72 * M), (by1 - 0.12, 1.22 * M)):
+            boite(f'lit_pied{sx}{yy:.0f}', (0.34, 0.34, hh), (bx + sx * 0.6 * M, yy, hh / 2), bois_c, biseau=0.07)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.22, segments=14, ring_count=8, location=(bx + sx * 0.6 * M, yy, hh + 0.14)); o = bpy.context.object; o.name = f'lit_boule{sx}{yy:.0f}'; o.data.materials.append(mat('laiton', hexc('#d8a640'), 0.25, metal=1.0))
+            for p in o.data.polygons: p.use_smooth = True
+    boite('lit_tete', (1.2 * M, 0.22, 0.78 * M), (bx, by1 - 0.1, 0.72 * M), bois_c, biseau=0.08)
+    boite('lit_pied_p', (1.2 * M, 0.2, 0.36 * M), (bx, by0 + 0.1, 0.5 * M), bois_c, biseau=0.07)
+    from importer import _rond
+    _rond(boite('lit_matelas', (1.16 * M, by1 - by0 - 0.3, 0.3 * M), (bx, (by0 + by1) / 2, zl + 0.1 * M), drap, biseau=0.22), 3)
+    _rond(boite('lit_oreiller', (0.95 * M, 0.52 * M, 0.55), (bx, by1 - 0.42 * M, zl + 0.3 * M), drap, biseau=0.25), 4)
+    _rond(boite('lit_couette', (1.3 * M, 1.42 * M, 1.5), (bx, by0 + 0.76 * M, zl + 0.42 * M), couette, biseau=0.45), 4)
+    _rond(boite('lit_revers', (1.31 * M, 0.3 * M, 1.56), (bx, by0 + 1.5 * M, zl + 0.42 * M), revers, biseau=0.4), 4)
+    for k in range(7):  # étoiles brodées sur la couette (petits losanges jaunes)
+        ex, ey = bx + rnd.uniform(-0.45, 0.45) * M, by0 + rnd.uniform(0.2, 1.2) * M
+        boite(f'lit_etoile{k}', (0.3, 0.3, 0.05), (ex, ey, zl + 0.42 * M + 0.76), mat('gr_etoile', hexc('#f2c84b'), 0.6), rot=(0, 0, math.radians(45)))
+    # table de nuit + lanterne de Lou (allumée doucement), cadre photo
+    tx, ty = bx + 0.98 * M, by1 - 0.3 * M
+    boite('gr_tn', (0.6 * M, 0.5 * M, 0.62 * M), (tx, ty, 0.31 * M), bois_c, biseau=0.06)
+    boite('gr_tn_tiroir', (0.5 * M, 0.04, 0.2 * M), (tx, ty - 0.25 * M - 0.02, 0.42 * M), bois, biseau=0.02)
+    cylindre('gr_tn_bouton', 0.07, 0.08, (tx, ty - 0.25 * M - 0.07, 0.42 * M), mat('laiton', hexc('#d8a640'), 0.25, metal=1.0), 10, rot=(math.radians(90), 0, 0))
+    lan = lanterne_posee('gr_lanterne', (tx - 0.05 * M, ty - 0.02 * M, 0.62 * M), 0.55, 1.0)
+    lan['lum'].energy = 420; lan['lum'].shadow_soft_size = 0.6
+    try: lan['lum'].use_shadow = True
+    except Exception: pass
+    # sweat rouge et écharpe jaune accrochés au mur (identité de Lou)
+    px, pz = -0.35 * M, 1.72 * M
+    boite('gr_patere', (1.5, 0.12, 0.2), (px, Y1 - 0.5, pz + 0.55), bois, biseau=0.04)
+    _rond(boite('gr_sweat', (1.35, 0.3, 1.9), (px - 0.25, Y1 - 0.62, pz - 0.5), mat_tissu('gr_sweat_m', hexc('#b3271f')), biseau=0.12), 3)
+    boite('gr_echarpe', (0.34, 0.2, 2.3), (px + 0.5, Y1 - 0.62, pz - 0.65), mat_tissu('gr_echarpe_m', (0.93, 0.66, 0.08)), biseau=0.06)
+    # tapis rond à anneaux
+    cxr, cyr = 0.55 * M, 0.1 * M
+    for k, (rr, c) in enumerate(((1.45 * M, '#e9dfc8'), (1.2 * M, '#3f6fa3'), (0.92 * M, '#e9dfc8'), (0.62 * M, '#c8553d'), (0.3 * M, '#e9dfc8'))):
+        cylindre(f'gr_tapis{k}', rr, 0.05, (cxr, cyr, 0.14 + k * 0.012), mat_tissu(f'gr_tapis_m{c}', hexc(c), grain=0.1), 48)
+    # coffre à jouets, livres, chaussons, cheval à bascule simplifié = quelques volumes colorés
+    boite('gr_coffre', (1.1 * M, 0.6 * M, 0.5 * M), (1.85 * M, Y1 - 0.75 * M, 0.25 * M), mat('gr_coffre_m', hexc('#c8553d'), 0.5), biseau=0.08)
+    boite('gr_coffre_couv', (1.14 * M, 0.64 * M, 0.1 * M), (1.85 * M, Y1 - 0.75 * M, 0.55 * M), mat('gr_coffre_c', hexc('#e9c46a'), 0.5), biseau=0.06)
+    for k, c in enumerate(['#e76f51', '#2a9d8f', '#e9c46a', '#5b7fbd']):
+        boite(f'gr_livre{k}', (0.9 - k * 0.08, 0.7, 0.16), (1.85 * M + rnd.uniform(-0.2, 0.2), Y1 - 0.75 * M, 0.6 * M + 0.1 + k * 0.17), mat('gr_livre_' + c, hexc(c), 0.6), rot=(0, 0, rnd.uniform(-0.3, 0.3)), biseau=0.03)
+    for s in (-1, 1): _rond(boite(f'gr_chausson{s}', (0.5, 0.9, 0.34), (bx + 0.85 * M + s * 0.32, 0.9 * M, 0.3), mat_tissu('gr_chausson_m', hexc('#c8553d')), rot=(0, 0, s * 0.12), biseau=0.15), 3)
+    # guirlande de petites lumières chaudes le long du mur du fond
+    amp = mat('gr_ampoule', hexc('#ffe2a8'), 0.3, emission=(hexc('#ffc46a'), 7.0)); fil = mat('gr_fil', hexc('#2a2a30'), 0.6)
+    n = 13
+    for k in range(n):
+        u = k / (n - 1); gx = -LX + 0.5 + u * (2 * LX - 1.0); gz = HG + 0.55 * M + (1 - abs(2 * u - 1)) * (HF - HG - 1.25 * M) - 0.5 * math.sin(math.pi * ((u * 4) % 1))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, segments=10, ring_count=6, location=(gx, Y1 - 0.45, gz)); o = bpy.context.object; o.name = f'gr_amp{k}'; o.data.materials.append(amp)
+    return mur
