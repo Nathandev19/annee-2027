@@ -304,7 +304,7 @@ ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}'
        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
 for gi, gg in enumerate(groupes):
     fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
-    fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6)
+    fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6, MI['scenes'][mots[gg[-1]]['s']]['b'])   # jamais de sous-titre qui déborde sur le plan de la scène suivante
     txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
     ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
 open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')

@@ -23,7 +23,10 @@ def police(taille):
 im = Image.open(src).convert('RGB').resize((1080, 1920), Image.LANCZOS)
 # assombrissement progressif du haut (lisibilité du titre)
 voile = Image.new('L', (1, 1920))
-for y in range(1920): voile.putpixel((0, y), int(max(0, 1 - y / (Y0 + 620)) * 190))
+if Y0 > 960:  # titre en bas de l'image : on assombrit le bas (le visage reste clair en haut)
+    for y in range(1920): voile.putpixel((0, y), int(max(0, min(1, (y - (Y0 - 380)) / 640)) * 185))
+else:
+    for y in range(1920): voile.putpixel((0, y), int(max(0, 1 - y / (Y0 + 620)) * 190))
 voile = voile.resize((1080, 1920))
 im = Image.composite(Image.new('RGB', im.size, (8, 10, 20)), im, voile)
 d = ImageDraw.Draw(im)
