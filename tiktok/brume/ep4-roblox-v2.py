@@ -185,5 +185,10 @@ plans = [
    [lou(pos=[st(0, -2), st(0, 3.5)], expr="joie", bras=LEVE_G, lanterne=1.0)] + foule(sans=("remy", "ben", "theo", "zoe"))),
  P(9, 2.0, "cour", "couchant", LANT(0, 3.5 * M, d=1.3, zoom=0.3), [lou(pos=st(0, 3.5), cap=0, expr="sourire", lanterne=[[0, 1.0], [0.5, 2.0], [0.8, 4.0]])]),
 ]
-json.dump({"motsCles": ["lanterne", "Malo", "brille", "pense", "lui", "école", "allumée", "soir"], "plans": plans}, open(out, "w"), ensure_ascii=False, indent=0)
+# bruitages calés sur les plans (son_episode.py) : plan = index 0-based, frac = position dans le plan
+SONS = [dict(plan=5, frac=0.4, son="sparkle", vol=0.45), dict(plan=7, frac=0.0, son="lanterne_clignote", vol=0.4), dict(plan=9, frac=0.0, son="lanterne_clignote", vol=0.3),
+        dict(plan=10, frac=0.0, son="pop", vol=0.5), dict(plan=18, frac=0.0, son="pop", vol=0.5), dict(plan=22, frac=0.45, son="lueur", vol=0.2),
+        dict(plan=24, frac=0.0, son="pop", vol=0.5), dict(plan=25, frac=0.0, son="embrasement", vol=0.22), dict(plan=26, frac=0.0, son="sparkle", vol=0.4),
+        dict(plan=29, frac=0.2, son="pop", vol=0.4), dict(plan=32, frac=0.45, son="chime", vol=0.3), dict(plan=34, frac=0.5, son="chime", vol=0.6)]
+json.dump({"motsCles": ["lanterne", "Malo", "brille", "pense", "lui", "école", "allumée", "soir"], "plans": plans, "sons": SONS}, open(out, "w"), ensure_ascii=False, indent=0)
 print(len(plans), "plans")
