@@ -1,0 +1,97 @@
+@AGENTS.md
+
+# Ton année 2027 (ton2027.app)
+
+Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'il devient faux, corrige-le dans la même pull request que le changement. **Ce dépôt est public** : jamais de clé, mot de passe, email de client ni chiffre de vente, ici ou ailleurs dans le code.
+
+## Le produit
+
+- Un rapport personnel sur l'année 2027 (signe solaire + numérologie), vendu **6,99 €, une seule fois, sans abonnement**. Livré à l'écran et par email, avec un PDF, en 2 minutes environ.
+- Le public vient surtout de TikTok, sur téléphone. Tout se conçoit et se vérifie d'abord sur un écran de téléphone.
+- Parcours : choix du signe, prénom, date de naissance, signe révélé, envie, situation amoureuse, calcul, aperçu gratuit, paiement Stripe, rapport. Sous l'offre, un aperçu gratuit par email pour ceux qui n'achètent pas.
+- On juge un changement à ce qui fait acheter, chiffres de `/admin` à l'appui, pas au goût. Pas de conclusion sur une poignée de visiteurs.
+
+## Limites à ne jamais franchir
+
+- **C'est un divertissement**, et c'est écrit sur l'accueil, dans les CGV et dans les emails. Aucune promesse de voyance, aucune prédiction présentée comme certaine.
+- Ne jamais viser des personnes vulnérables (deuil, maladie, détresse, dettes, rupture douloureuse) ni jouer sur la peur.
+- Jamais de prédiction de maladie, d'accident, de décès ou de rupture certaine. Aucun conseil médical, juridique ou d'investissement. Ces règles sont dans `SYSTEM` (`lib/report.ts`) : on peut les renforcer, pas les affaiblir.
+- Pas de faux avis, de faux compteur de ventes, de fausse promo ni de faux compte à rebours. Le décompte de l'accueil est vrai : ce sont les jours avant le 1er janvier 2027. Léa, dans l'exemple, est toujours présentée comme fictive.
+- Le prix est affiché avant le paiement et il est égal au montant débité.
+- La case CGV + renonciation à la rétractation reste obligatoire et décochée par défaut. Sa date part dans les métadonnées Stripe (`renonciation_retractation`) : c'est la preuve légale.
+- Un client qui a payé reçoit son rapport ou est remboursé.
+
+## Ton des textes
+
+- Français, tutoiement, phrases courtes et concrètes, comme une amie qui connaît l'astrologie. Écriture inclusive avec le point médian quand il le faut (« né·e »).
+- Rien qui sonne « IA » : pas de tiret cadratin, pas d'emoji sur le site, pas de « voyage », « univers », « vibrations », « et si… ». La liste complète est dans `SYSTEM` (`lib/report.ts`) et vaut aussi pour les textes du site.
+- Visuel : nuit étoilée, or, constellations, titres en Fraunces, texte en IBM Plex Sans. Couleurs dans `:root` de `app/globals.css`.
+
+## Où sont les choses
+
+| Quoi | Où |
+| --- | --- |
+| Accueil, FAQ | `app/page.tsx` |
+| Quiz, aperçu, offre, formulaire de paiement, cadeau | `app/Parcours.tsx` |
+| Carte 2027, courbe, constellations | `app/Composants.tsx` |
+| Page du rapport et attente | `app/rapport/[sessionId]/`, `app/VueRapport.tsx` |
+| PDF | `lib/pdf.tsx`, polices dans `polices/` |
+| Calculs du signe et de la numérologie (sans IA) | `lib/astro.ts` |
+| Consigne donnée à l'IA et format du rapport | `lib/report.ts` |
+| Commande : génération, email, reprise après erreur | `lib/commande.ts` |
+| Prix, nom, infos légales | `lib/config.ts` |
+| Création du paiement / confirmation par Stripe | `app/api/checkout/` / `app/api/stripe-webhook/` |
+| Trafic et ventes | `app/admin/`, `app/api/suivi/`, `lib/suivi-client.ts` |
+| Tables de la base | `supabase/schema.sql` |
+| Vérification avant livraison | `verification/` |
+| Images et vidéos TikTok | `tiktok/` (indépendant du site) |
+
+## Conventions du code
+
+- Next.js (App Router), React, TypeScript strict, CSS simple. Pas de Tailwind ni de bibliothèque d'interface ; on évite d'ajouter des dépendances.
+- Noms et commentaires en français. Un commentaire explique pourquoi, pas quoi.
+- Le prix ne s'écrit jamais en dur dans le site : `PRIX_AFFICHE` et `PRIX_CENTIMES` (`lib/config.ts`).
+- Les clients Stripe, Supabase et Resend se créent dans `lib/clients.ts`, côté serveur seulement.
+- `assurerRapport` (`lib/commande.ts`) est appelée à la fois par le webhook et par la page du rapport. La clé primaire `session_id` garantit une seule génération et un seul email : ne pas casser ça.
+- L'aperçu gratuit et le rapport payé montrent la même courbe d'énergie (`moisDe2027`).
+- Une nouvelle étape du suivi se déclare dans `ETAPES` (`app/api/suivi/route.ts`) et dans `TUNNEL` (`app/admin/page.tsx`).
+- Changer la base = modifier `supabase/schema.sql` **et** appliquer le changement dans Supabase avant la mise en ligne.
+
+## Vérifier avant de livrer
+
+```
+npm ci
+npm run verifier
+```
+
+Lance les règles de code, le build, puis de vrais parcours client sur le site avec de faux Stripe, Supabase, OpenAI et Resend. Aucune clé nécessaire, aucun service réel touché, moins d'une minute.
+
+- Obligatoire avant toute pull request qui touche au site. Écris le résultat dans la description.
+- Pour un changement visible, regarde aussi les captures dans `verification/captures/`.
+- Un nouveau comportement du tunnel d'achat = un nouveau contrôle dans `verification/verifier.mjs`.
+- Un contrôle qui échoue se corrige dans le site, sauf si le comportement voulu a changé. On ne le retire pas pour passer au vert.
+
+Détails et limites : `verification/README.md`.
+
+## Mise en ligne
+
+- Vercel : fusionner dans `main` met en ligne sur ton2027.app. Il n'y a pas d'étape entre les deux.
+- Donc : une branche, une pull request, `npm run verifier` au vert, puis l'accord de Nathan pour fusionner.
+- Nathan ne code pas : décris-lui un changement en une ou deux phrases, par ce qu'un visiteur verra.
+
+## Variables d'environnement
+
+Elles vivent dans Vercel et c'est Nathan qui saisit les secrets. Ne jamais demander, afficher ni enregistrer une valeur.
+
+| Nom | Rôle |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Adresse du site (retours de Stripe, liens des emails) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Paiement |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Base de données |
+| `OPENAI_API_KEY` | Écriture du rapport |
+| `OPENAI_MODEL`, `OPENAI_EFFORT` | Facultatifs : modèle et niveau de réflexion (valeurs par défaut dans `lib/report.ts`) |
+| `ANTHROPIC_API_KEY` | Utilisée seulement si `OPENAI_API_KEY` est absente |
+| `RESEND_API_KEY`, `EMAIL_EXPEDITEUR` | Emails |
+| `PRIX_CENTIMES` | Facultatif, 699 par défaut |
+| `ADMIN_MOT_DE_PASSE` | Accès à `/admin` |
+| `LEGAL_NOM`, `LEGAL_SIRET`, `LEGAL_ADRESSE`, `LEGAL_EMAIL` | Mentions légales et CGV |

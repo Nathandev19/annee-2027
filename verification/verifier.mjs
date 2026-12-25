@@ -1,0 +1,360 @@
+// Vérification complète avant livraison : npm run verifier
+// 1. règles de code + types + build ; 2. le vrai site, lancé en local contre de faux Stripe, Supabase,
+// OpenAI et Resend ; 3. les parcours d'un client, dont un achat entier dans un navigateur de téléphone.
+// Aucune clé nécessaire, aucun service réel touché. Voir README.md dans ce dossier.
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { mkdirSync, rmSync } from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { demarrerFauxServices } from "./faux-services.mjs";
+
+const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CAPTURES = path.join(RACINE, "verification", "captures");
+const rapide = process.argv.includes("--sans-build"); // réutilise le dernier build de la vérification
+const require = createRequire(import.meta.url);
+
+function chargerPlaywright() {
+  for (const nom of ["playwright", "@playwright/test"]) {
+    try {
+      return require(nom);
+    } catch {}
+  }
+  console.error("Playwright est introuvable. Il est déjà installé dans les sessions Claude dans le cloud ; ailleurs : npm i -g playwright && npx playwright install chromium, puis NODE_PATH=$(npm root -g).");
+  process.exit(2);
+}
+const { chromium, devices } = chargerPlaywright();
+
+const portLibre = () =>
+  new Promise((ok, ko) => {
+    const s = net.createServer().once("error", ko).listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => ok(port));
+    });
+  });
+
+function lancer(nom, bin, args, env) {
+  const debut = Date.now();
+  return new Promise((ok, ko) => {
+    const p = spawn(process.execPath, [path.join(RACINE, "node_modules", bin), ...args], { cwd: RACINE, env: { ...process.env, ...env } });
+    let sortie = "";
+    p.stdout.on("data", (d) => (sortie += d));
+    p.stderr.on("data", (d) => (sortie += d));
+    p.on("close", (code) => {
+      if (code) return ko(new Error(`${nom} a échoué :\n${sortie}`));
+      console.log(`✓ ${nom} (${Math.round((Date.now() - debut) / 1000)} s)`);
+      ok();
+    });
+  });
+}
+
+// Le site est toujours testé sur ce port : l'adresse est figée dans le build.
+const PORT_SITE = Number(process.env.PORT_VERIFICATION ?? 3227);
+const SITE = `http://localhost:${PORT_SITE}`;
+const SECRET_WEBHOOK = "whsec_verification";
+const MDP_ADMIN = "mot-de-passe-de-verification";
+const PRIX = 699;
+
+const ENV_SITE = {
+  NEXT_TELEMETRY_DISABLED: "1",
+  NEXT_PUBLIC_SITE_URL: SITE,
+  PRIX_CENTIMES: String(PRIX),
+  LEGAL_NOM: "Vendeur Test", LEGAL_SIRET: "00000000000000", LEGAL_ADRESSE: "1 rue du Test", LEGAL_EMAIL: "contact@exemple.test",
+};
+
+let echecs = 0;
+async function controle(nom, fn) {
+  const debut = Date.now();
+  try {
+    await fn();
+    console.log(`✓ ${nom} (${((Date.now() - debut) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    echecs++;
+    console.log(`✗ ${nom}\n    ${String(e?.stack ?? e).split("\n").slice(0, 8).join("\n    ")}`);
+  }
+}
+async function jusqua(quoi, fn, ms = 15000) {
+  const fin = Date.now() + ms;
+  for (;;) {
+    const r = await fn();
+    if (r) return r;
+    if (Date.now() > fin) throw new Error(`Rien après ${ms / 1000} s : ${quoi}`);
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+}
+
+async function principal() {
+  const env = { ...ENV_SITE };
+  if (!rapide) {
+    await Promise.all([
+      lancer("Règles de code (oxlint)", "oxlint/bin/oxlint", ["--deny-warnings"], {}),
+      lancer("Build du site, types compris", "next/dist/bin/next", ["build"], env),
+    ]);
+  }
+
+  const portFaux = await portLibre();
+  const faux = await demarrerFauxServices({ port: portFaux, site: SITE, secretWebhook: SECRET_WEBHOOK });
+  const { etat } = faux;
+  let journal = "";
+  const serveur = spawn(process.execPath, [path.join(RACINE, "node_modules/next/dist/bin/next"), "start", "-p", String(PORT_SITE)], {
+    cwd: RACINE,
+    env: {
+      ...process.env,
+      ...env,
+      NODE_OPTIONS: `--import ${pathToFileURL(path.join(RACINE, "verification/coupe-reseau.mjs"))}`,
+      FAUX_SERVICES_URL: faux.url,
+      STRIPE_SECRET_KEY: "sk_test_verification",
+      STRIPE_WEBHOOK_SECRET: SECRET_WEBHOOK,
+      SUPABASE_URL: faux.url,
+      SUPABASE_SERVICE_ROLE_KEY: "verification",
+      OPENAI_API_KEY: "verification",
+      OPENAI_BASE_URL: `${faux.url}/openai`,
+      RESEND_API_KEY: "re_verification",
+      RESEND_BASE_URL: `${faux.url}/resend`,
+      EMAIL_EXPEDITEUR: "Test <test@exemple.test>",
+      ADMIN_MOT_DE_PASSE: MDP_ADMIN,
+      VERCEL_ENV: "",
+    },
+  });
+  serveur.stdout.on("data", (d) => (journal += d));
+  serveur.stderr.on("data", (d) => (journal += d));
+  let arrete = false;
+  serveur.on("close", () => (arrete = true));
+
+  let navigateur;
+  try {
+    await jusqua("démarrage du site", async () => {
+      if (arrete) throw new Error("Le site ne démarre pas (port déjà pris ?)");
+      return fetch(`${SITE}/cgv`).then((r) => r.ok, () => false);
+    }, 20000);
+    navigateur = await chromium.launch();
+    rmSync(CAPTURES, { recursive: true, force: true });
+    mkdirSync(CAPTURES, { recursive: true });
+    // Chaque parcours a ses propres clients et commandes : ils peuvent tourner en même temps.
+    await Promise.all([
+      controle("Pages publiques", () => pagesPubliques()),
+      controle("Achat complet sur téléphone : quiz, paiement, rapport, PDF, email", () => achatComplet(navigateur, faux)),
+      controle("Paiement annulé : le client retrouve son résultat", () => paiementAnnule(navigateur, faux)),
+      controle("Aperçu offert par email", () => cadeau(navigateur, faux)),
+      controle("Commandes invalides ou non payées refusées", () => refus(faux)),
+      controle("Webhook Stripe reçu deux fois : un seul rapport, un seul email, une seule vente", () => doubleWebhook(faux)),
+      controle("Panne de l'IA : la commande est relancée et livrée", () => panneIA(faux)),
+      controle("Suivi du trafic : seuls les vrais visiteurs comptent", () => suivi(faux)),
+      controle("Page admin protégée par mot de passe", () => admin(navigateur)),
+    ]);
+    await controle("Aucun appel à un service non prévu", async () => {
+      assert.deepEqual(etat.nonImites, []);
+      assert.ok(!journal.includes("sortie réseau bloquée"), "le site a tenté de joindre internet");
+    });
+  } finally {
+    await navigateur?.close();
+    serveur.kill();
+    faux.arreter();
+  }
+  if (echecs) {
+    console.log(`\n${echecs} contrôle(s) en échec. Journal du site :\n${journal.slice(-4000)}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`\nTout est bon. Captures à regarder : verification/captures/`);
+  }
+}
+
+// --- Parcours ---
+
+async function ouvrir(navigateur) {
+  const contexte = await navigateur.newContext({ ...devices["iPhone 13"], defaultBrowserType: undefined, locale: "fr-FR", acceptDownloads: true });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && erreurs.push(m.text()));
+  return { contexte, page, erreurs };
+}
+
+async function faireLeQuiz(page, prenom) {
+  await page.goto(SITE);
+  await page.getByRole("button", { name: /Poissons/ }).click();
+  await page.getByPlaceholder("Ton prénom").fill(prenom);
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel(/Date de naissance/).fill("31022001"); // le 31 février n'existe pas
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByText("Écris ta date comme ça").waitFor();
+  await page.getByLabel(/Date de naissance/).fill("14032001");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("heading", { name: "Tu es Poissons" }).waitFor();
+  await page.getByRole("button", { name: "Voir la suite" }).click();
+  await page.getByRole("button", { name: "L'argent et le travail" }).click();
+  await page.locator(".choix-btn").first().click();
+  await page.getByText("Ta carte 2027 est prête").waitFor();
+}
+
+async function commander(page, email) {
+  const offre = page.locator("#commande");
+  await offre.locator("input[name=email]").fill(email);
+  await offre.locator("input[name=accord]").check();
+  const bouton = offre.getByRole("button", { name: /Recevoir mon rapport/ });
+  assert.match(await bouton.innerText(), /6,99\s€/, "le prix affiché n'est pas 6,99 €");
+  await bouton.click();
+  await page.getByRole("heading", { name: "Faux Stripe" }).waitFor();
+  assert.equal(await page.locator("#montant").innerText(), String(PRIX), "le montant envoyé à Stripe n'est pas le prix affiché");
+}
+
+async function achatComplet(navigateur, { etat }) {
+  const { contexte, page, erreurs } = await ouvrir(navigateur);
+  await faireLeQuiz(page, "Zoé");
+  await page.screenshot({ path: path.join(CAPTURES, "1-resultat.png"), fullPage: true });
+  await commander(page, "zoe@exemple.test");
+  await page.getByRole("button", { name: "Payer" }).click();
+  await page.getByRole("heading", { name: "Ton rapport s'écrit" }).waitFor();
+  await page.locator("article.rapport").waitFor({ timeout: 30000 });
+  const texte = await page.locator("article.rapport").innerText();
+  for (const mois of ["Janvier", "Juin", "Juillet", "Décembre"]) assert.match(texte, new RegExp(mois, "i"), `${mois} manque dans le rapport`);
+  await page.screenshot({ path: path.join(CAPTURES, "2-rapport.png"), fullPage: true });
+
+  const id = page.url().split("/").pop();
+  const pdf = await fetch(`${SITE}/api/pdf/${id}`);
+  const octets = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(pdf.status, 200);
+  assert.ok(octets.subarray(0, 5).toString() === "%PDF-" && octets.length > 20000, "le PDF est vide ou abîmé");
+  await page.getByRole("button", { name: "Enregistrer mon rapport en PDF" }).waitFor();
+
+  const s = etat.sessions.get(id);
+  assert.equal(s.parametres["line_items[0][price_data][currency]"], "eur");
+  assert.equal(s.metadata.envie, "argent");
+  assert.ok(s.metadata.renonciation_retractation, "la preuve de renonciation à la rétractation manque");
+  const email = await jusqua("email du rapport", () => etat.emails.find((e) => e.to === "zoe@exemple.test"));
+  assert.ok(email.html.includes(`${SITE}/rapport/${id}`), "le lien du rapport manque dans l'email");
+  assert.equal(email.attachments?.length, 1, "le PDF n'est pas joint à l'email");
+  const appels = etat.appelsIA.filter((a) => a.consigne.includes("Prénom : Zoé\n"));
+  assert.equal(appels.length, 4, "le rapport doit être écrit une seule fois, en 4 parties");
+  assert.match(appels[0].consigne, /veut le plus en 2027 : l'argent et le travail/);
+  assert.match(appels[0].instructions, /divertissement/);
+  assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
+  await contexte.close();
+}
+
+async function paiementAnnule(navigateur, { etat }) {
+  const { contexte, page, erreurs } = await ouvrir(navigateur);
+  await faireLeQuiz(page, "Inès");
+  await commander(page, "ines@exemple.test");
+  await page.getByRole("link", { name: "Annuler" }).click();
+  await page.getByText("Paiement annulé").waitFor();
+  await page.getByRole("heading", { name: /Inès, 2027 est ton/ }).waitFor();
+  assert.ok(!etat.tables.rapports.some((r) => r.prenom === "Inès"), "un rapport a été créé sans paiement");
+  assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
+  await contexte.close();
+}
+
+async function cadeau(navigateur, { etat }) {
+  const { contexte, page, erreurs } = await ouvrir(navigateur);
+  await faireLeQuiz(page, "Maya");
+  const bloc = page.locator("form.cadeau");
+  await bloc.getByLabel("Ton email").fill("maya@exemple.test");
+  await bloc.getByRole("button", { name: "Recevoir mon aperçu gratuit" }).click();
+  await page.getByText("C'est envoyé").waitFor();
+  const email = etat.emails.find((e) => e.to === "maya@exemple.test");
+  assert.match(email.html, /6,99 €/);
+  assert.match(email.html, /divertissement/);
+  assert.match(email.html, /stop/, "le moyen de se désinscrire manque");
+  await jusqua("contact Resend", () => etat.contacts.some((c) => c.email === "maya@exemple.test"));
+  assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
+  await contexte.close();
+}
+
+async function pagesPubliques() {
+  const lire = async (chemin) => {
+    const r = await fetch(SITE + chemin);
+    assert.equal(r.status, 200, `${chemin} répond ${r.status}`);
+    return r.text();
+  };
+  const [accueil, signe, exemple, cgv] = await Promise.all(["/", "/?signe=scorpion", "/exemple", "/cgv", "/mentions-legales"].map(lire));
+  assert.match(accueil, /Divertissement fondé sur l(&#x27;|')astrologie/, "la mention divertissement manque sur l'accueil");
+  assert.match(accueil, /6,99 €/);
+  assert.match(signe, /Scorpion<\/span>, que te réserve 2027/);
+  assert.match(exemple, /personnage fictif/);
+  assert.match(cgv, /6,99 €/);
+}
+
+async function creerCommande({ etat }, prenom, extra = {}) {
+  const corps = new URLSearchParams({ prenom, date_naissance: "1998-11-02", email: `${prenom.toLowerCase()}@exemple.test`, accord: "on", envie: "amour", situation: "", visiteur: `visiteur-${prenom}`, ...extra });
+  const r = await fetch(`${SITE}/api/checkout`, { method: "POST", body: corps, redirect: "manual" });
+  const ou = r.headers.get("location") ?? "";
+  return { statut: r.status, ou, session: etat.sessions.get(ou.split("/").pop()) };
+}
+const generer = (sessionId) =>
+  fetch(`${SITE}/api/generate`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }) }).then((r) => r.json());
+
+async function refus(faux) {
+  assert.match((await creerCommande(faux, "Refus", { accord: "" })).ou, /erreur=formulaire/);
+  assert.match((await creerCommande(faux, "Refus", { email: "" })).ou, /erreur=formulaire/);
+  assert.match((await creerCommande(faux, "Refus", { date_naissance: "2001-02-31" })).ou, /erreur=date/);
+  const { session } = await creerCommande(faux, "Impayé");
+  assert.equal((await generer(session.id)).statut, "non_paye", "un rapport est livré sans paiement");
+  assert.equal((await fetch(`${SITE}/api/pdf/${session.id}`)).status, 404);
+  const fausse = await fetch(`${SITE}/api/stripe-webhook`, { method: "POST", headers: { "stripe-signature": "t=1,v1=faux" }, body: "{}" });
+  assert.equal(fausse.status, 400, "un faux webhook Stripe est accepté");
+}
+
+async function doubleWebhook(faux) {
+  const { etat } = faux;
+  const { session } = await creerCommande(faux, "Double");
+  await Promise.all([faux.payer(session.id), faux.envoyerWebhook(session.id), generer(session.id)]);
+  await jusqua("email", () => etat.emails.some((e) => e.to === "double@exemple.test"));
+  await faux.envoyerWebhook(session.id);
+  await new Promise((ok) => setTimeout(ok, 1500)); // laisse le temps à un doublon d'apparaître
+  assert.equal(etat.appelsIA.filter((a) => a.consigne.includes("Prénom : Double\n")).length, 4);
+  assert.equal(etat.emails.filter((e) => e.to === "double@exemple.test").length, 1);
+  const ventes = etat.tables.evenements.filter((e) => e.commande === session.id);
+  assert.equal(ventes.length, 1);
+  assert.equal(ventes[0].montant, PRIX);
+  assert.equal(ventes[0].visiteur, "visiteur-Double");
+}
+
+async function panneIA(faux) {
+  const { etat } = faux;
+  etat.panneIA = "Panne";
+  const { session } = await creerCommande(faux, "Panne");
+  await faux.payer(session.id);
+  const ligne = await jusqua("commande en erreur", () => etat.tables.rapports.find((r) => r.session_id === session.id && r.statut === "erreur"));
+  assert.ok(!etat.emails.some((e) => e.to === "panne@exemple.test"));
+  etat.panneIA = null;
+  assert.equal((await generer(session.id)).statut, "pret", "la commande n'est pas relancée après une panne");
+  assert.equal(ligne.contenu.mois.length, 12);
+  await jusqua("email", () => etat.emails.some((e) => e.to === "panne@exemple.test"));
+}
+
+async function suivi({ etat }) {
+  const NAVIGATEUR = { "content-type": "application/json", "accept-language": "fr-FR", "user-agent": "Mozilla/5.0 (iPhone) Safari" };
+  const envoyer = (visiteur, entetes, etape = "accueil") =>
+    fetch(`${SITE}/api/suivi`, { method: "POST", headers: { ...NAVIGATEUR, ...entetes }, body: JSON.stringify({ visiteur, etape, source: "tiktok" }) });
+  const vraiSite = { origin: "https://ton2027.app" };
+  await Promise.all([
+    envoyer("vrai", vraiSite),
+    envoyer("ailleurs", { origin: "https://autre.exemple" }),
+    envoyer("equipe", { ...vraiSite, cookie: "annee2027-exclu=1" }),
+    envoyer("robot", { ...vraiSite, "user-agent": "HeadlessChrome" }),
+    envoyer("inconnue", vraiSite, "etape-inventee"),
+  ]);
+  const vus = etat.tables.evenements.filter((e) => ["vrai", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
+  assert.deepEqual(vus.map((e) => e.visiteur), ["vrai"]);
+}
+
+async function admin(navigateur) {
+  const { contexte, page } = await ouvrir(navigateur);
+  await page.goto(`${SITE}/admin`);
+  const mdp = page.getByPlaceholder("Mot de passe");
+  await mdp.fill("mauvais");
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByText("Mauvais mot de passe").waitFor();
+  assert.equal(await page.getByText("Chiffre d'affaires").count(), 0);
+  await mdp.fill(MDP_ADMIN);
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByText("Chiffre d'affaires").waitFor();
+  await contexte.close();
+}
+
+await principal().catch((e) => {
+  console.log(`✗ ${e.message}`);
+  process.exitCode = 1;
+});
