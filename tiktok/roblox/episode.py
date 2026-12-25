@@ -65,6 +65,8 @@ def construire_lieu(nom):
     elif nom == 'cour': X.cour()
     elif nom == 'chambre': X.chambre(nuit=True)
     elif nom == 'chambre_jour': X.chambre(nuit=False)
+    elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
+    elif nom == 'grenier': X.grenier()
     else: raise SystemExit('lieu inconnu ' + nom)
     LIEUX[nom] = dans_collection('lieu_' + nom, avant); return LIEUX[nom]
 
@@ -75,15 +77,33 @@ def perso(d):
     if pid in PERSOS: return PERSOS[pid]
     avant = {o.name for o in sc.collection.objects}
     Pj = R.importer(d.get('avatar', pid), pid, visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=tuple(d.get('sans', ())))
-    if d.get('veste'): R.veste(Pj)
+    tn = d.get('tenue')
+    if tn:  # tenue en relief : {"veste": "#hex", "capuche", "poche", "bandes", "boutons", "col": "#hex", "pantalon": "#hex", "chaussures": "#hex", "semelle": "#hex", "mains": bool}
+        if tn.get('veste'): R.veste(Pj, P.hexc(tn['veste']), capuche=tn.get('capuche', True), poche=tn.get('poche', True), bandes=tn.get('bandes', True), boutons=tn.get('boutons', False), col=P.hexc(tn['col']) if tn.get('col') else None, prenom=tn.get('prenom'))
+        if tn.get('pantalon'): R.pantalon(Pj, P.hexc(tn['pantalon']))
+        if tn.get('chaussures'): R.chaussures(Pj, P.hexc(tn['chaussures']), P.hexc(tn.get('semelle', '#ede8dc')))
+        if tn.get('mains', True): R.mains(Pj)
+    elif d.get('veste'): R.veste(Pj)
     if d.get('echarpe'): R.echarpe(Pj)
-    if 'lanterne' in d: LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0)
+    if 'lanterne' in d:
+        LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
+        LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
+    if d.get('valise'): X.valise(Pj, pid + '_valise')
+    Pj['phase'] = (sum(ord(c) for c in pid) * 0.37) % 6.28
     for o in list(sc.collection.objects):  # objets hors collection de l'avatar (écharpe, lanterne) -> dedans
         if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
     PERSOS[pid] = Pj; return Pj
 
 
-PROPS = {}
+PROPS, PROPS_ANIM = {}, {}
+def _face_camera(o, p, pos):
+    """Oriente un panneau (face = -Y local, haut = +Z) vers la caméra du plan."""
+    from mathutils import Vector, Matrix
+    y = (Vector(pos) - Vector(p['cam']['de'][0])).normalized(); z = Vector((0, 0, 1)); z = (z - y * z.dot(y))
+    z = z.normalized() if z.length > 1e-3 else Vector((0, 1, 0)); x = y.cross(z).normalized(); z = x.cross(y)
+    o.rotation_euler = Matrix((x, y, z)).transposed().to_euler()
+
+
 def construire_props(i, p):
     """Accessoires propres à un plan : props = [{"type": calendrier|panneau|bulle|texte|lanterne, ...}], montrés seulement pendant ce plan."""
     if not p.get('props'): return
@@ -91,12 +111,32 @@ def construire_props(i, p):
     for k, a in enumerate(p['props']):
         nom = f'prop{i}_{k}'; typ = a['type']
         if typ == 'calendrier': X.calendrier(nom, a['pos'], a.get('cap', 0), a.get('titre', 'SEPTEMBRE'), a.get('croix', 0), a.get('larg', 1.4 * M))
-        elif typ == 'panneau': X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True))
-        elif typ == 'bulle': X.bulle_pensee(nom, a['pos'], a['image'], a.get('taille', 1.2 * M), a.get('cap', 0))
-        elif typ == 'texte': X.texte3d(nom, a['texte'], a['pos'], a.get('cap', 0), a.get('taille', 1.0 * M), a.get('couleur', '#ffd23c'))
-        elif typ == 'lanterne': X.lanterne_posee(nom, a['pos'], a.get('allumee', 1.0))
+        elif typ == 'panneau':
+            o = X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True),
+                          a.get('emission', 0.0), a.get('ratio', 460 / 700))
+            if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
+            if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
+        elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
+        elif typ in ('bulle', 'texte'):  # "face_cam": true = tourné vers la caméra du plan ; "apparait": frac = surgit à ce moment du plan
+            o = X.bulle_pensee(nom, a['pos'], a['image'], a.get('taille', 1.2 * M), a.get('cap', 0)) if typ == 'bulle' else \
+                X.texte3d(nom, a['texte'], a['pos'], a.get('cap', 0), a.get('taille', 1.0 * M), a.get('couleur', '#ffd23c'), emission=a.get('emission', 0.6))
+            if a.get('face_cam'):
+                _face_camera(o, p, a['pos'])
+                if typ == 'texte': o.rotation_euler.rotate_axis('X', math.radians(90))
+            if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
+        elif typ == 'lanterne':
+            lan = X.lanterne_posee(nom, a['pos'], interp0(a.get('allumee', 1.0)), a.get('taille', 1.2))
+            if isinstance(a.get('allumee'), (list, dict)): PROPS_ANIM.setdefault(i, []).append(('lanterne', lan, a['allumee']))
+        elif typ == 'lumiere':  # lueur hors champ (la lanterne de Malo qui éclaire les visages)
+            li = bpy.data.lights.new(nom, 'POINT'); li.energy = interp0(a.get('energie', 3000)); li.color = P.hexc(a.get('couleur', '#ffb45a')); li.shadow_soft_size = a.get('rayon', 1.5)
+            if a.get('sans_ombre'): li.use_shadow = False
+            lo = bpy.data.objects.new(nom, li); sc.collection.objects.link(lo); lo.location = a['pos']
+            if isinstance(a.get('energie'), (list, dict)): PROPS_ANIM.setdefault(i, []).append(('lumiere', li, a['energie']))
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
+
+
+def interp0(v): return v['cles'][0][1] if isinstance(v, dict) else v[0][1] if isinstance(v, list) and isinstance(v[0], list) else (v[0] if isinstance(v, list) else v)
 
 
 for i, p in enumerate(plans):
@@ -111,7 +151,7 @@ def appliquer_look(lk):
     K.monde(lk); K.compositeur(lk); LOOK_COURANT[0] = lk
     # en intérieur, le soleil ne doit pas traverser les murs : on le coupe
     for o in sc.objects:
-        if o.type == 'LIGHT' and o.data.type == 'SUN': o.hide_render = lk.startswith('interieur')
+        if o.type == 'LIGHT' and o.data.type == 'SUN': o.hide_render = lk.startswith(('interieur', 'grenier'))
 
 
 # ---- interpolation
@@ -119,6 +159,14 @@ def lisse(f): return f * f * (3 - 2 * f)
 def interp(v, f):
     """v = valeur fixe, ou [debut, fin] (vecteurs/nombres), ou [[frac, val], ...] (paliers)."""
     if isinstance(v, (int, float)) or v is None: return v
+    if isinstance(v, dict):  # {"cles": [[frac, val], ...]} : passage en douceur d'une clé à la suivante (nombres ou vecteurs)
+        c = v['cles']
+        if f <= c[0][0]: return c[0][1]
+        for (f0, a), (f1, b) in zip(c, c[1:]):
+            if f <= f1:
+                g = lisse((f - f0) / max(1e-6, f1 - f0))
+                return a + (b - a) * g if isinstance(a, (int, float)) else [a[i] + (b[i] - a[i]) * g for i in range(len(a))]
+        return c[-1][1]
     if all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], (int, float)) for x in v):  # paliers [[frac, val], ...]
         val = v[0][1]
         for fr, x in v:
@@ -139,6 +187,9 @@ def expression(d, f, t):
         e = cur
     if d.get('parle') and int(t / 0.14) % 2 == 0:
         e = {'triste': 'parle_triste', 'colere': 'parle_colere', 'furieux': 'parle_colere', 'pleure': 'parle_triste'}.get(e, 'parle')
+    elif d.get('cligne', True):  # clignement : ~0,13 s toutes les 2,6 à 3,4 s, décalé d'un perso à l'autre
+        ph = PERSOS[d['id']].get('phase', 0.0); per = 2.6 + (ph % 0.8)
+        if (t + ph) % per < 0.13 and os.path.exists(os.path.join(R.ICI, 'visages', e + '_b.png')): e += '_b'
     return os.path.join(R.ICI, 'visages', e + '.png')
 
 
@@ -161,12 +212,24 @@ def poser_plan(p, t):
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
         R.changer_visage(Pj, expression(d, f, t))
         R.repos(Pj)
-        if marche and f not in (0.0, 1.0):
-            s = math.sin(t * 2 * math.pi * 1.9) * 28
-            R.articuler(Pj, 'Left Leg', x=s); R.articuler(Pj, 'Right Leg', x=-s)
-            R.articuler(Pj, 'Left Arm', x=-s * 0.6, z=-1); R.articuler(Pj, 'Right Arm', x=s * 0.6, z=1)
+        # buste : penché (valeur, [début, fin] ou paliers), respiration, petit rebond quand il marche ou saute
+        pen = d.get('penche', 0.0)
+        pen = interp([[pen[0]], [pen[1]]], f)[0] if isinstance(pen, list) and len(pen) == 2 and not isinstance(pen[0], list) else interp(pen, f)
+        ph = Pj.get('phase', 0.0); dz = 0.025 * math.sin(t * 2 * math.pi * 0.3 + ph)
+        en_marche = marche and f not in (0.0, 1.0)
+        if en_marche: pen += 5; dz = 0.09 * abs(math.sin(t * 2 * math.pi * 1.9))
+        saut = d.get('saut')
+        if saut: Pj['root'].location.z += saut[0] * abs(math.sin((t - p['t0']) * math.pi * saut[1]))
+        if d.get('z'): Pj['root'].location.z += d['z']
+        if not d.get('couche'): R.pencher(Pj, pen, d.get('cote', 0.0), d.get('tourne', 0.0), dz)
+        if en_marche:
+            s = math.sin(t * 2 * math.pi * 1.9) * 30
+            R.articuler(Pj, 'Left Leg', x=s + pen); R.articuler(Pj, 'Right Leg', x=-s + pen)
+            R.articuler(Pj, 'Left Arm', x=-s * 0.7, z=-1); R.articuler(Pj, 'Right Arm', x=s * 0.7, z=1)
+        elif d.get('assis'):  # assis façon Roblox : jambes à l'horizontale devant soi
+            R.articuler(Pj, 'Left Leg', x=86 + pen, z=-3); R.articuler(Pj, 'Right Leg', x=86 + pen, z=3)
         else:
-            R.articuler(Pj, 'Left Leg'); R.articuler(Pj, 'Right Leg')
+            R.articuler(Pj, 'Left Leg', x=pen); R.articuler(Pj, 'Right Leg', x=pen)
         bras = d.get('bras', {})
         if isinstance(bras, list):  # paliers de poses : [[frac, {"Left Arm": [...]}], ...]
             cur = bras[0][1]
@@ -175,10 +238,21 @@ def poser_plan(p, t):
             bras = cur
         for part, rot in bras.items(): R.articuler(Pj, part, *interp(rot, f))
         tete = interp(d.get('tete', [0, 0, 0]), f); R.articuler(Pj, 'Head', *tete)
-        if d['id'] in LANTERNES: X.allumer(LANTERNES[d['id']], interp(d.get('lanterne', 0.0), f))
+        if d['id'] in LANTERNES:
+            X.allumer(LANTERNES[d['id']], interp(d.get('lanterne', 0.0), f), t, d.get('lanterne_lum', 1.0))   # lanterne_lum : la lanterne éclaire plus fort (crépuscule)
+            for o in LANTERNES[d['id']]['objs']: o.hide_render = bool(d.get('sans_lanterne'))   # lanterne posée ailleurs pendant ce plan
+    for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
+        if typ == 'lanterne': X.allumer(o, interp(v, f), t)
+        elif typ == 'lumiere': o.energy = interp(v, f)
+        elif typ == 'lucioles': X.animer_lucioles(o, t)
+        elif typ == 'pop':  # surgit avec un petit rebond
+            g = (f - v) / 0.09; k = 0.0 if g < 0 else (1.0 if g > 1.6 else min(1.18, g * 1.18) if g < 1 else 1.18 - 0.18 * (g - 1) / 0.6)
+            o.scale = (k, k, k)
     c = p['cam']
     pos = interp([c['de'][0], c['a'][0]], f) if 'a' in c else c['de'][0]
     vise = interp([c['de'][1], c['a'][1]], f) if 'a' in c else c['de'][1]
+    if 'a' not in c and c.get('avance', 0.035):  # plan fixe : très lente avancée (l'image respire)
+        g = c.get('avance', 0.035) * f; pos = [pos[i] + (vise[i] - pos[i]) * g for i in range(3)]
     cam.location = pos; cible.location = vise
     cam.data.lens = c.get('focale', 35); cam.data.dof.use_dof = c.get('fstop', 1.6) > 0; cam.data.dof.aperture_fstop = max(0.1, c.get('fstop', 1.6))
 
@@ -192,8 +266,8 @@ def plan_a(t):
 # ---- rendu
 if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une image par plan (scène construite une seule fois)
     for n_p in (range(len(plans)) if UNE == 'all' else [int(u) for u in UNE.split(',')]):
-        p = plans[n_p]; t = (p['t0'] + p['t1']) / 2
-        poser_plan(p, t); sc.render.filepath = f'{dossier}/controle_plan{n_p:02d}.png'
+        p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * float(os.environ.get('FRAC', '0.5'))
+        poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}.png"
         t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, 'rendu', round(time.time() - t0, 1), 's', flush=True)
     sys.exit()
 
@@ -221,13 +295,13 @@ cles = set(w.lower() for w in PL.get('motsCles', []))
 police = os.path.join(R.ICI, '..', 'studio3d', 'fonts')
 ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}', '', '[V4+ Styles]',
        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-       'Style: S,Montserrat Black,78,&H00EAF1F4,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,0,5,70,70,0,1', '', '[Events]',
+       'Style: S,Montserrat Black,88,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,-1,0,0,0,100,100,0,0,1,4,5,5,70,70,0,1', '', '[Events]',
        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
 for gi, gg in enumerate(groupes):
     fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
     fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6)
     txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
-    ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.72)})}}{txt}')
+    ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})}}{txt}')
 open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
 entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
 vf = f"scale={W}:{H}:flags=lanczos," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"

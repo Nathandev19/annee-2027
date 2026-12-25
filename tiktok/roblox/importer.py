@@ -144,11 +144,13 @@ def articuler(P, part, x=0, y=0, z=0):
     P['joints'][part].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
 
 
-def echarpe(P, couleur=(0.93, 0.66, 0.08), nom=None):
+def echarpe(P, couleur=(0.46, 0.27, 0.0), nom=None):
     """Écharpe nouée autour du cou (identité de Lou) : gros anneau arrondi sous le menton, nœud sur le côté et pan qui pend devant."""
     import paris as PA
     nom = nom or P['nom'] + '_echarpe'
     m = mat_tissu(nom + '_mat', couleur, grain=0.1)
+    try: m.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = 0.03  # le reflet blanc délave le jaune
+    except Exception: pass
     torse = P['parts']['Torso']
     a = _rond(PA.boite(nom + '_anneau', (2.0, 1.72, 0.36), (0, 0.02, 1.08), m, biseau=0.16), 3); a.parent = torse
     n = _rond(PA.boite(nom + '_noeud', (0.5, 0.34, 0.42), (-0.6, 0.86, 1.02), m, biseau=0.14), 3); n.parent = torse
@@ -166,7 +168,7 @@ def mat_tissu(nom, couleur, rough=0.88, grain=0.07):
     """Tissu mat : légère variation de teinte + petit relief tissé, reflet doux (sheen)."""
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Roughness'].default_value = rough
-    for k, v in (('Specular IOR Level', 0.25), ('Sheen Weight', 0.6), ('Sheen Roughness', 0.5)):
+    for k, v in (('Specular IOR Level', 0.25), ('Sheen Weight', 0.12), ('Sheen Roughness', 0.5)):
         try: b.inputs[k].default_value = v
         except Exception: pass
     tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 3
@@ -181,7 +183,7 @@ def mat_tissu(nom, couleur, rough=0.88, grain=0.07):
     return m
 
 
-def veste(P, couleur=(0.5, 0.05, 0.05), nom=None, capuche=True, poche=True, bandes=True, boutons=False, col=None):
+def veste(P, couleur=(0.5, 0.05, 0.05), nom=None, capuche=True, poche=True, bandes=True, boutons=False, col=None, prenom=None):
     """Sweat / veste en relief par-dessus le torse et les bras : coques arrondies (formes douces « jouet »), bord-côte, poche kangourou,
     fermeture, cordons, écusson, capuche, col, poignets. Le torse R6 fait 2 x 1 x 2 studs, centré sur l'origine de la pièce ; devant = +Y.
     boutons=True : veste boutonnée (boutons dorés) au lieu du zip ; col = couleur d'un col rabattu (sinon col du sweat)."""
@@ -203,7 +205,22 @@ def veste(P, couleur=(0.5, 0.05, 0.05), nom=None, capuche=True, poche=True, band
         for sx in (-1, 1):
             PA.boite(nom + f'_cordon{sx}', (0.06, 0.05, 0.5), (sx * 0.22, yf + 0.02, 0.6), creme).parent = torse
             PA.boite(nom + f'_embout{sx}', (0.08, 0.07, 0.1), (sx * 0.22, yf + 0.02, 0.33), PA.mat('metal_cordon', (0.75, 0.75, 0.78), 0.3, 1.0)).parent = torse
-    PA.boite(nom + '_ecusson', (0.3, 0.04, 0.3), (0.6, yf + 0.01, 0.45), PA.mat(nom + '_ecu', (0.95, 0.78, 0.25), 0.5), biseau=0.08).parent = torse
+    if prenom:  # prénom brodé sur la poitrine (on sait tout de suite qui est qui)
+        from PIL import Image, ImageDraw, ImageFont
+        W_, H_ = 430, 190; im = Image.new('RGB', (W_, H_), (244, 236, 216)); d = ImageDraw.Draw(im)
+        d.rounded_rectangle((8, 8, W_ - 9, H_ - 9), radius=26, outline=(196, 150, 60), width=9)
+        def police(px):
+            try:
+                f = ImageFont.truetype(os.path.join(ICI, '..', 'studio3d', 'fonts', 'Montserrat.ttf'), px); f.set_variation_by_name('Black'); return f
+            except Exception: return ImageFont.load_default()
+        f = police(118); w = d.textlength(prenom, font=f)
+        if w > W_ - 64: f = police(int(118 * (W_ - 64) / w)); w = d.textlength(prenom, font=f)
+        bb = d.textbbox((0, 0), prenom, font=f); d.text(((W_ - w) / 2, (H_ - (bb[3] + bb[1])) / 2), prenom, fill=(52, 38, 30), font=f)
+        chemin = os.path.join('/tmp', nom + '_prenom.png'); im.save(chemin)
+        mp, nt, bs = _principled(nom + '_prenom_mat', 0.75); t = _tex(nt, chemin); nt.links.new(t.outputs['Color'], bs.inputs['Base Color'])
+        PA.boite(nom + '_prenom', (0.68, 0.05, 0.3), (0.64, yf + 0.012, 0.5), mp, biseau=0.0).parent = torse   # à côté du cordon, jamais dessous
+    else:
+        PA.boite(nom + '_ecusson', (0.3, 0.04, 0.3), (0.6, yf + 0.01, 0.45), PA.mat(nom + '_ecu', (0.95, 0.78, 0.25), 0.5), biseau=0.08).parent = torse
     if capuche:
         PA.boite(nom + '_capuche', (1.5, 0.75, 0.5), (0, -0.55, 0.9), m, biseau=0.16).parent = torse
         PA.boite(nom + '_capuche2', (1.2, 0.5, 0.3), (0, -0.75, 1.2), m, biseau=0.12).parent = torse

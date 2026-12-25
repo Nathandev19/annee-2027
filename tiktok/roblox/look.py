@@ -8,8 +8,12 @@ LOOKS = {
     'dore':     dict(sun=(7.5, 56, -14, '#ffdcb0', 2.5), ciel=('#86c3ee', '#f7e6cc'), ambiant=0.55, sat=1.3, contraste=0.06, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
     'chaud':    dict(sun=(5.0, 40, -55, '#ffeedb', 9.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.95, sat=1.25, contraste=0.03, bloom=0.4, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
     'place':    dict(sun=(8.5, 46, -48, '#ffdcae', 4.0), rebond=(1.6, '#ffc48a'), ciel=('#7fbfee', '#f6e2c6'), ambiant=0.5, sat=1.25, contraste=0.05, bloom=0.4, brume=('#f8d6ae', 0.22), teinte=(1.05, 1.0, 0.92), ombres=(0.99, 1.0, 1.03)),
+    'place_matin': dict(sun=(6.5, 26, 58, '#ffe2c4', 6.0), rebond=(1.3, '#ffd2b8'), ciel=('#9cc6f0', '#ffd9c4'), ambiant=0.7, sat=1.22, contraste=0.04, bloom=0.45, brume=('#ffd9c8', 0.26), teinte=(1.03, 1.0, 0.98), ombres=(1.0, 1.0, 1.03)),
+    'place_soir': dict(sun=(5.4, 21, -52, '#ffcb98', 5.0), rebond=(1.1, '#ffc8a4'), ciel=('#8494da', '#ffd6ae'), ambiant=0.72, sat=1.16, contraste=0.05, bloom=0.55, brume=('#ffd0aa', 0.26), teinte=(1.03, 1.0, 0.97), ombres=(0.99, 1.0, 1.04)),
+    # heure bleue : presque plus de soleil, ciel bleu nuit rosé à l'horizon ; ce sont les lanternes qui éclairent les visages
+    'place_crepuscule': dict(sun=(0.7, 38, -52, '#a9bcff', 12.0), rebond=(0.3, '#9fb2ff'), ciel=('#22357e', '#8a6fc4'), ambiant=0.62, sat=1.2, contraste=0.07, bloom=0.95, brume=('#5a5aa8', 0.22), teinte=(0.98, 1.0, 1.05), ombres=(0.98, 1.0, 1.06)),
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
-    'grenier':  dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0d1838', '#1a2a58'), ambiant=0.55, sat=1.2, contraste=0.06, bloom=0.7, brume=('#0f2029', 0.0), teinte=(0.97, 1.0, 1.06)),
+    'grenier':  dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#16224a', '#263868'), ambiant=0.8, sat=1.12, contraste=0.06, bloom=0.7, brume=('#0f2029', 0.0), teinte=(0.97, 1.0, 1.06)),
     'interieur_nuit': dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#15224a'), ambiant=0.45, sat=1.15, contraste=0.1, bloom=0.5, brume=('#0f2029', 0.0)),
     'interieur_jour': dict(sun=(0.0, 40, 35, '#ffffff', 4.0), ciel=('#dfe9f2', '#f6efe4'), ambiant=1.1, sat=1.2, contraste=0.06, bloom=0.3, brume=('#ffffff', 0.0)),
     'nuit':     dict(sun=(0.9, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#243a6a'), ambiant=0.5, sat=1.15, contraste=0.12, bloom=0.6, brume=('#0f2029', 0.6)),

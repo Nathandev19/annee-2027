@@ -325,3 +325,21 @@ def reverbere(nom, x, y, h=3.3 * M, couleur='#1f4f47', allume=1.5, parent=None):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06 * M, segments=12, ring_count=8, location=(0, 0, h + 0.44 * M)); o = bpy.context.object; o.name = nom + '_boule'; o.data.materials.append(or_); o.parent = R
     for p in o.data.polygons: p.use_smooth = True
     return R
+
+
+def banc(nom, x, y, cap=0, larg=1.9 * M, couleur='#1f4f47', parent=None):
+    """Banc façon jouet : grosses lattes de bois arrondies, pieds et accoudoirs vert sombre, boules dorées. Assise à 0,475 M ; on s'assoit vers -Y local."""
+    vert = mat('banc_' + couleur, hexc(couleur), 0.35, 0.3, spec=0.6); bois = mat('banc_latte', hexc('#b9814f'), 0.4, grain=0.07, noise_scale=1.2); or_ = mat('reverbere_or', hexc('#d9a441'), 0.28, 1.0)
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = (x, y, 0); R.rotation_euler = (0, 0, math.radians(cap))
+    if parent: R.parent = parent
+    for k in range(3): boite(nom + f'_a{k}', (larg, 0.17 * M, 0.07 * M), (0, -0.2 * M + k * 0.19 * M, 0.44 * M), bois, parent=R, biseau=0.022 * M)
+    for k in range(2): boite(nom + f'_d{k}', (larg, 0.06 * M, 0.17 * M), (0, 0.27 * M + k * 0.02 * M, 0.68 * M + k * 0.21 * M), bois, rot=(math.radians(-8), 0, 0), parent=R, biseau=0.02 * M)
+    for sx in (-1, 1):
+        xx = sx * (larg / 2 - 0.12 * M)
+        boite(nom + f'_pa{sx}', (0.09 * M, 0.09 * M, 0.62 * M), (xx, -0.24 * M, 0.31 * M), vert, parent=R, biseau=0.015 * M)
+        boite(nom + f'_pb{sx}', (0.09 * M, 0.09 * M, 1.0 * M), (xx, 0.3 * M, 0.5 * M), vert, parent=R, biseau=0.015 * M)
+        boite(nom + f'_acc{sx}', (0.11 * M, 0.66 * M, 0.07 * M), (xx, 0.02 * M, 0.64 * M), vert, parent=R, biseau=0.02 * M)
+        boite(nom + f'_tr{sx}', (0.07 * M, 0.5 * M, 0.07 * M), (xx, 0.02 * M, 0.2 * M), vert, parent=R, biseau=0.015 * M)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055 * M, segments=12, ring_count=8, location=(xx, 0.3 * M, 1.03 * M)); o = bpy.context.object; o.name = nom + f'_b{sx}'; o.data.materials.append(or_); o.parent = R
+        for p in o.data.polygons: p.use_smooth = True
+    return R

@@ -2,7 +2,7 @@
 #   python3 son_episode.py PLAN.json MINUTAGE.json SORTIE.wav
 # Niveaux : voix ≈ -23 LUFS ; nappe piano ≈ -36, ambiance cour ≈ -40, bruitages -25 à -30 (mesurer avec ffmpeg ebur128 et ajuster vol).
 # Le plan peut contenir "sons": [{"plan": i, "frac": 0.4, "son": "sparkle", "vol": 0.5}, ...] (fichiers dans tiktok/sons/ : nom.wav ou nom.mp3,
-# ou tiktok/studio/sons/sfx_nom.mp3). Ambiances automatiques : sfx_cours en boucle sur les plans « cour », nuit_chambre sur les plans « chambre »,
+# ou tiktok/studio/sons/sfx_nom.mp3). Ambiances automatiques : sfx_cours en boucle sur les plans « cour » et « place », nuit_chambre sur les plans « chambre » de nuit et « grenier »,
 # whoosh doux à chaque changement de scène, piano en boucle (fondu à la fin).
 import json, sys, os, subprocess
 plan_f, minut_f, out = sys.argv[1:4]
@@ -47,12 +47,12 @@ def ajoute(chemin, filtre, boucle=False):
 # nappe piano
 ajoute(fichier('piano'), f'atrim=0:{duree},volume=0.8,afade=t=in:d=1.5,afade=t=out:st={duree - 2.5}:d=2.5', boucle=True)
 # ambiance cour (volume par intervalle)
-cour = intervalles(lambda p: p['lieu'] == 'cour')
+cour = intervalles(lambda p: p['lieu'] in ('cour', 'place'))
 if cour:
     expr = '+'.join(f'between(t,{a:.2f},{b:.2f})' for a, b in cour)
     ajoute(fichier('cours'), f"atrim=0:{duree},volume='0.15*({expr})':eval=frame", boucle=True)
 # nuit dans la chambre
-for a, b in intervalles(lambda p: p['lieu'].startswith('chambre') and 'nuit' in p['look']):
+for a, b in intervalles(lambda p: (p['lieu'].startswith('chambre') and 'nuit' in p['look']) or p['lieu'] == 'grenier'):
     ajoute(fichier('nuit_chambre'), f'atrim=0:{b - a:.2f},afade=t=in:d=0.4,afade=t=out:st={max(0, b - a - 0.6):.2f}:d=0.6,adelay={int(a * 1000)}|{int(a * 1000)},volume=25')  # le son généré est très faible (-70 LUFS)
 # whoosh doux à chaque scène
 for sc in MI['scenes'][1:]:
