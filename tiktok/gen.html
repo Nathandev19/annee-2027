@@ -142,10 +142,14 @@ const PHRASES = {
 };
 const ORDRE = ["Bélier", "Taureau", "Gémeaux", "Cancer", "Lion", "Vierge", "Balance", "Scorpion", "Sagittaire", "Capricorne", "Verseau", "Poissons"];
 
-// Classement de 3 signes, 17 s : même rythme que « va secouer » et « tomber amoureux », les vidéos les plus vues du compte.
-const classement = (titre, or, rangs) => ({ duree: 17, scenes: [
+// Image de fin (3 s) : dit où aller. 20 000 vues ne donnaient qu'un visiteur, l'adresse en petit ne suffisait pas.
+const FIN = [17, 20, (t) => `<div class="zone centre">${ap(`<div class="titre-m">Et ton signe<br>en 2027 ?</div>`, t, 0)}${ap(`<p class="txt" style="margin-top:60px">Va le chercher sur</p><div class="titre ital or" style="font-size:172px;margin-top:6px">ton2027.app</div>`, t, 0.2)}${ap(`<p class="txt" style="margin-top:60px">Le lien est sur mon profil.<br><span class="or">Ton aperçu est gratuit.</span></p>`, t, 0.4)}</div>`];
+
+// Classement de 3 signes, 17 s + image de fin : même rythme que « va secouer » et « tomber amoureux », les vidéos les plus vues du compte.
+const classement = (titre, or, rangs) => ({ duree: 20, scenes: [
   [0, 3, (t) => M(`<div class="zone centre">${ap(`<div class="titre">${titre}<br><span class="ital or">${or}</span></div>`, t, 0)}${ap(`<p class="txt gris" style="margin-top:50px">Reste jusqu'au 3e.</p>`, t, 1)}</div>`)],
   ...rangs.map(([signe, l1, l2], i) => [3 + i * 4.5, i === 2 ? 17 : 7.5 + i * 4.5, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°${3 - i}</div>`, t, 0)}${ap(constellation(signe, 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">${signe}</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">${l1}<br><span class="or">${l2}</span></p>`, t, 0.9)}${i === 2 ? ap(`<p class="petit" style="margin-top:44px">Ton année à toi : lien en bio.</p>`, t, 2.4) : ""}</div>`)]),
+  FIN,
 ] });
 
 // ===== Posts =====
@@ -275,18 +279,20 @@ const POSTS = {
     [12, 17, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°1</div>`, t, 0)}${ap(constellation("Verseau", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Verseau</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">L'éclipse du 6 février tombe dans ton signe.<br><span class="or">Le passé frappe à ta porte.</span></p>`, t, 0.9)}${ap(`<p class="petit" style="margin-top:44px">Ton année à toi : lien en bio.</p>`, t, 2.4)}</div>`)],
   ] },
   // V13. Les 3 signes qui vont rencontrer le bon en 2027
-  v_lebon2027: { duree: 17, scenes: [
+  v_lebon2027: { duree: 20, scenes: [
     [0, 3, (t) => M(`<div class="zone centre">${ap(`<div class="titre">Les 3 signes<br>qui vont rencontrer<br><span class="ital or">le bon en 2027.</span></div>`, t, 0)}${ap(`<p class="txt gris" style="margin-top:50px">Reste jusqu'au 3e.</p>`, t, 1)}</div>`)],
     [3, 7.5, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°3</div>`, t, 0)}${ap(constellation("Sagittaire", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Sagittaire</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Jupiter en Lion jusqu'à l'été.<br><span class="or">La rencontre se fait loin de chez toi.</span></p>`, t, 0.9)}</div>`)],
     [7.5, 12, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°2</div>`, t, 0)}${ap(constellation("Vierge", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Vierge</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Le 26 juillet, Jupiter entre dans ton signe.<br><span class="or">On te voit enfin comme tu es.</span></p>`, t, 0.9)}</div>`)],
     [12, 17, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°1</div>`, t, 0)}${ap(constellation("Poissons", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Poissons</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Fin juillet, Jupiter entre dans ton secteur couple.<br><span class="or">Le bon arrive à la rentrée.</span></p>`, t, 0.9)}${ap(`<p class="petit" style="margin-top:44px">Ton année à toi : lien en bio.</p>`, t, 2.4)}</div>`)],
+    FIN,
   ] },
   // V14. Les 3 signes qui vont tout quitter en 2027
-  v_quitter2027: { duree: 17, scenes: [
+  v_quitter2027: { duree: 20, scenes: [
     [0, 3, (t) => M(`<div class="zone centre">${ap(`<div class="titre">Les 3 signes<br>qui vont<br><span class="ital or">tout quitter en 2027.</span></div>`, t, 0)}${ap(`<p class="txt gris" style="margin-top:50px">Reste jusqu'au 3e.</p>`, t, 1)}</div>`)],
     [3, 7.5, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°3</div>`, t, 0)}${ap(constellation("Gémeaux", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Gémeaux</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Uranus est dans ton signe toute l'année.<br><span class="or">Tout bouge d'un coup.</span></p>`, t, 0.9)}</div>`)],
     [7.5, 12, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°2</div>`, t, 0)}${ap(constellation("Bélier", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Bélier</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">Saturne et Neptune chez toi.<br><span class="or">Tu tournes la page pour de bon.</span></p>`, t, 0.9)}</div>`)],
     [12, 17, (t) => M(`<div class="zone centre">${ap(`<div class="titre-m or ital" style="margin-bottom:10px">n°1</div>`, t, 0)}${ap(constellation("Lion", 380, t, 0.2), t, 0.1)}${ap(`<div class="titre-m" style="margin-top:20px">Lion</div>`, t, 0.3)}${ap(`<p class="txt" style="margin-top:30px">L'éclipse du 2 août tombe dans ton signe.<br><span class="or">Job, ville, relation : tu changes tout.</span></p>`, t, 0.9)}${ap(`<p class="petit" style="margin-top:44px">Ton année à toi : lien en bio.</p>`, t, 2.4)}</div>`)],
+    FIN,
   ] },
   // V15 à V19. Classements amour 2027 du 26 au 30 décembre (transits vérifiés aux éphémérides)
   v_mariage2027: classement("Les 3 signes<br>qui vont se marier", "en 2027.", [
