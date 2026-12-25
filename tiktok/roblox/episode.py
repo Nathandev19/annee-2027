@@ -10,7 +10,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X
+import importer as R, paris as P, look as K, lieux as X, accessoires as A
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -89,6 +89,7 @@ def perso(d):
         LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
     if d.get('valise'): X.valise(Pj, pid + '_valise')
+    if d.get('cartable'): A.cartable(Pj, d['cartable'])   # cartable sur le dos : "cartable": "#hex"
     Pj['phase'] = (sum(ord(c) for c in pid) * 0.37) % 6.28
     for o in list(sc.collection.objects):  # objets hors collection de l'avatar (écharpe, lanterne) -> dedans
         if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
@@ -102,6 +103,16 @@ def _face_camera(o, p, pos):
     y = (Vector(pos) - Vector(p['cam']['de'][0])).normalized(); z = Vector((0, 0, 1)); z = (z - y * z.dot(y))
     z = z.normalized() if z.length > 1e-3 else Vector((0, 1, 0)); x = y.cross(z).normalized(); z = x.cross(y)
     o.rotation_euler = Matrix((x, y, z)).transposed().to_euler()
+
+
+def _options(i, p, a, o, face=True):
+    """Options communes des accessoires v4 : face_cam (par défaut), apparait (surgit), suit [perso, dx, dz, dn] (reste accroché à la
+    lanterne du perso : dx vers la droite de l'écran, dz vers le haut, dn vers la caméra, en studs), flotte (amplitude du va-et-vient)."""
+    pos = a.get('pos', p['cam']['de'][1])
+    if face and a.get('face_cam', True): _face_camera(o, p, pos)
+    if 'apparait' in a and a['type'] != 'eclat': PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
+    if 'suit' in a: PROPS_ANIM.setdefault(i, []).append(('suit', o, a['suit']))
+    if 'flotte' in a: PROPS_ANIM.setdefault(i, []).append(('flotte', o, (pos[2], a['flotte'])))
 
 
 def construire_props(i, p):
@@ -120,7 +131,7 @@ def construire_props(i, p):
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
         elif typ in ('bulle', 'texte'):  # "face_cam": true = tourné vers la caméra du plan ; "apparait": frac = surgit à ce moment du plan
             o = X.bulle_pensee(nom, a['pos'], a['image'], a.get('taille', 1.2 * M), a.get('cap', 0)) if typ == 'bulle' else \
-                X.texte3d(nom, a['texte'], a['pos'], a.get('cap', 0), a.get('taille', 1.0 * M), a.get('couleur', '#ffd23c'), emission=a.get('emission', 0.6))
+                X.texte3d(nom, a['texte'], a['pos'], a.get('cap', 0), a.get('taille', 1.0 * M), a.get('couleur', '#ffd23c'), a.get('epaisseur', 0.12), a.get('emission', 0.6))
             if a.get('face_cam'):
                 _face_camera(o, p, a['pos'])
                 if typ == 'texte': o.rotation_euler.rotate_axis('X', math.radians(90))
@@ -133,6 +144,18 @@ def construire_props(i, p):
             if a.get('sans_ombre'): li.use_shadow = False
             lo = bpy.data.objects.new(nom, li); sc.collection.objects.link(lo); lo.location = a['pos']
             if isinstance(a.get('energie'), (list, dict)): PROPS_ANIM.setdefault(i, []).append(('lumiere', li, a['energie']))
+        elif typ == 'bulle_parole': _options(i, p, a, A.bulle_parole(nom, a['texte'], a.get('pos', (0, 0, 0)), a.get('larg', 2.6), a.get('queue', 1), a.get('couleur', '#2a2a33'), emission=a.get('emission', 0.4)))
+        elif typ == 'croix': _options(i, p, a, A.croix(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
+        elif typ == 'enveloppe': _options(i, p, a, A.enveloppe(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
+        elif typ == 'eclat':  # étoile qui s'ouvre puis se referme : "apparait": frac, "duree": part du plan
+            o = A.eclat(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)); _options(i, p, a, o); PROPS_ANIM.setdefault(i, []).append(('eclat', o, (a.get('apparait', 0.0), a.get('duree', 0.3))))
+        elif typ in ('coeurs', 'confettis', 'feuilles'):  # cœurs qui montent d'une lanterne ; confettis ou feuilles qui tombent dans une boîte "dims"
+            L = A.particules(nom, {'coeurs': 'coeur', 'confettis': 'confetti', 'feuilles': 'feuille'}[typ], a.get('pos', (0, 0, 0)), a.get('dims', [1.6, 0.6, 3.5]), a.get('n', 8), a.get('taille', 0.5),
+                             graine=i * 11 + k, depart=a.get('apparait', 0.0) * (p['t1'] - p['t0']))
+            if typ == 'coeurs': _options(i, p, dict(a, type='eclat'), L['root'])
+            PROPS_ANIM.setdefault(i, []).append(('particules', L, None))
+        elif typ == 'onde': PROPS_ANIM.setdefault(i, []).append(('onde', A.onde(nom, a['pos']), a['cles']))   # "cles": [f0, f1, rayon max, force]
+        elif typ == 'pigeon': A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0))
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
 
@@ -250,6 +273,11 @@ def poser_plan(p, t):
         if typ == 'lanterne': X.allumer(o, interp(v, f), t)
         elif typ == 'lumiere': o.energy = interp(v, f)
         elif typ == 'lucioles': X.animer_lucioles(o, t)
+        elif typ == 'particules': A.animer_particules(o, t, p['t0'])
+        elif typ == 'onde': A.animer_onde(o, f, v)
+        elif typ == 'flotte': o.location.z = v[0] + v[1] * math.sin(t * 3.8)
+        elif typ == 'eclat':
+            g = (f - v[0]) / max(1e-6, v[1]); k = math.sin(math.pi * g) ** 0.7 if 0 < g < 1 else 0.0; o.scale = (k, k, k)
         elif typ == 'pop':  # surgit avec un petit rebond
             g = (f - v) / 0.09; k = 0.0 if g < 0 else (1.0 if g > 1.6 else min(1.18, g * 1.18) if g < 1 else 1.18 - 0.18 * (g - 1) / 0.6)
             o.scale = (k, k, k)
@@ -259,6 +287,14 @@ def poser_plan(p, t):
     if 'a' not in c and c.get('avance', 0.035):  # plan fixe : très lente avancée (l'image respire)
         g = c.get('avance', 0.035) * f; pos = [pos[i] + (vise[i] - pos[i]) * g for i in range(3)]
     cam.location = pos; cible.location = vise
+    suivis = [x for x in PROPS_ANIM.get(p['_i'], ()) if x[0] == 'suit']
+    if suivis:  # accessoires accrochés à une lanterne tenue en main : on lit sa vraie position (contraintes) à cette image
+        from mathutils import Vector
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        av = (Vector(vise) - Vector(pos)).normalized(); dr = av.cross(Vector((0, 0, 1))).normalized(); ht = dr.cross(av)
+        for _, o, (pid, dx, dz, dn) in suivis:
+            lan = LANTERNES[pid]; ctr = lan['root'].evaluated_get(dg).matrix_world.translation + Vector((0, 0, -1.24 * lan['mat'].get('t', 1.0)))
+            o.location = ctr + dr * dx + ht * dz - av * dn
     cam.data.lens = c.get('focale', 35); cam.data.dof.use_dof = c.get('fstop', 1.6) > 0; cam.data.dof.aperture_fstop = max(0.1, c.get('fstop', 1.6))
 
 

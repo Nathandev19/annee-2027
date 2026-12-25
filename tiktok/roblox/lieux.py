@@ -306,7 +306,7 @@ def texte3d(nom, texte, pos, cap=0, taille=1.0 * M, couleur='#ffd23c', epaisseur
     """Texte en volume (Montserrat Black) centré, face à -Y (vers une caméra placée en -Y), tourné de cap."""
     c = bpy.data.curves.new(nom + '_c', type='FONT'); c.body = texte; c.align_x = 'CENTER'; c.align_y = 'CENTER'
     try:
-        c.font = bpy.data.fonts.load(os.path.join(ICI, '..', 'studio3d', 'fonts', 'Montserrat.ttf'), check_existing=True)
+        c.font = bpy.data.fonts.load(os.path.join(ICI, '..', 'studio3d', 'fonts', 'Montserrat-Black.ttf'), check_existing=True)   # graisse 900 statique (la police variable se chargeait en maigre)
     except Exception: pass
     c.extrude = epaisseur * M * 0.5; c.bevel_depth = 0.01 * M; c.size = taille
     o = bpy.data.objects.new(nom, c); bpy.context.scene.collection.objects.link(o)
@@ -429,6 +429,7 @@ def place_ecole(rnd=None, fond=True):
     J.banc('place_banc1', -4.6 * M, yf - 1.25 * M, cap=0); J.banc('place_banc2', 7.6 * M, -9.3 * M, cap=180 - 70); J.banc('place_banc3', -7.4 * M, -9.6 * M, cap=180 + 60)
     P.velo('place_velo', 4.6 * M, yf - 0.75 * M, cap=96, couleur='#58b9a6')
     P.guirlande('place_guir1', -3 * M, -19 * M, 19 * M, 9.5 * M, n=22); P.guirlande('place_guir2', -12 * M, -19 * M, 19 * M, 10.5 * M, n=22)
+    import accessoires as A; A.habiller_place()   # affiches, buis, ardoise, cartables, pigeons, feuilles, ballons, fanions, guirlandes lumineuses
     return mur
 
 
@@ -578,6 +579,7 @@ def grenier(rnd=None):
     for k in range(n):
         u = k / (n - 1); gx = -LX + 0.5 + u * (2 * LX - 1.0); gz = HG + 0.55 * M + (1 - abs(2 * u - 1)) * (HF - HG - 1.25 * M) - 0.5 * math.sin(math.pi * ((u * 4) % 1))
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, segments=10, ring_count=6, location=(gx, Y1 - 0.45, gz)); o = bpy.context.object; o.name = f'gr_amp{k}'; o.data.materials.append(amp)
+    import accessoires as A; A.habiller_grenier()   # peluche, réveil, dessin encadré
     return mur
 
 
