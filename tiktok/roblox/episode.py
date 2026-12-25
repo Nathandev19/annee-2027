@@ -95,7 +95,7 @@ def perso(d):
     PERSOS[pid] = Pj; return Pj
 
 
-PROPS, PROPS_ANIM = {}, {}
+PROPS, PROPS_ANIM, HUD = {}, {}, []
 def _face_camera(o, p, pos):
     """Oriente un panneau (face = -Y local, haut = +Z) vers la caméra du plan."""
     from mathutils import Vector, Matrix
@@ -115,6 +115,7 @@ def construire_props(i, p):
             o = X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True),
                           a.get('emission', 0.0), a.get('ratio', 460 / 700))
             if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
+            if a.get('hud'): HUD.append((o, a['hud'], p['cam'].get('focale', 35)))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
         elif typ in ('bulle', 'texte'):  # "face_cam": true = tourné vers la caméra du plan ; "apparait": frac = surgit à ce moment du plan
@@ -145,6 +146,10 @@ for i, p in enumerate(plans):
     for d in p['persos']: perso(d)
     construire_props(i, p)
 cam, cible = K.camera((0, 0, 5), (0, -10, 5), focale=35, fstop=1.6)
+for o, (sx, sy, D), foc in HUD:  # étiquettes fixes à l'écran : enfants de la caméra (face +Y du panneau vers l'objectif, texte à l'endroit)
+    from mathutils import Matrix
+    hh = D * 12 / foc; hw = hh * 9 / 16; o.parent = cam
+    o.matrix_parent_inverse = Matrix.Identity(4); o.location = (sx * hw, sy * hh, -D); o.rotation_euler = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_euler()
 LOOK_COURANT = [None]
 def appliquer_look(lk):
     if LOOK_COURANT[0] == lk: return
@@ -301,13 +306,13 @@ for gi, gg in enumerate(groupes):
     fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
     fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6)
     txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
-    ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})}}{txt}')
+    ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
 open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
 entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
-vf = f"scale={W}:{H}:flags=lanczos," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
+vf = f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.45," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
 cmd = ['ffmpeg', '-y', '-loglevel', 'error', *entree]
 if os.path.exists(voix): cmd += ['-i', voix]
-cmd += ['-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-r', str(FPS)]
+cmd += ['-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-r', str(FPS)]
 if os.path.exists(voix): cmd += ['-c:a', 'aac', '-b:a', '160k', '-shortest']
 cmd += [f'{dossier}/episode.mp4']
 subprocess.run(cmd, check=True); print('ok', f'{dossier}/episode.mp4', duree, 's')

@@ -161,7 +161,7 @@ def _lanterne(nom, R, verre, t=1.0):
 
 def _etincelles(nom, R, t=1.0, n=7, graine=1):
     """Petites étoiles à 6 branches autour du verre (visibles seulement quand la lanterne brille fort) : la lueur « pétille »."""
-    rnd = random.Random(graine); L, r0 = 0.3 * t, 0.045 * t
+    rnd = random.Random(graine); L, r0 = 0.22 * t, 0.035 * t
     verts, faces = [], []
     for axe in range(3):  # trois fuseaux croisés
         u = [0, 0, 0]; u[axe] = 1; v = [0, 0, 0]; v[(axe + 1) % 3] = 1; w = [0, 0, 0]; w[(axe + 2) % 3] = 1; i0 = len(verts)

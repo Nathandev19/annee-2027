@@ -51,11 +51,12 @@ def devant(c, sx, sy, D):
     return [p[i] + f[i] * D + r[i] * sx * hw + u[i] * sy * hh for i in range(3)]
 
 
-def jour(c, n, sx=0.4, sy=0.56, D=5.0, k=0.42):
-    """Étiquette rouge « JOUR n » posée devant la caméra, en haut du cadre (k = part de la largeur du cadre), qui surgit au début du plan."""
+def jour(c, n, sx=0.36, sy=0.58, D=5.0, k=0.42):
+    """Étiquette rouge « JOUR n » collée à l'écran en haut du cadre (sx, sy = centre en fractions du demi-cadre, k = part de la largeur),
+    qui surgit au début du plan. Elle suit la caméra : elle ne sort pas du cadre quand la caméra avance."""
     larg = k * 2 * D * 12 / c["focale"] * 9 / 16
-    return {"type": "panneau", "lignes": [[f"JOUR {n}", 150, "#ffffff"]], "pos": devant(c, sx, sy, D), "larg": larg, "fond": "#d8382c", "cadre": "#fff3da", "pied": False,
-            "emission": 0.55, "ratio": 0.42, "face_cam": True, "apparait": 0.0}
+    return {"type": "panneau", "lignes": [[f"JOUR {n}", 150, "#ffffff"]], "pos": [0, 0, 0], "larg": larg, "fond": "#d8382c", "cadre": "#fff3da", "pied": False,
+            "emission": 0.55, "ratio": 0.42, "hud": [sx, sy - 0.42 * k * 9 / 16, D], "apparait": 0.0}
 
 
 def lucioles(x, y, dims=(8.0, 8.0, 8.0), n=34, z=0.3): return {"type": "lucioles", "pos": [x * M, y * M, z], "dims": list(dims), "n": n}
@@ -64,7 +65,7 @@ def lucioles(x, y, dims=(8.0, 8.0, 8.0), n=34, z=0.3): return {"type": "lucioles
 # ---- distribution : tenues en relief (définies une fois par perso), prénom brodé sur la poitrine
 def lou(**k): return dict(dict(id="lou", avatar="red", sans=["Red Bear Beanie"], echarpe=True, lanterne=1.0, tenue=dict(veste="#b3271f", pantalon="#2d3f63", chaussures="#f1ede4", semelle="#c9c2b4", prenom="LOU")), **k)
 def lou_lit(**k): return dict(dict(id="lou_lit", avatar="red", sans=["Red Bear Beanie"], tenue=dict(veste="#a9c3e6", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4")), **k)
-def malo(**k): return dict(dict(id="malo", avatar="jax", lanterne=0.0, tenue=dict(veste="#2f5391", pantalon="#3b3f4a", chaussures="#4a2a1c", semelle="#2b1a12", prenom="MALO")), **k)
+def malo(**k): return dict(dict(id="malo", avatar="jax", lanterne=0.0, tenue=dict(veste="#2f5391", pantalon="#4a5268", chaussures="#6b3f26", semelle="#4f2e1c", prenom="MALO")), **k)
 def malo_v(**k): return dict(malo(**k), id="malo_valise", valise=True)
 def lea(**k): return dict(dict(id="lea", avatar="mia", lanterne=1.0, tenue=dict(veste="#a77fd0", pantalon="#34507f", chaussures="#f1ede4", semelle="#c9c2b4", prenom="LÉA")), **k)
 def tom(**k): return dict(dict(id="tom", avatar="kai", lanterne=1.0, tenue=dict(veste="#2f8f6b", pantalon="#5a4634", chaussures="#2b2b33", prenom="TOM")), **k)
@@ -97,7 +98,7 @@ groupe_porte = lambda **k: [lea(pos=st(0.5, -0.9), cap=-80, expr="rire", parle=T
                             nora(pos=st(1.0, 0.1), cap=170, expr="sourire", lanterne=1.0)]
 GROUPE = lambda dx=0.0, **k: [malo(pos=st(0.85 + dx, -5.0), cap=180, expr="joie", bras=LEVE, lanterne=2.6, **k), lea(pos=st(0.15 + dx, -4.5), cap=-120, expr="joie", lanterne=0.9),
                               tom(pos=st(1.6 + dx, -4.6), cap=120, expr="rire", lanterne=0.9)]
-LANT_BANC = [{"type": "lanterne", "pos": [-3.95 * M, 0.72 * M, 1.62], "allumee": 0.0, "taille": 1.1}] + CAL
+LANT_BANC = [{"type": "lanterne", "pos": [-3.85 * M, 0.72 * M, 1.62], "allumee": 0.0, "taille": 1.1}] + CAL
 HAUT_REGARD = [36, 0, 0]   # tête levée vers une caméra en hauteur
 
 plans = [
@@ -113,46 +114,46 @@ plans = [
  P(1, 1.5, J, J, C((0.0, -10.6, 40.0), (0.0, -4.6, 2.0), (0.0, -10.2, 37.0), f=36, fs=0),
    [lou(pos=st(0.1, -5.3), cap=182, expr="joie", bras=SALUE, tete=HAUT_REGARD, lanterne=1.5, saut=[0.3, 2.0]),
     nora(pos=st(-1.35, -4.1), cap=195, expr="sourire", bras=LEVE, tete=HAUT_REGARD, lanterne=1.4), lea(pos=st(1.3, -3.7), cap=168, expr="joie", bras=SALUE, tete=HAUT_REGARD, lanterne=1.4, saut=[0.35, 2.3]),
-    tom(pos=st(-0.4, -2.5), cap=184, expr="rire", bras=LEVE, tete=HAUT_REGARD, lanterne=1.4), theo(pos=st(-1.9, -6.7), cap=196, expr="joie", bras=SALUE, tete=HAUT_REGARD, lanterne=1.4, saut=[0.3, 1.8]),
-    zoe(pos=st(1.9, -6.3), cap=166, expr="sourire", bras=LEVE, tete=HAUT_REGARD, lanterne=1.4)]),
+    tom(pos=st(-0.4, -2.5), cap=184, expr="rire", bras=LEVE, tete=HAUT_REGARD, lanterne=1.4), theo(pos=st(-1.6, -6.5), cap=196, expr="joie", bras=SALUE, tete=HAUT_REGARD, lanterne=1.4, saut=[0.3, 1.8]),
+    zoe(pos=st(1.6, -6.1), cap=166, expr="sourire", bras=LEVE, tete=HAUT_REGARD, lanterne=1.4)]),
  # 3 : deux enfants avancent vers nous, lanterne allumée à la main (caméra qui recule)
  P(1, 1.58, J, J, C((0.1, -9.6, 3.6), (0.15, -6.6, 4.3), (0.1, -11.0, 3.6), (0.15, -8.0, 4.3), f=26, fs=2.8),
    [nora(pos=[st(-0.12, -6.6), st(-0.12, -8.0)], lineaire=True, expr="sourire", bras=TIENT, lanterne=1.4),
     lea(pos=[st(1.0, -5.0), st(1.0, -6.4)], lineaire=True, expr="joie", bras=TIENT, lanterne=1.4),
     tom(pos=[st(1.75, -2.4), st(1.75, -3.6)], lineaire=True, expr="sourire", bras=TIENT, lanterne=1.4)]),
  # 4 : Lou lève la sienne, elle se met à briller
- P(1, 2.18, J, J, cam(3.0, -5.5, 195, d=3.0, az=-14, h=2.8, vh=4.3, f=30, fs=2.0, d2=2.75, dr=0.1),
-   [lou(pos=st(3.0, -5.5), cap=195, expr=[[0, "sourire"], [0.45, "emerveille"]], bras={"Left Arm": K((0, [96, 0, 4]), (0.5, [156, 0, 6]))}, tete=K((0, [0, 0, 8]), (0.5, [5, 0, 22])),
+ P(1, 2.18, J, J, cam(3.0, -5.5, 195, d=3.0, az=-14, h=2.8, vh=4.3, f=30, fs=2.0, d2=2.75, dr=0.03),
+   [lou(pos=st(3.0, -5.5), cap=195, expr=[[0, "sourire"], [0.45, "emerveille"]], bras={"Left Arm": K((0, [96, 0, 4]), (0.5, [156, 0, 6]))}, tete=K((0, [0, 0, 6]), (0.5, [5, 0, 14])),
         lanterne=[[0, 0.8], [0.35, 1.0], [0.5, 2.4], [0.62, 1.2], [0.75, 2.6], [0.9, 1.5]])]),
  # ---- 2 « Celle de Léa clignote toute la journée. | Celle de Tom aussi. »
  P(2, 2.3, J, J, cam(-3.2, -8.0, 160, d=2.75, az=-20, h=1.4, vh=4.0, f=26, d2=2.5),
    [lea(pos=st(-3.2, -8.0), cap=160, expr="joie", bras=HAUT, lanterne=CLIGNOTE, saut=[0.45, 2.2])]),
  P(2, 1.36, J, J, cam(5.0, -6.5, 200, d=2.4, az=-10, h=3.2, vh=4.4, f=26, fs=2.8, d2=2.2, dr=0.2),
-   [tom(pos=st(5.0, -6.5), cap=200, expr="rire", bras=MONTRE, lanterne=CLIGNOTE, penche=4)]),
+   [tom(pos=st(5.0, -6.5), cap=200, expr="rire", bras=MONTRE, lanterne=CLIGNOTE, penche=4, saut=[0.12, 3.6])]),
  # ---- 3 « Malo, lui, est arrivé en septembre. | Il ne parle à personne. | Et sa lanterne reste éteinte. »
  # 7 : il longe le mur de l'école avec sa valise
  P(3, 2.68, J, J, C((-4.6, -3.3, 1.5), (-6.3, -0.5, 3.5), (-1.0, -3.3, 1.5), (-2.8, -0.5, 3.5), f=28, fs=2.8),
    [malo_v(pos=[st(-6.6, -0.5), st(-3.0, -0.5)], lineaire=True, expr="inquiet", tete=[-8, 0, -14])] + groupe_porte(), props=CAL),
- # 8 : seul sur son banc, sa lanterne éteinte posée à côté de lui
- P(3, 1.52, J, J, C((-2.5, -2.2, 5.0), (-4.45, 0.7, 3.4), (-2.7, -2.0, 4.8), f=30, fs=2.2),
-   [malo(pos=st(*BANC), cap=180, assis=True, z=0.12, expr="triste", bras=GENOUX, tete=[-10, 0, 8], sans_lanterne=True)], props=LANT_BANC),
- # 9 : la lanterne éteinte au premier plan, il la regarde puis ferme les yeux
- P(3, 2.1, J, J, C((-3.45, -1.35, 3.4), (-4.35, 0.72, 3.9), (-3.55, -1.15, 3.45), f=30, fs=2.6),
-   [malo(pos=st(*BANC), cap=180, assis=True, z=0.12, expr=[[0, "triste"], [0.62, "triste_b"]], bras=GENOUX, tete=K((0, [-8, 0, 30]), (0.7, [-18, 0, 30])), sans_lanterne=True, cligne=False)],
+ # 8 : seul sur son banc (vu de trois quarts côté, jambes de profil), sa lanterne éteinte posée à côté de lui
+ P(3, 1.52, J, J, cam(*BANC, 180, d=3.35, az=62, h=4.4, vh=3.6, f=30, fs=2.4, d2=3.2, dr=0.05),
+   [malo(pos=st(*BANC), cap=180, assis=True, z=0.12, expr="triste", tete=K((0, [-4, 0, 34]), (1, [-12, 0, 40])), sans_lanterne=True)], props=LANT_BANC),
+ # 9 : de l'autre côté, plus près : il baisse la tête et ferme les yeux, la lanterne éteinte à côté de lui
+ P(3, 2.1, J, J, cam(*BANC, 180, d=2.2, az=-35, h=4.5, vh=4.75, f=32, fs=2.6, d2=2.05, dr=0.27),
+   [malo(pos=st(*BANC), cap=180, assis=True, z=0.12, expr=[[0, "triste"], [0.62, "triste_b"]], tete=K((0, [-6, 0, -8]), (0.7, [-18, 0, -12])), sans_lanterne=True, cligne=False)],
    props=LANT_BANC),
  # ---- 4 « Un soir, dans mon lit, j'ai décidé un truc. | Avant de dormir, je penserais à lui. | Chaque soir. »
  # 10 : la lune à la fenêtre du grenier, puis Lou dans son lit
- P(4, 3.22, NUIT, NUIT, C((0.35, -1.7, 1.9 * M), (0.4, 2.6, 2.0 * M), (0.6, -1.5, 1.5 * M), (-1.15, 1.9, 0.9 * M), f=26, fs=0),
-   [lou_lit(pos=st(*LIT), cap=180, couche=2.9, expr=[[0, "pensif"], [0.75, "determine"]], bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})]),
+ P(4, 3.22, NUIT, NUIT, C((0.35, -1.7, 1.9 * M), (0.4, 2.6, 2.0 * M), (0.0, 0.45, 9.6), (-1.5, 1.55, 3.0), f=26, fs=0),
+   [lou_lit(pos=st(*LIT), cap=180, couche=2.8, expr=[[0, "pensif"], [0.75, "determine"]], bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})]),
  # 11 : vu d'en haut, il pense à Malo (bulle)
  P(4, 2.36, NUIT, NUIT, C11 := C((TETE_LIT[0] + 0.7, TETE_LIT[1] - 0.95, 8.2), (TETE_LIT[0] + 0.24, TETE_LIT[1] + 0.06, 4.1), (TETE_LIT[0] + 0.66, TETE_LIT[1] - 0.86, 7.9), f=22, fs=3.5),
-   [lou_lit(pos=st(*LIT), cap=180, couche=2.9, expr=[[0, "pensif"], [0.35, "sourire"]], cligne=False, bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})],
+   [lou_lit(pos=st(*LIT), cap=180, couche=2.8, expr=[[0, "pensif"], [0.35, "sourire"]], cligne=False, bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})],
    props=[{"type": "bulle", "pos": devant(C11, 0.42, 0.44, 4.3), "image": os.path.join(VIS, "_malo_bulle.png"), "taille": 1.0, "face_cam": True, "apparait": 0.22},
           {"type": "lumiere", "pos": [(TETE_LIT[0] + 0.45) * M, (TETE_LIT[1] - 0.1) * M, 6.6], "energie": 260, "couleur": "#ffb878", "rayon": 0.9, "sans_ombre": True}]),
  # 12 : très gros plan, il s'endort en souriant
  P(4, 0.96, NUIT, NUIT, C((TETE_LIT[0] + 0.1, TETE_LIT[1] - 0.85, TETE_LIT[2] + 0.98 * M), (TETE_LIT[0], TETE_LIT[1] - 0.03, TETE_LIT[2]),
                           (TETE_LIT[0] + 0.08, TETE_LIT[1] - 0.76, TETE_LIT[2] + 0.88 * M), f=30, fs=2.4),
-   [lou_lit(pos=st(*LIT), cap=180, couche=2.9, expr=[[0, "sourire"], [0.4, "endormi"]], cligne=False, bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})],
+   [lou_lit(pos=st(*LIT), cap=180, couche=2.8, expr=[[0, "sourire"], [0.4, "endormi"]], cligne=False, bras={"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]})],
    props=[{"type": "lumiere", "pos": [(TETE_LIT[0] + 0.45) * M, (TETE_LIT[1] - 0.1) * M, 6.6], "energie": 260, "couleur": "#ffb878", "rayon": 0.9, "sans_ombre": True}]),
  # ---- 5 « Le premier matin, rien. | Le deuxième, une toute petite lueur. »
  # 13 : il lève sa lanterne, attend, rien ; il la baisse
@@ -162,7 +163,7 @@ plans = [
  # 14 : la lanterne au premier plan, une lueur minuscule s'allume
  P(5, 1.1, J, MATIN, C14 := cam(*PORTE, 160, d=2.35, az=18, h=3.6, vh=4.25, f=35, fs=2.0, d2=2.15, dr=0.2),
    [malo(pos=st(*PORTE), cap=160, expr=[[0, "triste"], [0.5, "choc"]], bras=MONTRE, tete=[2, 0, 22], cligne=False,
-         lanterne=K((0, 0.0), (0.3, 0.0), (0.45, 0.14), (0.6, 0.04), (0.8, 0.18), (1, 0.12)))], props=[jour(C14, 2, sx=0.3, sy=0.6, k=0.38)]),
+         lanterne=K((0, 0.0), (0.3, 0.0), (0.45, 0.14), (0.6, 0.04), (0.8, 0.18), (1, 0.12)))], props=[jour(C14, 2, sx=0.34, sy=0.62, k=0.38)]),
  # 15 : son visage, émerveillé
  P(5, 1.6, J, MATIN, cam(*PORTE, 160, d=1.95, az=-12, h=4.6, vh=4.95, f=38, fs=2.0, d2=1.8, dr=0.12),
    [malo(pos=st(*PORTE), cap=160, expr=[[0, "choc"], [0.3, "emerveille"], [0.78, "sourire"]], bras=MONTRE, tete=[3, 0, 16], cligne=False,
@@ -174,17 +175,17 @@ plans = [
          lanterne=K((0, 1.4), (0.5, 2.4), (1, 3.4)), lanterne_lum=6)], props=[jour(C16, 7, sx=0.36, sy=0.6), lucioles(*ROSACE)]),
  # 17 : son visage dans la lumière, la lanterne pétille
  P(6, 1.2, J, BLEU, cam(*ROSACE, 190, d=2.25, az=-14, h=3.9, vh=4.4, f=32, fs=2.2, d2=2.1, dr=0.3),
-   [malo(pos=st(*ROSACE), cap=190, expr=[[0, "joie"], [0.5, "rire"]], bras={"Left Arm": [168, 0, 6]}, tete=[8, 0, 18], lanterne=K((0, 3.4), (0.5, 4.0), (1, 3.6)), lanterne_lum=4, cligne=False)], props=[lucioles(*ROSACE)]),
+   [malo(pos=st(*ROSACE), cap=190, expr=[[0, "joie"], [0.5, "rire"]], bras={"Left Arm": [168, 0, 6]}, tete=K((0, [6, 0, 12]), (1, [10, 0, 20])), lanterne=K((0, 3.4), (0.5, 4.0), (1, 3.6)), lanterne_lum=4, cligne=False)], props=[lucioles(*ROSACE)]),
  # 18 : toute l'école, éblouie (pyramide de visages vue d'en haut)
  P(6, 1.64, J, BLEU, C((0.15, -5.3, 6.4), (0.0, -8.5, 4.1), (0.15, -5.6, 6.4), f=26, fs=4.0),
-   [lea(pos=st(0.0, -8.0), cap=0, expr="emerveille", tete=[12, 0, 0], penche=-5, lanterne=0.8), tom(pos=st(0.78, -8.8), cap=8, expr="choc", tete=[10, 0, 0], lanterne=0.8),
+   [lea(pos=st(0.0, -8.0), cap=0, expr="emerveille", tete=[12, 0, 0], penche=-5, lanterne=0.8), tom(pos=st(0.78, -8.8), cap=8, expr="choc", tete=[10, 0, 0], lanterne=0.8, saut=[0.2, 2.2]),
     nora(pos=st(-0.78, -8.8), cap=-8, expr="emerveille", tete=[10, 0, 0], lanterne=0.8), theo(pos=st(0.25, -9.7), cap=0, expr="choc", bras=VISIERE, lanterne=0.8),
-    zoe(pos=st(-1.2, -9.8), cap=-10, expr="joie", bras=HAUT, lanterne=0.8), lou(pos=st(1.45, -9.9), cap=10, expr="sourire", lanterne=1.0)],
-   props=[{"type": "lumiere", "pos": [0.2 * M, -5.9 * M, 5.0], "energie": K((0, 2000), (0.4, 3200), (0.7, 2600), (1, 3200)), "couleur": "#ffd6a0", "rayon": 1.2},
+    zoe(pos=st(-1.2, -9.8), cap=-10, expr="joie", bras=HAUT, lanterne=0.8, saut=[0.35, 2.0]), lou(pos=st(1.45, -9.9), cap=10, expr="sourire", lanterne=1.0)],
+   props=[{"type": "lumiere", "pos": [0.2 * M, -5.9 * M, 5.0], "energie": K((0, 2600), (0.4, 4200), (0.7, 3400), (1, 4200)), "couleur": "#ffd6a0", "rayon": 1.2},
           lucioles(0.0, -8.0, dims=(9.0, 7.0, 7.5), n=36)]),
  # ---- 7 « Les autres se sont mis à lui parler. | Pour savoir qui pensait à lui. »
  P(7, 1.8, J, J, cam(0.0, -5.6, 180, d=4.2, az=5, h=3.0, vh=4.0, f=26, fs=2.8, d2=3.9),
-   [malo(pos=st(0.0, -5.6), cap=180, expr=[[0, "timide"], [0.5, "sourire"]], bras={"Left Arm": [50, 0, -10]}, lanterne=2.2),
+   [malo(pos=st(0.0, -5.6), cap=180, expr=[[0, "timide"], [0.5, "sourire"]], bras={"Left Arm": [50, 0, -10]}, tete=K((0, [0, 0, -16]), (0.4, [0, 0, -16]), (0.75, [0, 0, 14])), lanterne=2.2),
     lea(pos=st(-0.8, -5.0), cap=195, expr="joie", parle=True, penche=6, cote=-12, tete=[0, 0, 20], lanterne=0.9),
     tom(pos=st(0.8, -5.0), cap=165, expr="rire", penche=6, cote=12, tete=[0, 0, -20], lanterne=0.9)]),
  P(7, 1.8, J, J, cam(-0.8, -5.0, 195, d=2.3, az=-12, h=4.6, vh=5.45, f=36, fs=2.0, d2=2.15),
@@ -209,7 +210,7 @@ plans = [
    props=[lucioles(0.85, -5.0, dims=(9.0, 7.0, 8.0), n=40)]),
 ]
 SONS = [dict(plan=2, frac=0.1, son="pop", vol=0.3), dict(plan=4, frac=0.45, son="sparkle", vol=0.45), dict(plan=5, frac=0.0, son="lanterne_clignote", vol=0.4),
-        dict(plan=6, frac=0.0, son="lanterne_clignote", vol=0.3), dict(plan=11, frac=0.22, son="pop", vol=0.4), dict(plan=14, frac=0.4, son="lueur", vol=0.25),
+        dict(plan=6, frac=0.0, son="lanterne_clignote", vol=0.3), dict(plan=11, frac=0.22, son="pop", vol=0.4), dict(plan=13, frac=0.02, son="pop", vol=0.3), dict(plan=14, frac=0.02, son="pop", vol=0.3), dict(plan=14, frac=0.4, son="lueur", vol=0.25), dict(plan=16, frac=0.02, son="pop", vol=0.3),
         dict(plan=16, frac=0.0, son="embrasement", vol=0.24), dict(plan=17, frac=0.0, son="sparkle", vol=0.4), dict(plan=20, frac=0.42, son="pop", vol=0.45),
         dict(plan=22, frac=0.38, son="chime", vol=0.35), dict(plan=23, frac=0.6, son="chime", vol=0.5), dict(plan=24, frac=0.0, son="sparkle", vol=0.35)]
 json.dump({"motsCles": ["lanterne", "Malo", "brille", "pense", "lui", "école", "allumée", "soir", "lueur", "jamais"], "plans": plans, "sons": SONS}, open(out, "w"), ensure_ascii=False, indent=0)
