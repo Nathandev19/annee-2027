@@ -300,7 +300,7 @@ cles = set(w.lower() for w in PL.get('motsCles', []))
 police = os.path.join(R.ICI, '..', 'studio3d', 'fonts')
 ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}', '', '[V4+ Styles]',
        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-       'Style: S,Montserrat Black,88,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,-1,0,0,0,100,100,0,0,1,4,5,5,70,70,0,1', '', '[Events]',
+       'Style: S,Montserrat Black,96,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
 for gi, gg in enumerate(groupes):
     fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
