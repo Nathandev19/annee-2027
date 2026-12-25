@@ -4,6 +4,8 @@
 #   UNE=3 python3 episode.py PLAN.json MINUTAGE.json DOSSIER          rend une seule image au milieu du plan 3 (contrôle)
 #   PAS=2 : une image sur deux, interpolées par ffmpeg (minterpolate) ; FPS=30 ; NO_RT=1 pas de lancer de rayons (plus rapide).
 #   TRANCHE=k,n SANS_ASSEMBLAGE=1 : rendu réparti sur n processus (k = 0..n-1) dans le même dossier, puis une dernière commande sans TRANCHE assemble.
+#   VERROUS=1 SANS_ASSEMBLAGE=1 : autre façon de répartir, sans tranche : chaque processus réserve l'image qu'il rend (reprise après un arrêt :
+#   relancer sans VERROUS, les images manquantes sont rendues même si un verrou traîne).
 # PLAN.json : {"plans": [ {scene, poids, lieu, look, cam{de:[pos, vise], a:[pos, vise], focale, fstop}, persos[...], titre?} ], "motsCles": [...]}
 #   perso : {id, avatar, pos:[x,y] ou [[x0,y0],[x1,y1]] (marche), cap, expr: "nom" ou [[frac, nom], ...], parle: bool, tete:[x,y,z],
 #            bras:{"Left Arm":[x,y,z], ...}, sans:[accessoires retirés], echarpe: bool, lanterne: val ou [[frac, val], ...]}
@@ -380,8 +382,13 @@ restantes = [i for i in images if not os.path.exists(f'{dossier}/img/f{i:05d}.pn
 print(len(images), 'images,', len(restantes), 'à rendre')
 t0 = time.time()
 for k, i in enumerate(restantes):
+    f_img = f'{dossier}/img/f{i:05d}.png'
+    if os.path.exists(f_img): continue   # rendue entre-temps par un autre processus
+    if os.environ.get('VERROUS'):   # VERROUS=1 : file d'attente partagée, chaque processus réserve son image (fichier .verrou) avant de la rendre
+        try: os.close(os.open(f_img + '.verrou', os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError: continue
     t = i / FPS; poser_plan(plan_a(t), t)
-    sc.render.filepath = f'{dossier}/img/f{i:05d}.png'; bpy.ops.render.render(write_still=True)
+    sc.render.filepath = f_img; bpy.ops.render.render(write_still=True)
     if k % 10 == 0: print(f'{k}/{len(restantes)}  {round((time.time() - t0) / (k + 1), 1)} s/image', flush=True)
 
 if os.environ.get('SANS_ASSEMBLAGE'): sys.exit()   # rendu réparti sur plusieurs processus : l'assemblage se fait à part
