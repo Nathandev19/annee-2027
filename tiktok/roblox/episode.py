@@ -6,11 +6,15 @@
 # PLAN.json : {"plans": [ {scene, poids, lieu, look, cam{de:[pos, vise], a:[pos, vise], focale, fstop}, persos[...], titre?} ], "motsCles": [...]}
 #   perso : {id, avatar, pos:[x,y] ou [[x0,y0],[x1,y1]] (marche), cap, expr: "nom" ou [[frac, nom], ...], parle: bool, tete:[x,y,z],
 #            bras:{"Left Arm":[x,y,z], ...}, sans:[accessoires retirés], echarpe: bool, lanterne: val ou [[frac, val], ...]}
+#   v5 : pos peut être un trajet {"cles": [[frac, [x, y]], ...]} (le perso marche entre deux clés, s'arrête aux paliers) ; "court": true = il court ;
+#        cap peut être {"cles": [[frac, cap], ...]} (il se retourne) ; expr « sourire-g », « triste-bas »… = regard tourné (visages.REGARDS) ;
+#        cam peut porter "cles": [[frac, [pos, vise]], ...] (trajet de caméra en plusieurs étapes) et une focale en clés ;
+#        plan["grande"] = force de la Grande Lanterne de la tour (valeur ou clés) ; accessoire "trajet": {"cles": [[frac, [x, y, z]], ...]}.
 # Unités : studs (M = 3,4 studs par mètre), comme paris.py.
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -113,6 +117,8 @@ def _options(i, p, a, o, face=True):
     if 'apparait' in a and a['type'] != 'eclat': PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
     if 'suit' in a: PROPS_ANIM.setdefault(i, []).append(('suit', o, a['suit']))
     if 'flotte' in a: PROPS_ANIM.setdefault(i, []).append(('flotte', o, (pos[2], a['flotte'])))
+    if 'trajet' in a: PROPS_ANIM.setdefault(i, []).append(('trajet', o, a['trajet']))
+    if 'disparait' in a: PROPS_ANIM.setdefault(i, []).append(('fin', o, a['disparait']))   # s'efface à ce moment du plan (après « apparait »)
 
 
 def construire_props(i, p):
@@ -126,7 +132,7 @@ def construire_props(i, p):
             o = X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True),
                           a.get('emission', 0.0), a.get('ratio', 460 / 700))
             if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
-            if a.get('hud'): HUD.append((o, a['hud'], p['cam'].get('focale', 35)))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
+            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35))))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
         elif typ in ('bulle', 'texte'):  # "face_cam": true = tourné vers la caméra du plan ; "apparait": frac = surgit à ce moment du plan
@@ -156,6 +162,12 @@ def construire_props(i, p):
             PROPS_ANIM.setdefault(i, []).append(('particules', L, None))
         elif typ == 'onde': PROPS_ANIM.setdefault(i, []).append(('onde', A.onde(nom, a['pos']), a['cles']))   # "cles": [f0, f1, rayon max, force]
         elif typ == 'pigeon': A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0))
+        elif typ == 'coeur': _options(i, p, a, A.coeur(nom, a.get('pos', (0, 0, 0)), a.get('taille', 0.6), a.get('couleur', '#ff4f7a'), a.get('emission', 2.4)))
+        elif typ == 'lune': _options(i, p, a, A.lune(nom, a['pos'], a.get('rayon', 8.0), a.get('emission', 3.2)))
+        elif typ == 'lucarne': A.lucarne(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('allumee', 6.0))
+        elif typ == 'calendrier_soirs': A.calendrier_soirs(nom, a['pos'], a.get('cap', 180), a.get('larg', 2.7), a.get('titre', 'SEPTEMBRE'), a.get('jours', 9), a.get('emission', 0.55))
+        elif typ == 'ballon':  # ballon de jeu qui roule ou vole : "trajet"
+            o = A.ballon_jeu(nom, a.get('pos', (0, 0, 0)), a.get('rayon', 0.55)); _options(i, p, a, o, face=False)
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
 
@@ -217,8 +229,8 @@ def expression(d, f, t):
         e = {'triste': 'parle_triste', 'colere': 'parle_colere', 'furieux': 'parle_colere', 'pleure': 'parle_triste'}.get(e, 'parle')
     elif d.get('cligne', True):  # clignement : ~0,13 s toutes les 2,6 à 3,4 s, décalé d'un perso à l'autre
         ph = PERSOS[d['id']].get('phase', 0.0); per = 2.6 + (ph % 0.8)
-        if (t + ph) % per < 0.13 and os.path.exists(os.path.join(R.ICI, 'visages', e + '_b.png')): e += '_b'
-    return os.path.join(R.ICI, 'visages', e + '.png')
+        if (t + ph) % per < 0.13 and os.path.exists(os.path.join(R.ICI, 'visages', e.split('-')[0] + '_b.png')): e = e.split('-')[0] + '_b'
+    return VS.chemin(e)
 
 
 def poser_plan(p, t):
@@ -230,12 +242,18 @@ def poser_plan(p, t):
     for pid, Pj in PERSOS.items(): Pj['col'].hide_render = pid not in ids
     for d in p['persos']:
         Pj = PERSOS[d['id']]
-        pos = d['pos']; marche = isinstance(pos[0], list)
-        if marche:
+        pos = d['pos']; trajet = isinstance(pos, dict); marche = trajet or isinstance(pos[0], list); bouge = False
+        if trajet:  # trajet à clés : on marche sur le dernier tronçon entamé, on s'arrête aux paliers
+            x, y = interp(pos, f); seg = None
+            for (f0, a), (f1, b) in zip(pos['cles'], pos['cles'][1:]):
+                if (a[0] != b[0] or a[1] != b[1]) and (seg is None or f >= f0): seg = (a, b, f0, f1)
+            a, b, f0, f1 = seg; cap = math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1])); bouge = f0 < f < f1
+        elif marche:
             a, b = pos; g = f if d.get('lineaire') else lisse(f)
             x, y = a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g
-            cap = d.get('cap', math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1])))
-        else: x, y = pos; cap = d.get('cap', 0)
+            cap = math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1])); bouge = f not in (0.0, 1.0)
+        else: x, y = pos; cap = 0
+        if 'cap' in d: cap = interp(d['cap'], f) if isinstance(d['cap'], dict) else d['cap']
         R.poser(Pj, x, y, cap, d.get('echelle', 1.0))
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
         R.changer_visage(Pj, expression(d, f, t))
@@ -244,16 +262,17 @@ def poser_plan(p, t):
         pen = d.get('penche', 0.0)
         pen = interp([[pen[0]], [pen[1]]], f)[0] if isinstance(pen, list) and len(pen) == 2 and not isinstance(pen[0], list) else interp(pen, f)
         ph = Pj.get('phase', 0.0); dz = 0.025 * math.sin(t * 2 * math.pi * 0.3 + ph)
-        en_marche = marche and f not in (0.0, 1.0)
-        if en_marche: pen += 5; dz = 0.09 * abs(math.sin(t * 2 * math.pi * 1.9))
+        en_marche = marche and bouge; court = d.get('court')
+        cad, amp, bob = (2.9, 46, 0.2) if court else (1.9, 30, 0.09)
+        if en_marche: pen += 13 if court else 5; dz = bob * abs(math.sin(t * 2 * math.pi * cad + ph))
         saut = d.get('saut')
         if saut: Pj['root'].location.z += saut[0] * abs(math.sin((t - p['t0']) * math.pi * saut[1]))
         if d.get('z'): Pj['root'].location.z += d['z']
         if not d.get('couche'): R.pencher(Pj, pen, d.get('cote', 0.0), d.get('tourne', 0.0), dz)
         if en_marche:
-            s = math.sin(t * 2 * math.pi * 1.9) * 30
+            s = math.sin(t * 2 * math.pi * cad + ph) * amp; kb = 1.0 if court else 0.7
             R.articuler(Pj, 'Left Leg', x=s + pen); R.articuler(Pj, 'Right Leg', x=-s + pen)
-            R.articuler(Pj, 'Left Arm', x=-s * 0.7, z=-1); R.articuler(Pj, 'Right Arm', x=s * 0.7, z=1)
+            R.articuler(Pj, 'Left Arm', x=-s * kb, z=-1); R.articuler(Pj, 'Right Arm', x=s * kb, z=1)
         elif d.get('assis'):  # assis façon Roblox : jambes à l'horizontale devant soi
             R.articuler(Pj, 'Left Leg', x=86 + pen, z=-3); R.articuler(Pj, 'Right Leg', x=86 + pen, z=3)
         else:
@@ -269,8 +288,13 @@ def poser_plan(p, t):
         if d['id'] in LANTERNES:
             X.allumer(LANTERNES[d['id']], interp(d.get('lanterne', 0.0), f), t, d.get('lanterne_lum', 1.0))   # lanterne_lum : la lanterne éclaire plus fort (crépuscule)
             for o in LANTERNES[d['id']]['objs']: o.hide_render = bool(d.get('sans_lanterne'))   # lanterne posée ailleurs pendant ce plan
+    if V.GRANDE.get('lan'):  # la Grande Lanterne de la tour : allumée doucement par défaut, "grande": valeur ou clés pour la faire flamboyer
+        X.allumer(V.GRANDE['lan'], interp(p.get('grande', 1.0), f), t, p.get('grande_lum', 40.0))
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
         if typ == 'lanterne': X.allumer(o, interp(v, f), t)
+        elif typ == 'trajet': o.location = interp(v, f)
+        elif typ == 'fin':
+            if f >= v: o.scale = (0, 0, 0)
         elif typ == 'lumiere': o.energy = interp(v, f)
         elif typ == 'lucioles': X.animer_lucioles(o, t)
         elif typ == 'particules': A.animer_particules(o, t, p['t0'])
@@ -282,9 +306,12 @@ def poser_plan(p, t):
             g = (f - v) / 0.09; k = 0.0 if g < 0 else (1.0 if g > 1.6 else min(1.18, g * 1.18) if g < 1 else 1.18 - 0.18 * (g - 1) / 0.6)
             o.scale = (k, k, k)
     c = p['cam']
-    pos = interp([c['de'][0], c['a'][0]], f) if 'a' in c else c['de'][0]
-    vise = interp([c['de'][1], c['a'][1]], f) if 'a' in c else c['de'][1]
-    if 'a' not in c and c.get('avance', 0.035):  # plan fixe : très lente avancée (l'image respire)
+    if 'cles' in c:  # trajet de caméra en plusieurs étapes : [[frac, [pos, vise]], ...]
+        pos = interp({"cles": [[k[0], k[1][0]] for k in c['cles']]}, f); vise = interp({"cles": [[k[0], k[1][1]] for k in c['cles']]}, f)
+    else:
+        pos = interp([c['de'][0], c['a'][0]], f) if 'a' in c else c['de'][0]
+        vise = interp([c['de'][1], c['a'][1]], f) if 'a' in c else c['de'][1]
+    if 'a' not in c and 'cles' not in c and c.get('avance', 0.035):  # plan fixe : très lente avancée (l'image respire)
         g = c.get('avance', 0.035) * f; pos = [pos[i] + (vise[i] - pos[i]) * g for i in range(3)]
     cam.location = pos; cible.location = vise
     suivis = [x for x in PROPS_ANIM.get(p['_i'], ()) if x[0] == 'suit']
@@ -295,7 +322,7 @@ def poser_plan(p, t):
         for _, o, (pid, dx, dz, dn) in suivis:
             lan = LANTERNES[pid]; ctr = lan['root'].evaluated_get(dg).matrix_world.translation + Vector((0, 0, -1.24 * lan['mat'].get('t', 1.0)))
             o.location = ctr + dr * dx + ht * dz - av * dn
-    cam.data.lens = c.get('focale', 35); cam.data.dof.use_dof = c.get('fstop', 1.6) > 0; cam.data.dof.aperture_fstop = max(0.1, c.get('fstop', 1.6))
+    cam.data.lens = interp(c.get('focale', 35), f); cam.data.dof.use_dof = c.get('fstop', 1.6) > 0; cam.data.dof.aperture_fstop = max(0.1, c.get('fstop', 1.6))
 
 
 def plan_a(t):
@@ -306,10 +333,12 @@ def plan_a(t):
 
 # ---- rendu
 if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une image par plan (scène construite une seule fois)
+    fracs = [float(x) for x in os.environ.get('FRAC', '0.5').split(',')]   # FRAC=0.06,0.5,0.94 : plusieurs moments du plan (suffixes _a, _b, _c)
     for n_p in (range(len(plans)) if UNE == 'all' else [int(u) for u in UNE.split(',')]):
-        p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * float(os.environ.get('FRAC', '0.5'))
-        poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}.png"
-        t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, 'rendu', round(time.time() - t0, 1), 's', flush=True)
+        for k, fr in enumerate(fracs):
+            p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * fr
+            poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}{'_' + 'abcdefgh'[k] if len(fracs) > 1 else ''}.png"
+            t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, fr, 'rendu', round(time.time() - t0, 1), 's', flush=True)
     sys.exit()
 
 N = int(duree * FPS)

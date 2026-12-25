@@ -41,7 +41,18 @@ EXPR = {
     'endormi':    dict(sourcil=(0.0, 3, 0.3), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('ligne', 0.08, 0)),
     'clin':       dict(sourcil=(0.012, 3, 0.5), oeil=(1.0, 1.0, 0, 0, 0, 'amande'), bouche=('sourire', 0.21, 0), clin=True),
     'timide':     dict(sourcil=(0.02, 10, 0.4), oeil=(1.0, 1.0, 0, 0.1, 0, 'amande'), bouche=('sourire', 0.13, 0), rougeur=True),
+    # v5 : le jeu passe par des états intermédiaires (espoir, surprise légère, soupir, yeux serrés, ébloui, fier, curieux)
+    'espoir':     dict(sourcil=(0.05, 12, 0.6), oeil=(1.3, 1.1, 0, -0.1, 0, 'rond'), bouche=('sourire', 0.12, 0)),
+    'surpris':    dict(sourcil=(0.06, 4, 0.7), oeil=(1.35, 0.8, 0, 0, 0, 'rond'), bouche=('o', 0.06, 0.5)),
+    'soupir':     dict(sourcil=(0.008, 16, 0.2), oeil=(0.9, 1.0, 0, 0.22, 0.45, 'amande'), bouche=('triste', 0.11, 0)),
+    'concentre':  dict(sourcil=(-0.02, -14, 0.0), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('ligne', 0.1, 0)),
+    'ebloui':     dict(sourcil=(0.05, 8, 0.7), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('o', 0.1, 0.7)),
+    'fier':       dict(sourcil=(0.02, 4, 0.6), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('sourire', 0.24, 0)),
+    'curieux':    dict(sourcil=(0.035, 2, 0.6), oeil=(1.15, 1.0, 0, 0, 0, 'amande'), bouche=('o', 0.05, 0.4)),
 }
+# Regards : « expr-g », « expr-d », « expr-h », « expr-bas », « expr-hg »… = la même expression, pupilles tournées
+# (g / d = vers la gauche / la droite de l'image quand le perso nous fait face). Fichiers créés à la demande par chemin().
+REGARDS = {'g': (-0.2, 0.0), 'd': (0.2, 0.0), 'h': (0.0, -0.15), 'bas': (0.0, 0.17), 'hg': (-0.16, -0.12), 'hd': (0.16, -0.12), 'bg': (-0.16, 0.14), 'bd': (0.16, 0.14)}
 
 # géométrie (fractions de la largeur du décalque)
 ECART = 0.150      # demi-distance entre les centres des yeux
@@ -71,10 +82,10 @@ def _arc(cx, cy, w, h, n=24, bas=True):
     return [(cx - w / 2 + w * i / n, cy + (1 if bas else -1) * h * math.sin(math.pi * i / n)) for i in range(n + 1)]
 
 
-def dessiner(expr, taille=N, yeux_fermes=False):
+def dessiner(expr, taille=N, yeux_fermes=False, regard=(0.0, 0.0)):
     p = EXPR[expr]; W = taille * S; u = W
     im = Image.new('RGBA', (W, W), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    ouv, pr, dx, dy, paup, forme = p['oeil']
+    ouv, pr, dx, dy, paup, forme = p['oeil']; dx += regard[0]; dy += regard[1]
     cy = CY * u; ew = EW * u; eh = EH * u * ouv
     for cote, cx in ((-1, (0.5 - ECART) * u), (1, (0.5 + ECART) * u)):
         f = forme
@@ -188,6 +199,14 @@ def dessiner(expr, taille=N, yeux_fermes=False):
             db.ellipse([bx - 0.06 * u, byy, bx + 0.06 * u, byy + 0.05 * u], fill=(240, 105, 115, 150))
             im.alpha_composite(blush.filter(ImageFilter.GaussianBlur(0.012 * u))); d = ImageDraw.Draw(im)
     return im.resize((taille, taille), Image.LANCZOS)
+
+
+def chemin(nom, dossier=OUT):
+    """Fichier du visage « nom » ; un regard tourné (« sourire-g ») est dessiné la première fois qu'on le demande."""
+    f = os.path.join(dossier, nom + '.png')
+    if not os.path.exists(f) and '-' in nom:
+        base, r = nom.split('-', 1); dessiner(base, regard=REGARDS[r]).save(f)
+    return f
 
 
 def generer(dossier=OUT, exprs=None):

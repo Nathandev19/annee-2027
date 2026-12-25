@@ -412,14 +412,12 @@ def place_ecole(rnd=None, fond=True):
         xd = -x0
         for larg, et in ((8, 3), (9, 4)):
             xd += larg * M / 2 + 0.05 * M; P.facade(f'vd{k}', xd, yf, larg * M, etages=et, couleur=cols[k], rnd=random.Random(20 + k), boutique=k == 3, store=('#2e6f8e', '#f3ece0'), tourelle=k == 2); xd += larg * M / 2; k += 1
-        # en face (contrechamps) : rangée à y = -27M tournée vers +Y
-        xe = -19 * M
-        for j, (larg, et) in enumerate(((8, 4), (10, 3), (9, 5), (11, 4))):
-            xe += larg * M / 2; P.facade(f've{j}', xe, -27 * M, larg * M, etages=et, couleur=cols[(j + 4) % 8], cap=180, rnd=random.Random(40 + j), boutique=j % 2 == 0, store=(('#b5651d', '#f3ece0') if j else ('#7a3b69', '#f3ece0')), tourelle=j == 2, horloge=False); xe += larg * M / 2 + 0.05 * M
-        # côtés de la place
+        # en face : rangée sud tournée vers l'école, ouverte au milieu sur la Grand-Rue (ville.py)
+        import ville as V; V.rang_sud()
+        # côtés de la place (devanture tournée vers la place : cap 90 à gauche, -90 à droite)
         for j, (yy, larg, et) in enumerate(((-6 * M, 9, 3), (-16 * M, 10, 4))):
-            P.facade(f'cg{j}', -19 * M, yy, larg * M, etages=et, couleur=cols[(j + 1) % 8], cap=-90, rnd=random.Random(60 + j), boutique=j == 0, store=('#3f7f55', '#f3ece0'))
-            P.facade(f'cd{j}', 19 * M, yy, larg * M, etages=et, couleur=cols[(j + 5) % 8], cap=90, rnd=random.Random(70 + j), boutique=j == 1, store=('#c0392b', '#f3ece0'))
+            P.facade(f'cg{j}', -19 * M, yy, larg * M, etages=et, couleur=cols[(j + 1) % 8], cap=90, rnd=random.Random(60 + j), boutique=j == 0, store=('#3f7f55', '#f3ece0'))
+            P.facade(f'cd{j}', 19 * M, yy, larg * M, etages=et, couleur=cols[(j + 5) % 8], cap=-90, rnd=random.Random(70 + j), boutique=j == 1, store=('#c0392b', '#f3ece0'))
         for o in bpy.context.scene.collection.all_objects:
             if o.name.startswith(('ve', 'cg', 'cd', 'vg')) and o.name[2:3].isdigit(): o.visible_shadow = False
     # --- mobilier de la place
@@ -430,6 +428,7 @@ def place_ecole(rnd=None, fond=True):
     P.velo('place_velo', 4.6 * M, yf - 0.75 * M, cap=96, couleur='#58b9a6')
     P.guirlande('place_guir1', -3 * M, -19 * M, 19 * M, 9.5 * M, n=22); P.guirlande('place_guir2', -12 * M, -19 * M, 19 * M, 10.5 * M, n=22)
     import accessoires as A; A.habiller_place()   # affiches, buis, ardoise, cartables, pigeons, feuilles, ballons, fanions, guirlandes lumineuses
+    import ville as V; V.rue_sud(fond)            # la Grand-Rue au sud de la place, jusqu'à la tour de la Grande Lanterne
     return mur
 
 

@@ -459,3 +459,62 @@ def enveloppe(nom, pos, t=1.0):
     boite(nom + '_dos', (larg + 0.12 * t, 0.1 * t, h + 0.12 * t), (0, 0.04 * t, 0), mat('env_bord', hexc('#e9d9b8'), 0.6, emission=(hexc('#e9d9b8'), 0.3)), parent=R, biseau=0.05 * t)
     boite(nom + '_face', (larg, 0.04 * t, h), (0, -0.03 * t, 0), _mat_im(nom + '_img', im, emission=0.35), parent=R)
     return R
+
+
+# ------------------------------------------------------------------ accessoires v5 (plans larges, inserts)
+def coeur(nom, pos, t=1.0, couleur='#ff4f7a', emission=2.4):
+    """Un seul cœur (face vers -Y local) : il vole d'un perso à une lanterne ("trajet"), ou se pose sur une case du calendrier."""
+    me = _coeur_mesh(nom + '_m'); me.materials.append(mat(f'coeur_{couleur}_{emission}', hexc(couleur), 0.4, emission=(hexc(couleur), emission)))
+    for v in me.vertices: v.co *= t   # taille dans le maillage : l'échelle de l'objet reste libre pour « apparait »
+    o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(o); o.location = pos; o.visible_shadow = False
+    return o
+
+
+def lune(nom, pos, r=8.0, emission=3.2):
+    """Pleine lune dans le ciel (disque lumineux avec halo), face vers -Y local."""
+    from PIL import Image, ImageDraw, ImageFilter
+    n = 512; im = Image.new('RGBA', (n, n), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.ellipse((n * 0.06, n * 0.06, n * 0.94, n * 0.94), fill=(150, 175, 255, 70)); im = im.filter(ImageFilter.GaussianBlur(n * 0.05)); d = ImageDraw.Draw(im)
+    d.ellipse((n * 0.2, n * 0.2, n * 0.8, n * 0.8), fill=(250, 246, 226, 255))
+    for cx, cy, rr in ((0.4, 0.38, 0.06), (0.58, 0.52, 0.085), (0.45, 0.62, 0.045), (0.63, 0.34, 0.035)): d.ellipse((n * (cx - rr), n * (cy - rr), n * (cx + rr), n * (cy + rr)), fill=(226, 222, 204, 255))
+    m = _mat_im(nom + '_img', im, emission)
+    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+        try: setattr(m, attr, val)
+        except Exception: pass
+    import lieux as X
+    o = X._disque_image(nom, r, m); o.location = pos; o.visible_shadow = False
+    nt = m.node_tree; tex = next((x for x in nt.nodes if x.type == 'TEX_IMAGE'), None); b = nt.nodes.get('Principled BSDF')
+    if tex and b: nt.links.new(tex.outputs['Alpha'], b.inputs['Alpha'])
+    return o
+
+
+def lucarne(nom, pos, cap=0.0, t=1.0, allumee=6.0):
+    """Lucarne sur un toit, avec une fenêtre ronde éclairée de l'intérieur (la chambre de Lou vue de la rue). Face vitrée vers -Y local."""
+    R = _vide(nom, pos, cap); bleu = mat('lucarne_mur', hexc('#51688c'), 0.8, grain=0.03); creme = mat('gr_creme', hexc('#efe6d2'), 0.55)
+    toit = mat('lucarne_toit', hexc('#8a4a3a'), 0.6); verre = mat(f'lucarne_verre_{allumee}', hexc('#ffe2a8'), 0.3, emission=(hexc('#ffc46a'), allumee))
+    L, P_, H = 6.4 * t, 5.0 * t, 5.2 * t
+    boite(nom + '_corps', (L, P_, H), (0, P_ / 2, H / 2), bleu, parent=R, biseau=0.06 * t)
+    for s in (-1, 1): boite(nom + f'_pan{s}', (L * 0.74, P_ + 0.9 * t, 0.36 * t), (s * L * 0.25, P_ / 2 - 0.2 * t, H + L * 0.21), toit, rot=(0, s * math.radians(40), 0), parent=R, biseau=0.05 * t)
+    _maillage(nom + '_pignon', [(-L / 2, -0.01, H), (L / 2, -0.01, H), (0, -0.01, H + L * 0.42)], [(0, 1, 2)], bleu, R)
+    cylindre(nom + '_cadre', 2.05 * t, 0.3 * t, (0, -0.1 * t, H * 0.56), creme, 36, rot=(math.radians(90), 0, 0), parent=R)
+    cylindre(nom + '_vitre', 1.75 * t, 0.34 * t, (0, -0.14 * t, H * 0.56), verre, 36, rot=(math.radians(90), 0, 0), parent=R)
+    boite(nom + '_cv', (0.16 * t, 0.2 * t, 3.5 * t), (0, -0.3 * t, H * 0.56), creme, parent=R); boite(nom + '_ch', (3.5 * t, 0.2 * t, 0.16 * t), (0, -0.3 * t, H * 0.56), creme, parent=R)
+    boite(nom + '_appui', (3.6 * t, 0.6 * t, 0.2 * t), (0, -0.35 * t, H * 0.56 - 2.1 * t), creme, parent=R, biseau=0.04 * t)
+    li = bpy.data.lights.new(nom + '_lum', 'POINT'); li.energy = 420 * t * t * allumee / 6.0; li.color = hexc('#ffc27a'); li.shadow_soft_size = 1.2 * t; li.use_shadow = False
+    lo = bpy.data.objects.new(nom + '_lum', li); bpy.context.scene.collection.objects.link(lo); lo.parent = R; lo.location = (0, -1.6 * t, H * 0.56)
+    return R
+
+
+def calendrier_soirs(nom, pos, cap=180, larg=2.7, titre='SEPTEMBRE', jours=9, emission=0.55):
+    """Calendrier mural en hauteur (format portrait, 3 cases par rangée) : on pose un cœur sur chaque soir où Lou a pensé à Malo.
+    Renvoie (objet, cases) : cases[j] = (dx, dz) du centre de la case j par rapport au centre du calendrier, dx vers la droite de l'image."""
+    from PIL import Image, ImageDraw
+    Wp, Hp = 600, 760; im = Image.new('RGB', (Wp, Hp), '#f6f1e6'); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, Wp, 128), fill='#c0392b'); f = _police(66); w = d.textlength(titre, font=f); d.text(((Wp - w) / 2, 28), titre, fill='white', font=f)
+    for x in (150, 300, 450): d.ellipse((x - 13, 6, x + 13, 32), fill='#3a2f25')
+    cols = 3; rangs = (jours + cols - 1) // cols; cw, ch = (Wp - 60) / cols, (Hp - 128 - 50) / rangs; f2 = _police(40); cases = []
+    for j in range(jours):
+        x0, y0 = 30 + (j % cols) * cw, 128 + 26 + (j // cols) * ch
+        d.rounded_rectangle((x0 + 6, y0 + 6, x0 + cw - 6, y0 + ch - 6), radius=14, outline='#b9ab95', width=5, fill='#fffaf0'); d.text((x0 + 20, y0 + 14), str(j + 1), fill='#6a5d50', font=f2)
+        cases.append((((x0 + cw / 2) - Wp / 2) / Wp * larg, -((y0 + ch / 2 + 12) - Hp / 2) / Wp * larg))
+    return affiche(nom, im, pos, cap, larg, cadre='#8a5a34', emission=emission), cases

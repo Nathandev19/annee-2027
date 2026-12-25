@@ -8,3 +8,4 @@ next-env.d.ts
 # caches Python (régénérés à chaque exécution)
 __pycache__/
 *.pyc
+tiktok/roblox/visages/*-*.png
