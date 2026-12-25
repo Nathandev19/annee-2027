@@ -164,7 +164,7 @@ def construire_props(i, p):
         elif typ == 'pigeon': A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0))
         elif typ == 'coeur': _options(i, p, a, A.coeur(nom, a.get('pos', (0, 0, 0)), a.get('taille', 0.6), a.get('couleur', '#ff4f7a'), a.get('emission', 2.4)))
         elif typ == 'lune': _options(i, p, a, A.lune(nom, a['pos'], a.get('rayon', 8.0), a.get('emission', 3.2)))
-        elif typ == 'lucarne': A.lucarne(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('allumee', 6.0))
+        elif typ == 'lucarne': A.lucarne(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('allumee', 6.0), a.get('toit'))
         elif typ == 'calendrier_soirs': A.calendrier_soirs(nom, a['pos'], a.get('cap', 180), a.get('larg', 2.7), a.get('titre', 'SEPTEMBRE'), a.get('jours', 9), a.get('emission', 0.55))
         elif typ == 'ballon':  # ballon de jeu qui roule ou vole : "trajet"
             o = A.ballon_jeu(nom, a.get('pos', (0, 0, 0)), a.get('rayon', 0.55)); _options(i, p, a, o, face=False)
@@ -196,6 +196,23 @@ def appliquer_look(lk):
 
 # ---- interpolation
 def lisse(f): return f * f * (3 - 2 * f)
+def chemin(cles, f):
+    """Trajet continu par des clés [[frac, vecteur], ...] : tangentes de Catmull-Rom, départ et arrivée en douceur, vrai arrêt sur un palier
+    (deux clés de même valeur). Avec deux clés, c'est le même fondu que [debut, fin]."""
+    n = len(cles); T = [c[0] for c in cles]; V = [c[1] for c in cles]; d = len(V[0])
+    if f <= T[0]: return V[0]
+    if f >= T[-1]: return V[-1]
+    def tang(i):
+        if i == 0 or i == n - 1 or V[i] == V[i - 1] or V[i] == V[i + 1]: return [0.0] * d
+        return [(V[i + 1][k] - V[i - 1][k]) / (T[i + 1] - T[i - 1]) for k in range(d)]
+    for i in range(n - 1):
+        if f <= T[i + 1]:
+            h = T[i + 1] - T[i]; u = (f - T[i]) / max(1e-6, h); m0, m1 = tang(i), tang(i + 1)
+            h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+            return [h00 * V[i][k] + h10 * h * m0[k] + h01 * V[i + 1][k] + h11 * h * m1[k] for k in range(d)]
+    return V[-1]
+
+
 def interp(v, f):
     """v = valeur fixe, ou [debut, fin] (vecteurs/nombres), ou [[frac, val], ...] (paliers)."""
     if isinstance(v, (int, float)) or v is None: return v
@@ -292,7 +309,7 @@ def poser_plan(p, t):
         X.allumer(V.GRANDE['lan'], interp(p.get('grande', 1.0), f), t, p.get('grande_lum', 40.0))
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
         if typ == 'lanterne': X.allumer(o, interp(v, f), t)
-        elif typ == 'trajet': o.location = interp(v, f)
+        elif typ == 'trajet': o.location = chemin(v['cles'], f)
         elif typ == 'fin':
             if f >= v: o.scale = (0, 0, 0)
         elif typ == 'lumiere': o.energy = interp(v, f)
@@ -307,7 +324,7 @@ def poser_plan(p, t):
             o.scale = (k, k, k)
     c = p['cam']
     if 'cles' in c:  # trajet de caméra en plusieurs étapes : [[frac, [pos, vise]], ...]
-        pos = interp({"cles": [[k[0], k[1][0]] for k in c['cles']]}, f); vise = interp({"cles": [[k[0], k[1][1]] for k in c['cles']]}, f)
+        pos = chemin([[k[0], k[1][0]] for k in c['cles']], f); vise = chemin([[k[0], k[1][1]] for k in c['cles']], f)
     else:
         pos = interp([c['de'][0], c['a'][0]], f) if 'a' in c else c['de'][0]
         vise = interp([c['de'][1], c['a'][1]], f) if 'a' in c else c['de'][1]
@@ -338,6 +355,13 @@ if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une 
         for k, fr in enumerate(fracs):
             p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * fr
             poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}{'_' + 'abcdefgh'[k] if len(fracs) > 1 else ''}.png"
+            if os.environ.get('RAYON'):   # RAYON=0.2,0.13[;x,y] : nomme l'objet visible à cet endroit du cadre (fractions depuis le coin haut gauche)
+                bpy.context.view_layer.update(); cm = sc.camera; tr, br, bl, tl = cm.data.view_frame(scene=sc); o = cm.matrix_world.translation
+                for q in os.environ['RAYON'].split(';'):
+                    rx, ry = [float(v) for v in q.split(',')]; d = (cm.matrix_world @ (tl + (tr - tl) * rx + (bl - tl) * ry) - o).normalized()
+                    hit, loc, nrm, idx, ob, mw = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), o, d)
+                    print('RAYON', q, ob.name if ob else None, [round(v, 2) for v in loc], 'caméra', [round(v, 2) for v in o], flush=True)
+                continue
             t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, fr, 'rendu', round(time.time() - t0, 1), 's', flush=True)
     sys.exit()
 

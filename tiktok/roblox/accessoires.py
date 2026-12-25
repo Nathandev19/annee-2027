@@ -488,7 +488,7 @@ def lune(nom, pos, r=8.0, emission=3.2):
     return o
 
 
-def lucarne(nom, pos, cap=0.0, t=1.0, allumee=6.0):
+def lucarne(nom, pos, cap=0.0, t=1.0, allumee=6.0, pan=None):
     """Lucarne sur un toit, avec une fenêtre ronde éclairée de l'intérieur (la chambre de Lou vue de la rue). Face vitrée vers -Y local."""
     R = _vide(nom, pos, cap); bleu = mat('lucarne_mur', hexc('#51688c'), 0.8, grain=0.03); creme = mat('gr_creme', hexc('#efe6d2'), 0.55)
     toit = mat('lucarne_toit', hexc('#8a4a3a'), 0.6); verre = mat(f'lucarne_verre_{allumee}', hexc('#ffe2a8'), 0.3, emission=(hexc('#ffc46a'), allumee))
@@ -500,6 +500,13 @@ def lucarne(nom, pos, cap=0.0, t=1.0, allumee=6.0):
     cylindre(nom + '_vitre', 1.75 * t, 0.34 * t, (0, -0.14 * t, H * 0.56), verre, 36, rot=(math.radians(90), 0, 0), parent=R)
     boite(nom + '_cv', (0.16 * t, 0.2 * t, 3.5 * t), (0, -0.3 * t, H * 0.56), creme, parent=R); boite(nom + '_ch', (3.5 * t, 0.2 * t, 0.16 * t), (0, -0.3 * t, H * 0.56), creme, parent=R)
     boite(nom + '_appui', (3.6 * t, 0.6 * t, 0.2 * t), (0, -0.35 * t, H * 0.56 - 2.1 * t), creme, parent=R, biseau=0.04 * t)
+    if pan:   # pan de toit en tuiles derrière la lucarne : (largeur, profondeur, hauteur), posé au ras de la corniche
+        Lt, Pt, Ht = pan; tu = mat('lucarne_tuiles', hexc('#a8543f'), 0.7, grain=0.05)
+        _maillage(nom + '_toit', [(-Lt / 2, 0.5 * t, -0.2), (Lt / 2, 0.5 * t, -0.2), (Lt / 2, 0.5 * t + Pt, Ht), (-Lt / 2, 0.5 * t + Pt, Ht)], [(0, 1, 2, 3)], tu, R)
+        n = int(Ht / 1.5)
+        for k in range(1, n):   # rangs de tuiles en relief
+            u = k / n; boite(nom + f'_rang{k}', (Lt, 0.34, 0.2), (0, 0.5 * t + Pt * u - 0.1, Ht * u - 0.2 + 0.08), tu, rot=(math.atan2(Ht, Pt), 0, 0), parent=R, biseau=0.04)
+        boite(nom + '_faite', (Lt + 0.6, 0.7, 0.7), (0, 0.5 * t + Pt, Ht), mat('lucarne_toit', hexc('#8a4a3a'), 0.6), parent=R, biseau=0.1)
     li = bpy.data.lights.new(nom + '_lum', 'POINT'); li.energy = 420 * t * t * allumee / 6.0; li.color = hexc('#ffc27a'); li.shadow_soft_size = 1.2 * t; li.use_shadow = False
     lo = bpy.data.objects.new(nom + '_lum', li); bpy.context.scene.collection.objects.link(lo); lo.parent = R; lo.location = (0, -1.6 * t, H * 0.56)
     return R
