@@ -1,0 +1,167 @@
+// Faux Stripe, Supabase, OpenAI et Resend, en mémoire, sur un seul serveur local.
+// Ils imitent seulement ce que le site utilise. Si le site se sert d'une nouvelle fonction
+// d'un de ces services, une erreur « non imité » le dit : complète alors ce fichier.
+import http from "node:http";
+import { readFileSync } from "node:fs";
+import Stripe from "stripe";
+
+const exemple = JSON.parse(readFileSync(new URL("../content/exemple.json", import.meta.url), "utf8")).contenu;
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// Les 4 parties demandées à l'IA (voir PARTIES dans lib/report.ts), tirées du rapport d'exemple.
+const choisir = (...cles) => Object.fromEntries(cles.map((c) => [c, exemple[c]]));
+const PARTIES = {
+  ouverture: choisir("titre", "accroche", "introduction", "anneePersonnelle", "motDeLAnnee", "datesCles", "messageFinal"),
+  mois_1_6: { mois: exemple.mois.slice(0, 6) },
+  mois_7_12: { mois: exemple.mois.slice(6, 12) },
+  themes: choisir("amour", "argent", "energie", "aLacher", "aOser"),
+};
+
+const CLES_UNIQUES = { rapports: "session_id", evenements: "commande" };
+const DEFAUTS = {
+  rapports: () => ({ statut: "en_cours", contenu: null, email_envoye: false, erreur: null }),
+  evenements: () => ({ source: null, referent: null, montant: null, commande: null, appareil: null }),
+};
+
+export async function demarrerFauxServices({ port, site, secretWebhook }) {
+  const etat = {
+    sessions: new Map(), // commandes Stripe
+    tables: { rapports: [], evenements: [] },
+    emails: [],
+    contacts: [],
+    appelsIA: [],
+    nonImites: [],
+    panneIA: null, // un prénom : la génération échoue pour cette personne
+  };
+  const url = `http://127.0.0.1:${port}`;
+
+  // Comme Stripe : événement signé, envoyé au webhook du site.
+  async function envoyerWebhook(id) {
+    const s = etat.sessions.get(id);
+    const corps = JSON.stringify({ id: `evt_${id}`, object: "event", type: "checkout.session.completed", data: { object: s } });
+    const signature = Stripe.webhooks.generateTestHeaderString({ payload: corps, secret: secretWebhook });
+    return fetch(`${site}/api/stripe-webhook`, { method: "POST", headers: { "stripe-signature": signature }, body: corps });
+  }
+  function payer(id) {
+    const s = etat.sessions.get(id);
+    s.payment_status = "paid";
+    s.status = "complete";
+    s.customer_details = { email: s.customer_email };
+    return envoyerWebhook(id);
+  }
+
+  function stripe(req, chemin, corps) {
+    if (req.method === "POST" && chemin === "/v1/checkout/sessions") {
+      const p = Object.fromEntries(new URLSearchParams(corps));
+      const id = `cs_test_${etat.sessions.size + 1}${Math.random().toString(36).slice(2, 10)}`;
+      const metadata = {};
+      for (const [k, v] of Object.entries(p)) {
+        const m = /^metadata\[(.+)\]$/.exec(k);
+        if (m) metadata[m[1]] = v;
+      }
+      const s = {
+        id, object: "checkout.session", url: `${url}/payer/${id}`, payment_status: "unpaid", status: "open",
+        customer_email: p.customer_email, customer_details: null, metadata,
+        amount_total: Number(p["line_items[0][price_data][unit_amount]"]) * Number(p["line_items[0][quantity]"]),
+        success_url: p.success_url, cancel_url: p.cancel_url, parametres: p,
+      };
+      etat.sessions.set(id, s);
+      return [200, s];
+    }
+    const m = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(chemin);
+    if (req.method === "GET" && m) {
+      const s = etat.sessions.get(m[1]);
+      return s ? [200, s] : [404, { error: { type: "invalid_request_error", message: "No such checkout.session" } }];
+    }
+  }
+
+  function supabase(req, chemin, params, corps) {
+    const nom = chemin.split("/").pop();
+    const table = etat.tables[nom];
+    if (!table) return;
+    const filtres = [];
+    for (const [k, v] of params) {
+      if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
+      const [, op, valeur] = /^(eq|gte)\.(.*)$/s.exec(v) ?? [];
+      if (!op) return;
+      filtres.push((l) => (op === "eq" ? String(l[k]) === valeur : String(l[k]) >= valeur));
+    }
+    const lignes = table.filter((l) => filtres.every((f) => f(l)));
+    const prefer = req.headers.prefer ?? "";
+    if (req.method === "GET") {
+      const [colonne, sens] = (params.get("order") ?? "").split(".");
+      if (colonne) lignes.sort((a, b) => String(a[colonne]).localeCompare(String(b[colonne])) * (sens === "desc" ? -1 : 1));
+      const debut = Number(params.get("offset") ?? 0);
+      return [200, lignes.slice(debut, debut + Number(params.get("limit") ?? 1000))];
+    }
+    if (req.method === "POST") {
+      const cle = CLES_UNIQUES[nom];
+      const ajout = { ...DEFAUTS[nom](), cree_le: new Date().toISOString(), ...JSON.parse(corps) };
+      if (ajout[cle] != null && table.some((l) => l[cle] === ajout[cle])) {
+        if (prefer.includes("ignore-duplicates") && params.get("on_conflict") === cle) return [201, []];
+        return [409, { code: "23505", message: "duplicate key value violates unique constraint" }];
+      }
+      table.push(ajout);
+      return [201, prefer.includes("return=representation") ? [ajout] : undefined];
+    }
+    if (req.method === "PATCH") {
+      for (const l of lignes) Object.assign(l, JSON.parse(corps));
+      return prefer.includes("return=representation") ? [200, lignes] : [204, undefined];
+    }
+  }
+
+  async function openai(corps) {
+    const b = JSON.parse(corps);
+    const partie = b.text?.format?.name;
+    if (!PARTIES[partie]) return;
+    etat.appelsIA.push({ partie, consigne: b.input, instructions: b.instructions });
+    await attendre(600); // laisse voir la page d'attente
+    if (etat.panneIA && b.input.includes(`Prénom : ${etat.panneIA}\n`)) return [400, { error: { message: "panne simulée", type: "invalid_request_error" } }];
+    return [200, {
+      id: "resp_test", object: "response", status: "completed", model: b.model,
+      output: [{ id: "msg_test", type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: JSON.stringify(PARTIES[partie]), annotations: [] }] }],
+    }];
+  }
+
+  const serveur = http.createServer(async (req, res) => {
+    const u = new URL(req.url, url);
+    const morceaux = [];
+    for await (const m of req) morceaux.push(m);
+    const corps = Buffer.concat(morceaux).toString("utf8");
+    const page = (html) => res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
+    const aller = (ou) => res.writeHead(303, { location: ou }).end();
+    try {
+      // Fausse page de paiement Stripe.
+      const paiement = /^\/payer\/(\w+)$/.exec(u.pathname);
+      if (paiement) {
+        const s = etat.sessions.get(paiement[1]);
+        if (req.method === "POST") {
+          await payer(s.id);
+          return aller(s.success_url.replace("{CHECKOUT_SESSION_ID}", s.id));
+        }
+        return page(`<h1>Faux Stripe</h1><p id="montant">${s.amount_total}</p><form method="post"><button>Payer</button></form><a href="${s.cancel_url}">Annuler</a>`);
+      }
+      let rep;
+      if (u.pathname.startsWith("/v1/checkout/")) rep = stripe(req, u.pathname, corps);
+      else if (u.pathname.startsWith("/rest/v1/")) rep = supabase(req, u.pathname, u.searchParams, corps);
+      else if (u.pathname === "/openai/responses") rep = await openai(corps);
+      else if (u.pathname === "/resend/emails") {
+        etat.emails.push(JSON.parse(corps));
+        rep = [200, { id: `email_${etat.emails.length}` }];
+      } else if (u.pathname === "/resend/contacts") {
+        etat.contacts.push(JSON.parse(corps));
+        rep = [201, { object: "contact", id: `contact_${etat.contacts.length}` }];
+      }
+      if (!rep) {
+        etat.nonImites.push(`${req.method} ${req.url}`);
+        rep = [501, { message: `non imité : ${req.method} ${req.url}` }];
+      }
+      res.writeHead(rep[0], { "content-type": "application/json" }).end(rep[1] === undefined ? "" : JSON.stringify(rep[1]));
+    } catch (e) {
+      etat.nonImites.push(`${req.method} ${req.url} : ${e}`);
+      res.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ message: String(e) }));
+    }
+  });
+  await new Promise((ok, ko) => serveur.once("error", ko).listen(port, "127.0.0.1", ok));
+  return { url, etat, payer, envoyerWebhook, arreter: () => { serveur.closeAllConnections(); serveur.close(); } };
+}

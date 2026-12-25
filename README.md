@@ -18,3 +18,6 @@ Site de vente d'un horoscope 2027 personnalisé (divertissement), généré par 
 
 ## Local
 `npm install` puis `npm run dev` avec un fichier `.env.local`.
+
+## Avant de livrer
+`npm run verifier` teste le site et le tunnel d'achat de bout en bout, sans clé ni vrai service (voir `verification/README.md`). Les règles du projet sont dans `CLAUDE.md`.
