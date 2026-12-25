@@ -3,6 +3,7 @@
 #   python3 episode.py PLAN.json MINUTAGE.json DOSSIER [l h ech]      rend les images manquantes puis assemble DOSSIER/episode.mp4
 #   UNE=3 python3 episode.py PLAN.json MINUTAGE.json DOSSIER          rend une seule image au milieu du plan 3 (contrôle)
 #   PAS=2 : une image sur deux, interpolées par ffmpeg (minterpolate) ; FPS=30 ; NO_RT=1 pas de lancer de rayons (plus rapide).
+#   TRANCHE=k,n SANS_ASSEMBLAGE=1 : rendu réparti sur n processus (k = 0..n-1) dans le même dossier, puis une dernière commande sans TRANCHE assemble.
 # PLAN.json : {"plans": [ {scene, poids, lieu, look, cam{de:[pos, vise], a:[pos, vise], focale, fstop}, persos[...], titre?} ], "motsCles": [...]}
 #   perso : {id, avatar, pos:[x,y] ou [[x0,y0],[x1,y1]] (marche), cap, expr: "nom" ou [[frac, nom], ...], parle: bool, tete:[x,y,z],
 #            bras:{"Left Arm":[x,y,z], ...}, sans:[accessoires retirés], echarpe: bool, lanterne: val ou [[frac, val], ...]}
@@ -197,14 +198,20 @@ def appliquer_look(lk):
 # ---- interpolation
 def lisse(f): return f * f * (3 - 2 * f)
 def chemin(cles, f):
-    """Trajet continu par des clés [[frac, vecteur], ...] : tangentes de Catmull-Rom, départ et arrivée en douceur, vrai arrêt sur un palier
-    (deux clés de même valeur). Avec deux clés, c'est le même fondu que [debut, fin]."""
+    """Trajet continu par des clés [[frac, vecteur], ...] : tangentes de Catmull-Rom bornées, départ et arrivée en douceur, vrai arrêt sur un
+    palier (deux clés de même valeur). Avec deux clés, c'est le même fondu que [debut, fin]."""
     n = len(cles); T = [c[0] for c in cles]; V = [c[1] for c in cles]; d = len(V[0])
     if f <= T[0]: return V[0]
     if f >= T[-1]: return V[-1]
-    def tang(i):
-        if i == 0 or i == n - 1 or V[i] == V[i - 1] or V[i] == V[i + 1]: return [0.0] * d
-        return [(V[i + 1][k] - V[i - 1][k]) / (T[i + 1] - T[i - 1]) for k in range(d)]
+    def tang(i):   # tangente bornée (pas de dépassement ni de retour en arrière) : nulle sur un palier ou un rebroussement
+        if i == 0 or i == n - 1: return [0.0] * d
+        out = []
+        for k in range(d):
+            s0 = (V[i][k] - V[i - 1][k]) / max(1e-6, T[i] - T[i - 1]); s1 = (V[i + 1][k] - V[i][k]) / max(1e-6, T[i + 1] - T[i])
+            if s0 * s1 <= 0: out.append(0.0)
+            else:
+                lim = 3 * min(abs(s0), abs(s1)); out.append(max(-lim, min(lim, (V[i + 1][k] - V[i - 1][k]) / (T[i + 1] - T[i - 1]))))
+        return out
     for i in range(n - 1):
         if f <= T[i + 1]:
             h = T[i + 1] - T[i]; u = (f - T[i]) / max(1e-6, h); m0, m1 = tang(i), tang(i + 1)
@@ -366,7 +373,9 @@ if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une 
     sys.exit()
 
 N = int(duree * FPS)
-images = list(range(0, N, PAS))
+images = list(range(int(os.environ.get('DEBUT', 0)), N, PAS))   # DEBUT=1 PAS=2 : les images impaires (un second processus en parallèle)
+if os.environ.get('TRANCHE'):   # TRANCHE=k,n : ce processus ne rend que la k-ième part de n (plusieurs processus sur le même dossier)
+    k_t, n_t = [int(v) for v in os.environ['TRANCHE'].split(',')]; images = [i for i in images if i % n_t == k_t]
 restantes = [i for i in images if not os.path.exists(f'{dossier}/img/f{i:05d}.png')]
 print(len(images), 'images,', len(restantes), 'à rendre')
 t0 = time.time()
@@ -375,6 +384,7 @@ for k, i in enumerate(restantes):
     sc.render.filepath = f'{dossier}/img/f{i:05d}.png'; bpy.ops.render.render(write_still=True)
     if k % 10 == 0: print(f'{k}/{len(restantes)}  {round((time.time() - t0) / (k + 1), 1)} s/image', flush=True)
 
+if os.environ.get('SANS_ASSEMBLAGE'): sys.exit()   # rendu réparti sur plusieurs processus : l'assemblage se fait à part
 # ---- assemblage : images -> vidéo (interpolation si PAS > 1), sous-titres mot par mot, voix
 voix = os.path.join(os.path.dirname(minut_f), 'voix.wav')
 W, H = 1080, 1920

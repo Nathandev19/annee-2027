@@ -156,7 +156,7 @@ def passants(liste, d=4.0, **k):
 
 GRENIER_BRAS = {"Left Arm": [24, 0, -4], "Right Arm": [24, 0, 4]}
 # calendrier du grenier (plan 13) : centre, largeur, et centre de chaque case (même tracé que accessoires.calendrier_soirs)
-CALX, CALZ, CALL = -0.66 * M, 6.6, 2.3
+CALX, CALZ, CALL = -0.66 * M, 6.2, 2.3
 def case(j, cols=3, jours=6, Wp=600, Hp=760):
     rangs = (jours + cols - 1) // cols; cw, ch = (Wp - 60) / cols, (Hp - 128 - 50) / rangs
     x0, y0 = 30 + (j % cols) * cw, 128 + 26 + (j // cols) * ch
@@ -205,9 +205,9 @@ plans = [
  P(1, 2.18, J, J, C((2.3, -41.0, 3.0), (-0.42, -46.6, 4.3), (2.05, -41.5, 3.2), f=24, fs=8.0),
    [lou(pos=st(0.9, -45.0), cap=vers((0.9, -45.0), (2.3, -41.0)), expr=[[0, "sourire"], [0.5, "surpris-bd"], [0.72, "joie"]], bras={"Left Arm": K((0, [64, 0, 6]), (0.5, [64, 0, 6]), (0.75, [118, 0, 8]))},
         tete=K((0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.58, [-14, 0, 30]), (0.8, [0, 0, 6])), lanterne=K((0, 0.9), (0.48, 0.9), (0.56, 2.8), (0.7, 1.6), (0.85, 2.6), (1, 2.0))),
-    maman(pos=st(-3.2, -48.4), cap=-66, expr="joie", bras={"Right Arm": salue(4)}),
+    maman(pos=st(-2.5, -48.2), cap=-62, expr="joie", bras={"Right Arm": salue(4)}),
     tom(pos=va(-0.9, -54.5, -0.9, -51.6), lineaire=True, expr="rire", **E), nora(pos=va(0.3, -56.0, 0.3, -53.1), lineaire=True, expr="sourire", **E)],
-   props=[coeur_vole(Kp((0, -3.0, -48.2, 8.6), (0.1, -3.0, -48.2, 8.6), (0.3, -1.3, -46.9, 9.6), (0.5, 0.66, -44.36, 2.2)), 0.1, 0.52, taille=0.95), coeurs("lou", 0.56)]),
+   props=[coeur_vole(Kp((0, -2.3, -47.9, 8.8), (0.08, -2.3, -47.9, 8.8), (0.3, -0.9, -46.3, 9.2), (0.5, 0.66, -44.36, 2.2)), 0.08, 0.52, taille=1.6), coeurs("lou", 0.56)]),
  # ======== 2 « Celle de Léa clignote toute la journée. | Celle de Tom aussi. »
  # 5 : sur la place, Léa saute au milieu de ses amis, sa lanterne clignote ; la caméra tourne autour d'elle, l'école derrière
  P(2, 2.3, J, J, cam(*ROSACE, 180, d=5.4, az=-30, h=1.8, vh=4.6, f=24, fs=0, d2=4.9, az2=6),
@@ -259,7 +259,7 @@ plans = [
           {"type": "coeur", "pos": devant(C12, -0.5, 0.5, 4.3), "taille": 0.42, "apparait": 0.72, "flotte": 0.06},
           {"type": "lumiere", "pos": [(TETE_LIT[0] + 0.45) * M, (TETE_LIT[1] - 0.1) * M, 6.6], "energie": 260, "couleur": "#ffb878", "rayon": 0.9, "sans_ombre": True}]),
  # 13 : insert : le calendrier au mur, un cœur de plus chaque soir
- P(4, 0.96, NUIT, NUIT, C((-0.56, 0.1, 5.45), (-0.6, 2.55, 5.45), (-0.56, 0.4, 5.45), f=32, fs=0),
+ P(4, 0.96, NUIT, NUIT, C((-0.56, -0.1, 4.75), (-0.6, 2.55, 4.7), (-0.56, 0.17, 4.72), f=32, fs=0),
    [lou_lit(pos=st(*LIT), cap=180, couche=2.8, expr="endormi", cligne=False, bras=GRENIER_BRAS)],
    props=[{"type": "calendrier_soirs", "pos": [CALX, 2.6 * M - 0.5, CALZ], "larg": CALL, "jours": 6}] +
          [{"type": "coeur", "pos": case(j), "taille": 0.44, "apparait": 0.05 + 0.18 * j, "emission": 1.6} for j in range(5)]),
@@ -296,12 +296,13 @@ plans = [
           {"type": "lumiere", "pos": [0.4 * M, -5.4 * M, 7.5], "energie": K((0, 600), (0.3, 3000), (1, 9000)), "couleur": "#ffd6a0", "rayon": 1.4}], grande=1.6),
  # 18 : contrechamp par-dessus l'épaule de Malo : toute l'école sur le perron, éblouie, la maîtresse à la porte
  P(6, 1.64, J, BLEU, C((0.0, -9.6, 13.5), (0.0, -1.5, 4.0), (0.0, -9.0, 12.9), f=22, fs=0),
-   [malo(pos=st(*ROSACE), cap=0, expr="joie", bras={"Left Arm": [166, 0, 26]}, lanterne=K((0, 3.4), (0.5, 4.0), (1, 3.6)), lanterne_lum=5),
+   [malo(pos=st(*ROSACE), cap=0, expr="joie", bras={"Left Arm": [122, 0, 56]}, lanterne=K((0, 3.4), (0.5, 4.0), (1, 3.6)), lanterne_lum=5),
     lea(pos=st(-1.5, -0.5), cap=180, expr="ebloui", bras=VISIERE, lanterne=0.8), tom(pos=st(-0.5, -0.3), cap=180, expr="choc", lanterne=0.8, saut=[0.2, 2.2]),
     nora(pos=st(0.55, -0.35), cap=180, expr="emerveille", lanterne=0.8), theo(pos=st(1.55, -0.55), cap=180, expr="ebloui", bras=VISIERE, lanterne=0.8),
     zoe(pos=st(-2.5, -1.0), cap=180, expr="joie", bras=HAUT, lanterne=0.8, saut=[0.45, 2.0]), dex(pos=st(2.5, -1.1), cap=180, expr="emerveille", lanterne=0.8),
     maitresse(pos=st(0.0, 1.0), cap=180, expr="surpris")],
    props=[{"type": "lumiere", "pos": [0.2 * M, -4.2 * M, 7.5], "energie": K((0, 7000), (0.5, 10000), (1, 8500)), "couleur": "#ffd6a0", "rayon": 1.4},
+          {"type": "lumiere", "pos": [0.3 * M, -7.4 * M, 9.5], "energie": 1500, "couleur": "#ffd6a0", "rayon": 1.2, "sans_ombre": True},
           lucioles(0.0, -3.0, dims=(12.0, 9.0, 8.0), n=40), bulle("Oh !", [-1.5 * M, -0.6 * M, 9.8], 2.2, -1, 0.1, emission=0.07), bulle("Waouh !", [1.7 * M, -0.7 * M, 10.4], 3.2, 1, 0.32, emission=0.07)]),
  # ======== 7 « Les autres se sont mis à lui parler. | Pour savoir qui pensait à lui. »
  # 19 : vu d'en haut, ils accourent de tous les côtés et l'entourent, les bulles surgissent
@@ -341,17 +342,17 @@ plans = [
     zoe(pos=va(-1.8, -27.5, -1.8, -25.0), lineaire=True, expr="joie", **E), theo(pos=va(-0.9, -26.4, -0.9, -23.9), lineaire=True, expr="sourire", **E)],
    props=[{"type": "enveloppe", "pos": [0.75 * M, -35.85 * M, 5.0], "trajet": Kp((0, 0.75, -35.85, 5.0), (0.3, 0.75, -35.85, 5.0), (0.65, 0.3, -36.9, 8.2), (1, 0.2, -37.9, 8.9)), "taille": 0.8, "apparait": 0.3}]),
  # 24 : image finale : la caméra s'envole au-dessus de la Grand-Rue, toutes les lanternes levées vers nous, la Grande Lanterne s'embrase
- P(9, 1.71, J, BLEU, CK((0, (-0.9, -34.9, 13.5), (0.2, -50.0, 9.0)), (1, (-1.1, -34.3, 19.5), (0.2, -50.0, 9.0)), f=24, fs=0),
+ P(9, 1.71, J, BLEU, CK((0, (-0.9, -34.9, 13.5), (0.2, -50.0, 6.6)), (1, (-1.1, -34.3, 19.5), (0.2, -50.0, 7.6)), f=24, fs=0),
    [malo(pos=st(0.25, -42.8), cap=0, expr=[[0, "joie"], [0.5, "rire"]], bras=LEVE, tete=[22, 0, 4], lanterne=K((0, 2.6), (0.5, 3.4), (1, 3.0)), lanterne_lum=4, saut=[0.3, 2.0]),
     lou(pos=st(-1.15, -42.4), cap=0, expr="sourire", bras=LEVE, tete=[22, 0, -6], lanterne=1.6), lea(pos=st(1.6, -42.5), cap=0, expr="joie", bras=SALUE, tete=[22, 0, 8], lanterne=1.5, saut=[0.35, 2.2]),
-    tom(pos=st(-1.9, -43.9), cap=0, expr="rire", bras=LEVE, tete=[24, 0, -8], lanterne=1.5, saut=[0.3, 2.4]), nora(pos=st(-0.5, -44.0), cap=0, expr="joie", bras=HAUT, tete=[24, 0, 0], lanterne=1.5, saut=[0.4, 1.8]),
-    theo(pos=st(0.95, -43.9), cap=0, expr="joie", bras=LEVE, tete=[24, 0, 4], lanterne=1.5), zoe(pos=st(2.3, -44.1), cap=0, expr="sourire", bras=SALUE, tete=[24, 0, 10], lanterne=1.5, saut=[0.3, 2.1]),
-    dex(pos=st(-1.2, -45.3), cap=0, expr="joie", bras=LEVE, tete=[26, 0, -4], lanterne=1.5), milo(pos=st(0.2, -45.4), cap=0, expr="rire", bras=SALUE, tete=[26, 0, 0], lanterne=1.5, saut=[0.35, 2.0]),
-    ben(pos=st(1.6, -45.3), cap=0, expr="joie", bras=LEVE, tete=[26, 0, 6], lanterne=1.5), remy(pos=st(2.9, -45.6), cap=0, expr="sourire", bras=HAUT, tete=[26, 0, 10], lanterne=1.5, saut=[0.3, 2.3])],
+    tom(pos=st(-1.9, -43.7), cap=0, expr="rire", bras=LEVE, tete=[24, 0, -8], lanterne=1.5, saut=[0.3, 2.4]), nora(pos=st(-0.5, -43.8), cap=0, expr="joie", bras=HAUT, tete=[24, 0, 0], lanterne=1.5, saut=[0.4, 1.8]),
+    theo(pos=st(0.95, -43.7), cap=0, expr="joie", bras=LEVE, tete=[24, 0, 4], lanterne=1.5), zoe(pos=st(2.3, -43.9), cap=0, expr="sourire", bras=SALUE, tete=[24, 0, 10], lanterne=1.5, saut=[0.3, 2.1]),
+    dex(pos=st(-1.2, -44.9), cap=0, expr="joie", bras=LEVE, tete=[26, 0, -4], lanterne=1.5), milo(pos=st(0.2, -45.0), cap=0, expr="rire", bras=SALUE, tete=[26, 0, 0], lanterne=1.5, saut=[0.35, 2.0]),
+    ben(pos=st(1.6, -44.9), cap=0, expr="joie", bras=LEVE, tete=[26, 0, 6], lanterne=1.5), remy(pos=st(2.9, -45.2), cap=0, expr="sourire", bras=HAUT, tete=[26, 0, 10], lanterne=1.5, saut=[0.3, 2.3])],
    props=[lucioles(0.2, -45.0, dims=(22.0, 34.0, 15.0), n=70), {"type": "confettis", "pos": [0.2 * M, -44.5 * M, 0.5], "dims": [22.0, 20.0, 13.0], "n": 170, "taille": 0.36},
           {"type": "lumiere", "pos": [-0.2 * M, -40.2 * M, 11.0], "energie": K((0, 6000), (0.5, 10000), (1, 9000)), "couleur": "#ffd6a0", "rayon": 1.6}], grande=K((0, 1.4), (0.35, 3.4), (1, 4.6)), grande_lum=140),
 ]
-SONS = [dict(plan=0, frac=0.07, son="pop", vol=0.4), dict(plan=4, frac=0.1, son="pop", vol=0.3), dict(plan=4, frac=0.52, son="sparkle", vol=0.45), dict(plan=5, frac=0.0, son="lanterne_clignote", vol=0.4),
+SONS = [dict(plan=0, frac=0.07, son="pop", vol=0.4), dict(plan=4, frac=0.08, son="pop", vol=0.3), dict(plan=4, frac=0.52, son="sparkle", vol=0.45), dict(plan=5, frac=0.0, son="lanterne_clignote", vol=0.4),
         dict(plan=6, frac=0.0, son="lanterne_clignote", vol=0.3), dict(plan=7, frac=0.02, son="pop", vol=0.3), dict(plan=8, frac=0.08, son="pop", vol=0.3), dict(plan=8, frac=0.3, son="pop", vol=0.3),
         dict(plan=9, frac=0.3, son="pop", vol=0.3), dict(plan=12, frac=0.22, son="pop", vol=0.4), dict(plan=12, frac=0.72, son="pop", vol=0.25),
         dict(plan=13, frac=0.05, son="pop", vol=0.3), dict(plan=13, frac=0.23, son="pop", vol=0.3), dict(plan=13, frac=0.41, son="pop", vol=0.3), dict(plan=13, frac=0.59, son="pop", vol=0.3), dict(plan=13, frac=0.77, son="pop", vol=0.3),
