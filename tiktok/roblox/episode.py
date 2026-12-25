@@ -83,9 +83,27 @@ def perso(d):
     PERSOS[pid] = Pj; return Pj
 
 
-for p in plans:
+PROPS = {}
+def construire_props(i, p):
+    """Accessoires propres à un plan : props = [{"type": calendrier|panneau|bulle|texte|lanterne, ...}], montrés seulement pendant ce plan."""
+    if not p.get('props'): return
+    avant = {o.name for o in sc.collection.objects}
+    for k, a in enumerate(p['props']):
+        nom = f'prop{i}_{k}'; typ = a['type']
+        if typ == 'calendrier': X.calendrier(nom, a['pos'], a.get('cap', 0), a.get('titre', 'SEPTEMBRE'), a.get('croix', 0), a.get('larg', 1.4 * M))
+        elif typ == 'panneau': X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True))
+        elif typ == 'bulle': X.bulle_pensee(nom, a['pos'], a['image'], a.get('taille', 1.2 * M), a.get('cap', 0))
+        elif typ == 'texte': X.texte3d(nom, a['texte'], a['pos'], a.get('cap', 0), a.get('taille', 1.0 * M), a.get('couleur', '#ffd23c'))
+        elif typ == 'lanterne': X.lanterne_posee(nom, a['pos'], a.get('allumee', 1.0))
+        else: raise SystemExit('accessoire inconnu ' + typ)
+    PROPS[i] = dans_collection(f'props_{i}', avant)
+
+
+for i, p in enumerate(plans):
+    p['_i'] = i
     construire_lieu(p['lieu'])
     for d in p['persos']: perso(d)
+    construire_props(i, p)
 cam, cible = K.camera((0, 0, 5), (0, -10, 5), focale=35, fstop=1.6)
 LOOK_COURANT = [None]
 def appliquer_look(lk):
@@ -128,6 +146,7 @@ def poser_plan(p, t):
     f = max(0.0, min(1.0, (t - p['t0']) / max(1e-6, p['t1'] - p['t0'])))
     appliquer_look(p.get('look', 'dore'))
     for nom, col in LIEUX.items(): col.hide_render = nom != p['lieu']
+    for i, col in PROPS.items(): col.hide_render = i != p['_i']
     ids = {d['id'] for d in p['persos']}
     for pid, Pj in PERSOS.items(): Pj['col'].hide_render = pid not in ids
     for d in p['persos']:
@@ -148,7 +167,13 @@ def poser_plan(p, t):
             R.articuler(Pj, 'Left Arm', x=-s * 0.6, z=-1); R.articuler(Pj, 'Right Arm', x=s * 0.6, z=1)
         else:
             R.articuler(Pj, 'Left Leg'); R.articuler(Pj, 'Right Leg')
-        for part, rot in d.get('bras', {}).items(): R.articuler(Pj, part, *interp(rot, f))
+        bras = d.get('bras', {})
+        if isinstance(bras, list):  # paliers de poses : [[frac, {"Left Arm": [...]}], ...]
+            cur = bras[0][1]
+            for fr, bb in bras:
+                if f >= fr: cur = bb
+            bras = cur
+        for part, rot in bras.items(): R.articuler(Pj, part, *interp(rot, f))
         tete = interp(d.get('tete', [0, 0, 0]), f); R.articuler(Pj, 'Head', *tete)
         if d['id'] in LANTERNES: X.allumer(LANTERNES[d['id']], interp(d.get('lanterne', 0.0), f))
     c = p['cam']

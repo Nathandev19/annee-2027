@@ -2,7 +2,7 @@
 import bpy, math, random, os
 from mathutils import Vector
 import paris as P
-from paris import M, mat, boite, cylindre, hexc, facade, mat_paves, mat_brique
+from paris import M, mat, boite, cylindre, hexc, facade, mat_paves, mat_brique, ICI
 
 
 def arbre(nom, x, y, h=5.0 * M, rnd=None):
@@ -109,9 +109,9 @@ def chambre(nuit=True):
     boite('etagere_ch', (1.2 * M, 0.25 * M, 0.04 * M), (1.0 * M, Pf / 2 - 0.13 * M, 1.7 * M), bois)
     for k, c in enumerate(['#e76f51', '#2a9d8f', '#e9c46a', '#264653']): boite(f'livre{k}', (0.05 * M, 0.18 * M, 0.25 * M), (0.6 * M + k * 0.09 * M, Pf / 2 - 0.13 * M, 1.85 * M), mat('livre_' + c, hexc(c), 0.7))
     if nuit:  # lumière de la lampe de chevet
-        l = bpy.data.lights.new('chevet', 'POINT'); l.energy = 550; l.color = hexc('#ffd48a'); l.shadow_soft_size = 0.3
+        l = bpy.data.lights.new('chevet', 'POINT'); l.energy = 750; l.color = hexc('#ffd48a'); l.shadow_soft_size = 0.3
         o = bpy.data.objects.new('chevet', l); bpy.context.scene.collection.objects.link(o); o.location = (lx + 0.75 * M, ly - 0.8 * M, 1.0 * M)
-        lf = bpy.data.lights.new('fenetre', 'AREA'); lf.energy = 800; lf.color = hexc('#6a8fd0'); lf.size = 1.3 * M; lf.specular_factor = 0
+        lf = bpy.data.lights.new('fenetre', 'AREA'); lf.energy = 1100; lf.color = hexc('#6a8fd0'); lf.size = 1.3 * M; lf.specular_factor = 0
         of = bpy.data.objects.new('fenetre', lf); bpy.context.scene.collection.objects.link(of); of.location = (0.3 * M, -Pf / 2 + 0.3 * M, fz); of.rotation_euler = (math.radians(-90), 0, 0)
     return None
 
@@ -140,3 +140,97 @@ def lanterne_main(Pj, nom, allumee=0.0):
 def allumer(lan, v):
     lan['mat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 6.0 * v
     lan['lum'].energy = 40.0 * v
+
+
+# ---------- accessoires de mise en scène (une idée visuelle par phrase, comme les comptes de référence)
+def _mat_image(nom, chemin, emission=0.0):
+    """Matériau image (décalque) ; emission > 0 = lisible même dans le noir (bulles, calendrier de nuit)."""
+    m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(chemin, check_existing=True)
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.8
+    if emission: nt.links.new(t.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = emission
+    return m
+
+
+def _mat_pil(nom, im, emission=0.0):
+    chemin = os.path.join('/tmp', nom + '.png'); im.save(chemin); return _mat_image(nom, chemin, emission)
+
+
+def _police(px):
+    from PIL import ImageFont
+    f = ImageFont.truetype(os.path.join(ICI, '..', 'studio3d', 'fonts', 'Montserrat.ttf'), px)
+    try: f.set_variation_by_name('Black')
+    except Exception: pass
+    return f
+
+
+def panneau(nom, lignes, pos, cap=0, larg=1.6 * M, fond='#f4efe4', cadre='#3a2a1a', pied=True):
+    """Panneau / pancarte avec du texte (lignes = [(texte, px, couleur), ...]), face à +Y tourné de cap."""
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (700, 460), fond); d = ImageDraw.Draw(im); y = 36
+    for t, px, col in lignes:
+        f = _police(px); w = d.textlength(t, font=f); d.text(((700 - w) / 2, y), t, fill=col, font=f); y += px + 16
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos; R.rotation_euler = (0, 0, math.radians(cap))
+    h = larg * 460 / 700; z = 1.3 * M if pied else 0
+    boite(nom + '_cadre', (larg + 0.08 * M, 0.06 * M, h + 0.08 * M), (0, 0, z + h / 2), mat('pan_cadre', hexc(cadre), 0.7), parent=R, biseau=0.01 * M)
+    boite(nom + '_face', (larg, 0.02 * M, h), (0, 0.035 * M, z + h / 2), _mat_pil(nom + '_img', im), parent=R)
+    if pied:
+        for sx in (-1, 1): boite(nom + f'_pied{sx}', (0.07 * M, 0.07 * M, z), (sx * larg * 0.35, 0, z / 2), mat('pan_cadre', hexc(cadre), 0.7), parent=R)
+    return R
+
+
+def calendrier(nom, pos, cap=0, titre='SEPTEMBRE', croix=0, larg=1.4 * M, jours=7):
+    """Calendrier mural : titre + rangée de jours, les `croix` premiers barrés en rouge."""
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (700, 520), '#f6f1e6'); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 700, 110), fill='#c0392b'); f = _police(64); w = d.textlength(titre, font=f); d.text(((700 - w) / 2, 22), titre, fill='white', font=f)
+    cw = 640 / jours; f2 = _police(34)
+    for j in range(jours):
+        x0 = 30 + j * cw; d.rectangle((x0 + 4, 160, x0 + cw - 4, 420), outline='#8a7f70', width=4)
+        t = str(j + 1); w = d.textlength(t, font=f2); d.text((x0 + cw / 2 - w / 2, 170), t, fill='#4a4036', font=f2)
+        if j < croix:
+            d.line((x0 + 16, 230, x0 + cw - 16, 405), fill='#c0392b', width=14); d.line((x0 + cw - 16, 230, x0 + 16, 405), fill='#c0392b', width=14)
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos; R.rotation_euler = (0, 0, math.radians(cap))
+    h = larg * 520 / 700
+    boite(nom + '_fond', (larg + 0.04 * M, 0.03 * M, h + 0.04 * M), (0, 0, 0), mat('cal_bord', hexc('#ffffff'), 0.8), parent=R)
+    boite(nom + '_face', (larg, 0.02 * M, h), (0, 0.02 * M, 0), _mat_pil(nom + '_img', im, emission=0.5), parent=R)
+    return R
+
+
+def bulle_pensee(nom, pos, image, taille=1.2 * M, cap=0):
+    """Bulle de pensée : nuage blanc arrondi avec une image dedans + deux petites bulles vers la tête (pos = centre de la bulle)."""
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos; R.rotation_euler = (0, 0, math.radians(cap))
+    blanc = mat('bulle_blanc', hexc('#ffffff'), 0.6, emission=(hexc('#ffffff'), 0.45))
+    boite(nom + '_nuage', (taille * 1.25, 0.25 * M, taille * 1.05), (0, 0, 0), blanc, parent=R, biseau=0.22 * M)
+    for k, (dx, dz, r) in enumerate(((0.3, -0.25, 0.22), (0.1, -0.5, 0.16), (-0.1, -0.72, 0.1))):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=taille * 0.5 * r, location=(0, 0, 0), segments=16, ring_count=10); o = bpy.context.object
+        o.name = nom + f'_b{k}'; o.location = (-dx * taille, 0, -taille * 0.55 + dz * taille); o.data.materials.append(blanc); o.parent = R
+    boite(nom + '_img', (taille * 0.9, 0.02 * M, taille * 0.9), (0, -0.14 * M, 0.02 * M), _mat_image(nom + '_imgm', image, emission=0.7), parent=R)
+    return R
+
+
+def texte3d(nom, texte, pos, cap=0, taille=1.0 * M, couleur='#ffd23c', epaisseur=0.12):
+    """Texte en volume (Montserrat Black) centré, face à -Y (vers une caméra placée en -Y), tourné de cap."""
+    c = bpy.data.curves.new(nom + '_c', type='FONT'); c.body = texte; c.align_x = 'CENTER'; c.align_y = 'CENTER'
+    try:
+        c.font = bpy.data.fonts.load(os.path.join(ICI, '..', 'studio3d', 'fonts', 'Montserrat.ttf'), check_existing=True)
+    except Exception: pass
+    c.extrude = epaisseur * M * 0.5; c.bevel_depth = 0.01 * M; c.size = taille
+    o = bpy.data.objects.new(nom, c); bpy.context.scene.collection.objects.link(o)
+    o.location = pos; o.rotation_euler = (math.radians(90), 0, math.radians(cap)); o.data.materials.append(mat('txt_' + couleur, hexc(couleur), 0.5, emission=(hexc(couleur), 0.6)))
+    return o
+
+
+def lanterne_posee(nom, pos, allumee=1.0):
+    """Lanterne posée (sur un banc, au sol) : même modèle que lanterne_main mais sans perso."""
+    fonte = mat('fonte', hexc('#23262b'), 0.45, 0.6)
+    verre = bpy.data.materials.new(nom + '_verre'); verre.use_nodes = True; b = verre.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.9, 0.82, 0.6, 1); b.inputs['Roughness'].default_value = 0.3
+    b.inputs['Emission Color'].default_value = (1.0, 0.78, 0.4, 1); b.inputs['Emission Strength'].default_value = 6.0 * allumee
+    R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos
+    boite(nom + '_base', (0.55, 0.55, 0.08), (0, 0, 0.04), fonte, parent=R); boite(nom + '_verre', (0.42, 0.42, 0.62), (0, 0, 0.39), verre, parent=R)
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)): boite(nom + f'_m{sx}{sy}', (0.05, 0.05, 0.66), (sx * 0.22, sy * 0.22, 0.41), fonte, parent=R)
+    boite(nom + '_toit', (0.6, 0.6, 0.08), (0, 0, 0.76), fonte, parent=R); boite(nom + '_anse', (0.3, 0.04, 0.18), (0, 0, 0.9), fonte, parent=R)
+    l = bpy.data.lights.new(nom + '_lum', 'POINT'); l.energy = 40.0 * allumee; l.color = (1.0, 0.78, 0.4); l.shadow_soft_size = 0.3
+    o = bpy.data.objects.new(nom + '_lum', l); bpy.context.scene.collection.objects.link(o); o.parent = R; o.location = (0, 0, 0.4)
+    return dict(mat=verre, lum=l, root=R)
