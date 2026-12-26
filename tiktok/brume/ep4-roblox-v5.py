@@ -352,14 +352,38 @@ plans = [
    props=[lucioles(0.2, -45.0, dims=(22.0, 34.0, 15.0), n=70), {"type": "confettis", "pos": [0.2 * M, -44.5 * M, 0.5], "dims": [22.0, 20.0, 13.0], "n": 170, "taille": 0.36},
           {"type": "lumiere", "pos": [-0.2 * M, -40.2 * M, 11.0], "energie": K((0, 6000), (0.5, 10000), (1, 9000)), "couleur": "#ffd6a0", "rayon": 1.6}], grande=K((0, 1.4), (0.35, 3.4), (1, 4.6)), grande_lum=140),
 ]
-SONS = [dict(plan=0, frac=0.07, son="pop", vol=0.4), dict(plan=4, frac=0.08, son="pop", vol=0.3), dict(plan=4, frac=0.52, son="sparkle", vol=0.45), dict(plan=5, frac=0.0, son="lanterne_clignote", vol=0.4),
-        dict(plan=6, frac=0.0, son="lanterne_clignote", vol=0.3), dict(plan=7, frac=0.02, son="pop", vol=0.3), dict(plan=8, frac=0.08, son="pop", vol=0.3), dict(plan=8, frac=0.3, son="pop", vol=0.3),
-        dict(plan=9, frac=0.3, son="pop", vol=0.3), dict(plan=12, frac=0.22, son="pop", vol=0.4), dict(plan=12, frac=0.72, son="pop", vol=0.25),
-        dict(plan=13, frac=0.05, son="pop", vol=0.3), dict(plan=13, frac=0.23, son="pop", vol=0.3), dict(plan=13, frac=0.41, son="pop", vol=0.3), dict(plan=13, frac=0.59, son="pop", vol=0.3), dict(plan=13, frac=0.77, son="pop", vol=0.3),
-        dict(plan=14, frac=0.02, son="pop", vol=0.3), dict(plan=14, frac=0.5, son="pop", vol=0.35), dict(plan=15, frac=0.02, son="pop", vol=0.3), dict(plan=15, frac=0.4, son="lueur", vol=0.25),
-        dict(plan=17, frac=0.02, son="pop", vol=0.3), dict(plan=17, frac=0.2, son="embrasement", vol=0.24), dict(plan=17, frac=0.5, son="sparkle", vol=0.35),
-        dict(plan=18, frac=0.1, son="pop", vol=0.3), dict(plan=18, frac=0.32, son="pop", vol=0.3), dict(plan=19, frac=0.56, son="pop", vol=0.35), dict(plan=19, frac=0.7, son="pop", vol=0.35), dict(plan=19, frac=0.84, son="pop", vol=0.35),
-        dict(plan=20, frac=0.42, son="pop", vol=0.45), dict(plan=22, frac=0.18, son="chime", vol=0.35), dict(plan=23, frac=0.3, son="pop", vol=0.4), dict(plan=23, frac=0.6, son="chime", vol=0.5),
-        dict(plan=24, frac=0.0, son="sparkle", vol=0.35), dict(plan=24, frac=0.3, son="embrasement", vol=0.22)]
-json.dump({"motsCles": ["lanterne", "Malo", "brille", "pense", "lui", "école", "allumée", "soir", "lueur", "jamais"], "plans": plans, "sons": SONS}, open(out, "w"), ensure_ascii=False, indent=0)
+# Bande-son douce (26 déc, après « les sons ne sont pas agréables, surtout les bruits de pas ») : plus de boucle de pas ni de coups sourds, un son différent par action
+# visible. Sons de tiktok/sons : bulles, voix d'enfants, rebond et papier créés pour l'épisode ; notes, clochettes et souffles fabriqués par tiktok/sons/doux.py,
+# accordés sur la nappe de piano (do ré mi sol la). Le 4e argument est le niveau visé en LUFS (voix à -23, pointes à -20) : son_episode.py calcule le volume.
+# Des sons rapprochés s'additionnent : viser -29 à -30 pour chaque son d'une grappe (trois bulles, cinq notes) afin que la grappe reste sous -25.
+AVANCE = {"bulle": 0.12, "bulle2": 0.05}   # sons dont le sommet arrive après le début : ils partent un peu plus tôt
+def S(plan, frac, son, niveau=-27, ton=0):
+    d = dict(plan=plan, frac=frac, son=son, niveau=niveau)
+    if ton: d["ton"] = ton
+    if son in AVANCE: d["avance"] = AVANCE[son]
+    return d
+
+
+SONS = [S(0, 0.07, "oups2", -28),                                                           # la croix sur la lanterne de Malo
+        S(4, 0.08, "coeur2", -27), S(4, 0.54, "scintille2", -28),                            # le cœur de maman s'envole, la lanterne de Lou s'allume
+        S(5, 0.0, "clignote2", -28),                                                         # la lanterne de Léa clignote
+        S(6, 0.44, "rebond", -26), S(6, 0.84, "rebond", -28, 2),                             # le ballon de Tom rebondit
+        S(8, 0.08, "bulle", -29), S(8, 0.26, "bulle", -29, 3),                               # les copains discutent
+        S(9, 0.3, "bulle2", -28, -5),                                                        # « … » au-dessus de Malo
+        S(10, 0.62, "tinte2", -28),                                                          # la lucarne de Lou s'éclaire
+        S(12, 0.22, "bloop", -28), S(12, 0.72, "coeur2", -27),                               # la bulle de pensée, puis le cœur
+        S(13, 0.05, "note", -30), S(13, 0.23, "note", -30, 2), S(13, 0.41, "note", -30, 4), S(13, 0.59, "note", -30, 7), S(13, 0.77, "note", -30, 9),  # un cœur par soir : do ré mi sol la
+        S(14, 0.02, "etiquette", -27), S(14, 0.5, "oups2", -28),                             # JOUR 1 : rien
+        S(15, 0.02, "etiquette", -27, 2), S(15, 0.42, "lueur_douce", -28),                   # JOUR 2 : une toute petite lueur
+        S(17, 0.02, "etiquette", -27, 5), S(17, 0.18, "eclosion2", -25),                     # JOUR 7 : la lanterne s'embrase
+        S(18, 0.06, "oh", -30), S(18, 0.1, "bulle", -29.5, 2), S(18, 0.32, "bulle", -29.5, 5),   # toute l'école l'a vue
+        S(19, 0.56, "bulle", -29.5), S(19, 0.7, "bulle", -29.5, 2), S(19, 0.84, "bulle", -29.5, 4),   # « Salut ! », « Ça va ? », « Trop belle ! »
+        S(20, 0.42, "question", -27),                                                        # le « ? » de Léa
+        S(22, 0.18, "clin2", -28),                                                           # le clin d'œil de Lou
+        S(23, 0.3, "papier", -28), S(23, 0.62, "tinte2", -28),                               # l'enveloppe s'envole
+        S(24, 0.0, "scintille2", -28), S(24, 0.1, "hourra", -27.5)]                            # toutes les lanternes levées
+AMBIANCES = []   # aucune ambiance en boucle, comme chez Moussa et Tikcast : la boucle de pas était le défaut principal, et la boucle d'oiseaux essayée contenait un corbeau et un chien qui revenaient toutes les 12 s
+TRANSITIONS = [dict(scene=1, son="souffle3", niveau=-29), dict(scene=3, son="souffle4", niveau=-30), dict(scene=4, son="souffle3", niveau=-29),
+               dict(scene=7, son="souffle4", niveau=-30), dict(scene=8, son="souffle3", niveau=-29), dict(scene=9, son="souffle4", niveau=-30)]
+json.dump({"motsCles": ["lanterne", "Malo", "brille", "pense", "lui", "école", "allumée", "soir", "lueur", "jamais"], "plans": plans, "sons": SONS, "ambiances": AMBIANCES, "transitions": TRANSITIONS}, open(out, "w"), ensure_ascii=False, indent=0)
 print(len(plans), "plans")
