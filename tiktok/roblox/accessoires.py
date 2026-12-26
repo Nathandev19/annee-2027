@@ -655,8 +655,12 @@ def grille_ecole(nom, pos, cap=0.0, ouverture=17.0, demi_rue=15.3, texte='ÉCOLE
             xx = -s * (0.15 + k * (lv - 0.3) / nb); hz = 6.4 + 1.3 * math.sin(math.pi * k / nb)
             boite(f'{nom}_vb{s}{k}', (0.13, 0.13, hz), (xx, 0, 0.7 + hz / 2), fer, parent=V); cylindre(f'{nom}_vp{s}{k}', 0.13, 0.42, (xx, 0, 0.9 + hz), or_, 6, r2=0.0, parent=V)
     # enseigne entre les piliers
-    Wp, Hp = 1400, 240; im = Image.new('RGB', (Wp, Hp), '#1f5f58'); d = ImageDraw.Draw(im); f = _police(132)
-    d.rounded_rectangle((8, 8, Wp - 8, Hp - 8), radius=40, outline='#e9c46a', width=10); w = d.textlength(texte, font=f); d.text(((Wp - w) / 2, 46), texte, fill='#f6ecd0', font=f)
+    Wp, Hp = 1400, 240; im = Image.new('RGB', (Wp, Hp), '#1f5f58'); d = ImageDraw.Draw(im); corps = 132
+    while True:   # le texte tient toujours dans l'enseigne (« ÉCOLE DE BRUMEVILLE » débordait en corps 132)
+        f = _police(corps); w = d.textlength(texte, font=f)
+        if w <= Wp - 130 or corps <= 60: break
+        corps -= 4
+    d.rounded_rectangle((8, 8, Wp - 8, Hp - 8), radius=40, outline='#e9c46a', width=10); d.text(((Wp - w) / 2, 46 + (132 - corps) * 0.6), texte, fill='#f6ecd0', font=f)
     larg = 2 * xp - 1.8; h = larg * Hp / Wp; m = _mat_im(nom + '_ens', im, 0.25)
     for k, ry in enumerate((0.0, math.pi)):
         boite(f'{nom}_enseigne{k}', (larg, 0.12, h), (0, 0, 10.2), m, rot=(0, 0, ry), parent=R)

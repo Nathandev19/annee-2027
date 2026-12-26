@@ -68,7 +68,7 @@ DROITE = [0, 0, -34]; GAUCHE = [0, 0, 34]   # tête tournée (vers sa droite / s
 POINTE = {"Right Arm": [84, 0, 0]}
 
 # ---- la cour (la place devant l'école) : la foule de la récré = dix enfants et leurs copies
-def foule(centre, rangs, graine=3, originaux=("lea", "tom", "nora", "theo", "dex", "remy", "ben", "malo")):
+def foule(centre, rangs, graine=3, originaux=("lea", "tom", "nora", "theo", "dex", "remy", "ben", "malo"), trou=None):
     """Renvoie (persos, clones) : des enfants en cercles autour de centre (m). rangs = [(rayon m, nombre, décalage en degrés), ...] ; les premiers sont de vrais
     persos (expressions et sauts différents), les suivants des copies."""
     import random
@@ -77,6 +77,7 @@ def foule(centre, rangs, graine=3, originaux=("lea", "tom", "nora", "theo", "dex
     for r, n, a0 in rangs:
         for k in range(n):
             a = math.radians(a0 + 360.0 * k / n + rnd.uniform(-5, 5)); rr = r + rnd.uniform(-0.25, 0.25)
+            if trou and abs((math.degrees(a) - trou[0] + 180) % 360 - 180) < trou[1]: continue   # trou = (angle, demi-largeur) : personne dans ce secteur (la caméra y passe)
             places.append((centre[0] + rr * math.sin(a), centre[1] + rr * math.cos(a)))
     persos, clones = [], []
     for k, (x, y) in enumerate(places):
@@ -107,7 +108,7 @@ plans.append(PL(0, p0[2], J, J, C((-0.13, -50.45, 1.25), (-0.24, -51.47, 0.95), 
    props=[eclat_l("theo", fR, 0.3, 1.1), coeurs("theo", fR + 0.05, n=7)]))
 # 3 : devant tout le monde : la rue entière le regarde, il se cache derrière sa main
 plans.append(PL(0, p0[3], J, J, C((-1.5, -46.2, 11.0), (0.3, -52.4, 3.0), (-1.3, -46.8, 10.0), f=24, fs=0),
-   [theo(pos=st(*TH), cap=0, expr="gene", bras={"Left Arm": [64, 0, 6], "Right Arm": [150, 0, -34]}, lanterne=2.4, lanterne_couleur=ROSE, penche=6),
+   [theo(pos=st(*TH), cap=0, expr="gene", bras={"Left Arm": [126, 0, 10], "Right Arm": [150, 0, -34]}, lanterne=2.4, lanterne_couleur=ROSE, penche=6),
     nora(pos=st(1.5, -50.6), cap=vers((1.5, -50.6), TH), expr="surpris", lanterne=1.2, bras=TIENT),
     tom(pos=st(-0.9, -53.5), cap=vers((-0.9, -53.5), TH), expr="rire", lanterne=1.2, bras=POINTE, saut=[0.25, 2.2]), lea(pos=st(1.9, -53.4), cap=vers((1.9, -53.4), TH), expr="rire", lanterne=1.2, bras=POINTE),
     dex(pos=st(-1.9, -50.9), cap=vers((-1.9, -50.9), TH), expr="malicieux", lanterne=1.2, bras=TIENT), remy(pos=st(0.4, -54.9), cap=vers((0.4, -54.9), TH), expr="rire", lanterne=1.2, saut=[0.3, 2.6]),
@@ -198,17 +199,17 @@ plans.append(PL(5, p5[2], CLASSE, CLASSE, CC((-6.3, 12.0, 7.6), (-6.3, -3.6, 3.0
 
 # ================= 6 « Moi, c'est Lou. J'ai dix ans. | Ma lanterne a toujours été jaune. Jaune comme mon écharpe. | Tranquille. »
 p6 = decoupe(6, 27.05, 29.9)
-C14 = C((0.9, -54.2, 3.6), (0.45, -58.0, 4.5), (0.9, -51.8, 3.6), (0.45, -55.6, 4.5), f=26, fs=0)
+C14 = C((0.9, -54.2, 3.6), (0.45, -58.0, 3.4), (0.9, -51.8, 3.6), (0.45, -55.6, 3.4), f=26, fs=0)
 # 14 : Lou remonte la Grand-Rue vers nous en saluant, la tour au bout de la rue ; « LOU, 10 ANS »
 plans.append(PL(6, p6[0], J, J, C14,
-   [lou(pos=va(0.45, -58.0, 0.45, -55.6), lineaire=True, expr="joie", bras={"Left Arm": [124, 0, 8], "Right Arm": salue(3)}, lanterne=1.4, lanterne_couleur=JAUNE),
+   [lou(pos=va(0.45, -58.0, 0.45, -55.6), lineaire=True, expr="joie", bras={"Left Arm": [140, 0, 8], "Right Arm": salue(3)}, lanterne=1.4, lanterne_couleur=JAUNE),
     marcheur(tom, -1.6, -62.0, "rire", d=2.4), marcheur(nora, 1.9, -63.5, "sourire", d=2.4), marcheur(lea, -0.4, -66.0, "joie", d=2.4), gary(pos=st(3.0, -60.2), cap=90, expr="sourire", bras=TIENT)],
    props=[etiq(C14, "LOU, 10 ANS", fr(p6[0], T(6, "Lou")), px=84, k=0.66), feuilles(0.4, -57.0, n=7)], grande=1.3))
 # 15 : de près : il montre sa lanterne jaune à côté de son écharpe jaune, fier
 LO6 = (0.45, -55.6)
-C15b = cam(*LO6, 0, d=2.7, az=-12, h=4.0, vh=4.0, f=27, fs=4.0, d2=2.45, dr=0.3)
+C15b = cam(*LO6, 0, d=2.7, az=-12, h=3.8, vh=3.4, f=27, fs=4.0, d2=2.45, dr=0.3)
 plans.append(PL(6, p6[1], J, J, C15b,
-   [lou(pos=st(*LO6), cap=0, expr=[[0, "sourire"], [0.35, "fier"], [0.75, "sourire-d"]], bras={"Left Arm": K((0, [124, 0, 8]), (0.3, [146, 0, 8])), "Right Arm": K((0, [10, 0, 0]), (0.55, [10, 0, 0]), (0.75, [62, 0, 28]))},
+   [lou(pos=st(*LO6), cap=0, expr=[[0, "sourire"], [0.35, "fier"], [0.75, "sourire-d"]], bras={"Left Arm": K((0, [124, 0, 8]), (0.3, [146, 0, 8])), "Right Arm": [10, 0, 0]},
         tete=K((0, [0, 0, 0]), (0.3, [0, 0, 14]), (0.6, [0, 0, 14]), (0.8, [-8, 0, 0])), lanterne=K((0, 1.4), (0.35, 2.2), (1, 1.8)), lanterne_couleur=JAUNE)],
    props=[eclat_l("lou", fr(p6[1], T(6, "jaune.")), 0.14, 0.9), {"type": "eclat", "pos": devant(C15b, -0.2, -0.16, 7.4), "taille": 0.45, "apparait": fr(p6[1], T(6, "écharpe")), "duree": 0.14}], grande=1.3))
 # 16 : « Tranquille. » : clin d'œil
@@ -311,9 +312,9 @@ plans.append(PL(12, p12[2], GR, NUIT, C((-0.2, 0.35, 4.2), (-1.2, 2.06, 3.5), (-
 p13 = decoupe(13, 53.95)
 FB = (2.6, -49.4); LAMP = (3.6, -45.4)
 # 29 : à la tombée du soir, le fils du boucher secoue sa lanterne : éteinte pour toujours ; « JOUR 6 »
-C29 = cam(*FB, 0, d=3.0, az=-16, h=4.0, vh=3.9, f=28, fs=0, d2=2.7, dr=0.14)
+C29 = cam(*FB, 0, d=3.0, az=-16, h=3.8, vh=3.2, f=28, fs=0, d2=2.7, dr=0.22)
 plans.append(PL(13, p13[0], J, S, C29,
-   [boucher_fils(pos=st(*FB), cap=0, expr=[[0, "triste"], [0.5, "soupir"]], bras={"Left Arm": K((0, [120, 0, 8]), (0.15, [132, 0, 14]), (0.3, [120, 0, 2]), (0.45, [132, 0, 14]), (0.7, [116, 0, 8]))}, tete=[-6, 0, 16]),
+   [boucher_fils(pos=st(*FB), cap=0, expr=[[0, "triste"], [0.5, "soupir"]], bras={"Left Arm": K((0, [120, 0, 8]), (0.15, [132, 0, 14]), (0.3, [120, 0, 2]), (0.45, [132, 0, 14]), (0.7, [150, 0, 8]))}, tete=[-6, 0, 16]),
     marcheur(lea, 0.2, -54.0, "rire", d=2.0), marcheur(tom, 1.4, -56.0, "joie", d=2.0)],
    props=[etiq(C29, "JOUR 6", fr(p13[0], T(13, "six")), px=120, k=0.5), croix("milo", 0.2)], grande=1.6))
 # 30 : il marche le nez en l'air et rentre dans le réverbère
@@ -337,7 +338,7 @@ C31 = CC((1.0, 9.6, 5.2), (6.0, 2.0, 2.65), (1.3, 9.1, 5.1), f=17)
 plans.append(PL(14, p14[0], CLASSE, CLASSE, C31,
    eleves("lou theo lea malo dex", lou=dict(expr=[[0, "sourire"], [fJ + 0.1, "fier"]], bras={"Right Arm": K((0, [20, 0, 0]), (fJ, [84, 0, -14]), (fJ + 0.3, [30, 0, 0]))}), theo=dict(expr="curieux"), lea=dict(expr="curieux")) +
    [zoe5(pos=list(SIEGES["zoe"]), expr=[[0, "sourire"], [fJ + 0.15, "curieux-g"]], tete=K((0, [0, 0, 0]), (fJ, [0, 0, 0]), (fJ + 0.25, [0, 0, 36])), **ZMAR)],
-   props=[etiq(C31, "MARDI", fr(p14[0], T(14, "Mardi")), px=120, k=0.5), {"type": "jambon", "pos": JAMBON, "taille": TJ, "apparait": fJ, "lueur": 0.5}, paquet_zoe()]))
+   props=[etiq(C31, "MARDI", fr(p14[0], T(14, "Mardi")), px=120, k=0.5), {"type": "jambon", "pos": [5.7, 3.2, 3.12], "taille": TJ, "apparait": fJ, "lueur": 0.5}, paquet_zoe()]))   # dans le plan à deux, le jambon se pose entre eux (de près, il est devant Lou)
 # 32 : le « jambon », de près : la lueur rose passe entre les chaussettes ; Théo se penche
 fB2 = fr(p14[1], T(14, "brille"))
 plans.append(PL(14, p14[1], CLASSE, CLASSE, CC((4.5, 9.0, 4.6), (4.5, 4.1, 3.4), (4.5, 8.5, 4.5), f=24, fs=4.0),
@@ -359,9 +360,9 @@ plans.append(PL(15, p15[0], J, J, C33,
 # 34 : résultat, de près : la lanterne verte brille… marron
 LO15 = (-3.9, -1.2)
 fM = fr(p15[1], T(15, "brillait"))
-plans.append(PL(15, p15[1], J, J, cam(*LO15, 180, d=2.7, az=-14, h=4.3, vh=4.1, f=28, fs=3.2, d2=2.5, dr=0.32),
+plans.append(PL(15, p15[1], J, J, cam(*LO15, 180, d=2.7, az=-14, h=4.0, vh=3.5, f=28, fs=3.2, d2=2.5, dr=0.18),
    [lou(pos=st(*LO15), cap=180, sans_cartable=True, expr=[[0, "fier"], [fM, "surpris-bd"], [fM + 0.3, "soupir"]], cligne=False, bras=MONTRE, tete=K((0, [0, 0, 16]), (1, [-4, 0, 20])),
-        lanterne=K((0, 0.3), (fM - 0.05, 0.3), (fM + 0.05, 1.0), (1, 0.85)), lanterne_couleur=[[0, "#57d35f"], [fM, MARRON]], lanterne_peinte=VERT)]))
+        lanterne=K((0, 0.3), (fM - 0.05, 0.3), (fM + 0.05, 0.6), (1, 0.5)), lanterne_couleur=[[0, "#57d35f"], [fM, "#6b3410"]], lanterne_peinte=VERT)]))
 
 # ================= 16 « Tom a crié : | Lou est amoureux d'une patate ! »
 p16 = decoupe(16, 66.2)
@@ -387,7 +388,7 @@ GA = (2.6, -27.9)
 C37 = C((0.7, -0.5, 4.4), (-0.75, 2.3, 2.6), (0.5, -0.1, 4.2), f=26, fs=0)
 plans.append(PL(17, p17[0], GR, "interieur_jour", C37, [], props=[etiq(C37, "JEUDI", fr(p17[0], T(17, "Jeudi")), px=120, k=0.5)], chevet=0.9, chevet_couleur=ROSE, jour=True))
 # 38 : la grille de l'école : les élèves entrent en montrant leur lanterne au gardien ; Lou arrive les mains vides
-plans.append(PL(17, p17[1], J, MATIN, C((1.2, -38.8, 4.4), (0.0, -27.0, 6.0), (1.0, -37.8, 4.6), f=18, fs=0),
+plans.append(PL(17, p17[1], J, MATIN, C((1.2, -38.8, 4.4), (0.5, -27.0, 4.2), (1.0, -37.8, 4.6), f=24, fs=0),
    [lou(pos=va(0.4, -33.6, 0.4, -30.4), lineaire=True, expr="sourire", sans_lanterne=True),
     tom(pos=va(-1.0, -29.4, -1.0, -26.2), lineaire=True, expr="rire", bras=LEVE, lanterne=1.5), nora(pos=va(1.2, -31.0, 1.0, -27.8), lineaire=True, expr="sourire", bras=LEVE, lanterne=1.5),
     lea(pos=va(-0.4, -25.0, -0.6, -22.5), lineaire=True, expr="joie", **E),
@@ -400,9 +401,9 @@ LO18 = (0.5, -29.3); ZO18 = (0.5, -25.0)
 # 39 : vu de la cour : le gardien tend le bras, « NON ! » ; Lou repart, tête basse
 plans.append(PL(18, p18[0], J, MATIN, C((0.9, -33.4, 4.6), (1.4, -27.6, 4.4), (0.9, -33.0, 4.5), f=24, fs=0),
    [gardien(pos=st(1.9, -27.6), cap=180, expr="colere", bras={"Right Arm": [86, 0, 10]}),
-    lou(pos={"cles": [[0, st(*LO18)], [0.5, st(*LO18)], [1, st(0.5, -30.6)]]}, cap=K((0, 0), (0.4, 0), (0.62, 180), (1, 180)), expr=[[0, "gene"], [0.4, "triste-bas"]], sans_lanterne=True, penche=K((0, 0), (0.6, 9))),
+    lou(pos={"cles": [[0, st(*LO18)], [0.5, st(*LO18)], [1, st(0.8, -29.9)]]}, cap=K((0, 0), (0.4, 0), (0.62, 180), (1, 180)), expr=[[0, "gene"], [0.4, "triste-bas"]], sans_lanterne=True, penche=K((0, 0), (0.6, 9))),
     zoe5(pos=st(*ZO18), cap=180, expr="surpris", sans_lanterne=True, sans_echarpe=True, bras={"Left Arm": [-30, 0, 0], "Right Arm": [-30, 0, 0]})],
-   props=[GRILLE, bulle("NON !", [1.9 * M, -27.6 * M, 10.6], 2.8, -1, 0.1, px=140), {"type": "croix", "pos": [0.5 * M, -29.3 * M, 8.2], "taille": 1.0, "apparait": 0.16}]))
+   props=[GRILLE, bulle("NON !", [1.9 * M, -27.6 * M, 10.6], 2.8, -1, 0.1, px=140)]))
 # 40 : Zoé, de l'autre côté de la grille, a tout vu
 plans.append(PL(18, p18[1], J, MATIN, cam(*ZO18, 180, d=2.5, az=12, h=4.5, vh=4.3, f=34, fs=3.2, d2=2.3),
    [zoe5(pos=st(*ZO18), cap=180, expr=[[0, "surpris"], [0.5, "inquiet"]], sans_lanterne=True, sans_echarpe=True, cligne=False, tete=[0, 0, -8], bras={"Left Arm": [-30, 0, 0], "Right Arm": [-30, 0, 0]}),
@@ -417,8 +418,8 @@ plans.append(PL(19, p19[0], J, MATIN, C41,
    [lou(pos=va(0.3, -52.6, *LO19), lineaire=True, expr="inquiet", bras=TIENT, lanterne=1.9, lanterne_couleur=ROSE, lanterne_clignote=True, lanterne_lum=2.0)],
    props=[etiq(C41, "VENDREDI", fr(p19[0], T(19, "Vendredi")), px=100, k=0.62), dict(etiq(C41, "JOUR 5", fr(p19[0], T(19, "Cinquième")), sy=0.4, px=110, k=0.44, fond="#ff4f93")), feuilles(0.3, -51.0, dims=(18.0, 14.0, 12.0), n=10)]))
 # 42 : de près : il la regarde clignoter
-plans.append(PL(19, p19[1], J, MATIN, cam(*LO19, 180, d=2.7, az=-14, h=3.4, vh=4.3, f=28, fs=2.8, d2=2.45, az2=-8, dr=0.28),
-   [lou(pos=st(*LO19), cap=180, expr=[[0, "inquiet"], [0.5, "peur"]], cligne=False, bras={"Left Arm": K((0, [100, 0, 6]), (0.4, [138, 0, 6]))}, tete=K((0, [-8, 0, 8]), (0.8, [-4, 0, 14])),
+plans.append(PL(19, p19[1], J, MATIN, cam(*LO19, 180, d=2.7, az=-14, h=3.4, vh=3.35, f=28, fs=2.8, d2=2.45, az2=-8, dr=0.2),
+   [lou(pos=st(*LO19), cap=180, expr=[[0, "inquiet"], [0.5, "peur"]], cligne=False, bras={"Left Arm": K((0, [110, 0, 6]), (0.4, [150, 0, 6]))}, tete=K((0, [-8, 0, 8]), (0.8, [-4, 0, 14])),
         lanterne=2.0, lanterne_couleur=ROSE, lanterne_clignote=True, lanterne_lum=2.0)]))
 
 # ================= 20 « J'avais deux solutions. Le noir pour toujours, | ou la honte pendant une récré. | J'ai choisi la récré. »
@@ -448,8 +449,8 @@ haie = [lea(pos=st(-4.6, -2.6), cap=180, expr=[[0, "sourire"], [0.3, "surpris"]]
         nora(pos=st(-1.8, -2.7), cap=180, expr=[[0, "joie"], [0.5, "surpris"]], lanterne=1.2, bras=TIENT), theo(pos=st(-0.4, -2.3), cap=180, expr=[[0, "sourire"], [0.6, "emerveille"]], lanterne=1.2),
         dex(pos=st(1.0, -2.7), cap=180, expr=[[0, "sourire"], [0.7, "surpris"]], lanterne=1.2, bras=TIENT), remy(pos=st(2.3, -2.2), cap=180, expr="curieux", lanterne=1.2)]
 # 46 : travelling : Lou traverse la cour, le bras tendu, la lanterne rose bien haut ; les têtes se tournent une à une
-plans.append(PL(21, p21[0], J, J, C((-0.9, -10.0, 3.0), (-0.9, -6.0, 3.4), (-4.4, -10.0, 3.0), (-4.4, -6.0, 3.4), f=24, fs=0),
-   [lou(pos=va(-1.1, -6.0, -4.6, -6.0), lineaire=True, sans_cartable=True, expr=[[0, "concentre"], [fR21, "determine"]], cligne=False, bras={"Left Arm": [158, 0, 10]}, tete=[0, 0, 24],
+plans.append(PL(21, p21[0], J, J, C((-3.1, -9.6, 3.2), (-1.1, -6.0, 2.9), (-6.6, -9.6, 3.2), (-4.6, -6.0, 2.9), f=24, fs=0),
+   [lou(pos=va(-1.1, -6.0, -4.6, -6.0), lineaire=True, sans_cartable=True, expr=[[0, "concentre"], [fR21, "determine"]], cligne=False, bras={"Left Arm": [104, 0, 0]}, tete=[0, 0, 30],
         lanterne=K((0, 2.0), (fR21, 2.0), (fR21 + 0.06, 3.2), (1, 2.6)), lanterne_couleur=ROSE, lanterne_clignote=True, lanterne_lum=2.5)] + haie,
    props=[{"type": "clone", "de": d, "pos": st(x, y), "cap": 180} for d, x, y in (("lea", -5.6, -0.9), ("tom", -2.4, -0.7), ("nora", 0.2, -0.9), ("dex", 3.2, -0.8), ("theo", -3.9, -0.6), ("remy", 1.7, -0.7))]))
 # 47 : toute la cour vue d'en haut : un grand cercle d'élèves autour de lui ; « 312 ÉLÈVES »
@@ -476,92 +477,101 @@ plans.append(PL(22, p22[0], J, J, C((0.0, -10.6, 13.5), (0.0, -2.6, 4.0), (0.0, 
           lum([0.0, -5.4 * M, 7.5], 2400, rayon=1.2)]))
 # 49 : même le gardien
 GA22 = (4.2, -9.0)
-plans.append(PL(22, p22[1], J, J, cam(*GA22, vers(GA22, ROS), d=3.6, az=-10, h=5.2, vh=5.5, f=28, fs=3.2, d2=3.4),
+plans.append(PL(22, p22[1], J, J, cam(*GA22, vers(GA22, ROS), d=3.9, az=-10, h=5.2, vh=5.5, f=28, fs=3.2, d2=3.7),
    [gardien(pos=st(*GA22), cap=vers(GA22, ROS), expr=[[0, "malicieux"], [0.12, "surpris"], [0.7, "joie"]], bras={"Right Arm": [150, 0, -30], "Left Arm": [150, 0, 30]}, penche=4)],
-   props=[bulle("Ouuuh !", [GA22[0] * M - 1.3, GA22[1] * M + 0.6, 9.9], 2.9, 1, 0.12, px=120)]))
+   props=[bulle("Ouuuh !", [GA22[0] * M - 1.5, GA22[1] * M + 0.6, 9.5], 2.9, 1, 0.12, px=120)]))
 
 # ================= 23 « Zoé était près du banc. | Elle tenait quelque chose dans son dos, enroulé dans son écharpe. | Ça clignotait aussi. »
 p23 = decoupe(23, 95.45, 98.1)
-ZO = (-3.6, -0.9); LO23 = (-3.8, -2.5)
+ZO = (-3.6, -0.9); LO23 = (-3.75, -2.25); YM = -1.575   # plans à deux : 1,35 m entre eux (deux lanternes levées tiennent côte à côte) ; YM = le milieu
+DZ = dict(cap=210, tete=[0, 0, 10]); DL = dict(cap=vers(LO23, ZO) - 30, tete=[0, 0, -10])   # plans à deux : chacun ouvre son corps de 30° vers la caméra
+LEVEE = {"Left Arm": [145, 0, 8]}   # lanterne levée à hauteur du visage, du bras opposé à la caméra
 ZDOS = {"Left Arm": [-40, 0, -8], "Right Arm": [-34, 0, 8]}
 def zoe_f(**k): return zoe5(**dict(dict(pos=st(*ZO), cap=180, sans_cartable=True, sans_echarpe=True, lanterne=1.6, lanterne_couleur=ROSE, lanterne_clignote=True, bras=ZDOS), **k))
 def paquet(**k): return dict({"type": "baluchon", "suit": ["zoe", 0, 0, 0], "couleur": VIOLET, "lueur": 1.0, "clignote": True}, **k)
 def lou_f(**k): return lou(**dict(dict(pos=st(*LO23), cap=vers(LO23, ZO), sans_cartable=True, lanterne=2.2, lanterne_couleur=ROSE, lanterne_clignote=True, bras=TIENT), **k))
 # 50 : la foule s'écarte : près du banc, Zoé, toute seule, les mains dans le dos ; Lou, de dos, la regarde
-plans.append(PL(23, p23[0], J, J, C((-2.2, -9.0, 6.6), (-3.7, -1.4, 4.0), (-2.4, -8.2, 6.2), f=26, fs=0),
+plans.append(PL(23, p23[0], J, J, C((-2.5, -7.6, 5.8), (-3.6, -1.2, 2.6), (-2.6, -7.2, 5.7), f=32, fs=0),
    [zoe_f(expr="timide"), lou(pos=st(-3.3, -5.6), cap=vers((-3.3, -5.6), ZO), sans_cartable=True, expr="surpris", bras={"Left Arm": [100, 0, 30]}, lanterne=2.4, lanterne_couleur=ROSE, lanterne_clignote=True, lanterne_lum=2),
     lea(pos=st(-6.6, -4.4), cap=vers((-6.6, -4.4), ZO), expr="curieux", lanterne=1.0, bras=TIENT), tom(pos=st(-0.6, -4.6), cap=vers((-0.6, -4.6), ZO), expr="curieux", lanterne=1.0, bras=TIENT),
     nora(pos=st(-0.9, -2.2), cap=vers((-0.9, -2.2), ZO), expr="surpris", lanterne=1.0, bras=TIENT)],
    props=[paquet()]))
-# 51 : derrière elle : dans son dos, un paquet enroulé dans son écharpe violette
-plans.append(PL(23, p23[1], J, J, C((-2.6, 1.2, 2.4), (-3.3, -0.6, 1.1), (-2.75, 1.0, 2.3), f=26, fs=0),
-   [zoe_f(expr="timide"), lou_f(expr=[[0, "surpris"], [0.6, "curieux"]], bras={"Left Arm": [96, 0, 20]}),
-    tom(pos=st(-1.2, -5.2), cap=vers((-1.2, -5.2), ZO), expr="curieux", lanterne=1.0, bras=TIENT), lea(pos=st(-6.2, -5.0), cap=vers((-6.2, -5.0), ZO), expr="curieux", lanterne=1.0, bras=TIENT)],
+DOS = {"Left Arm": [-80, 0, -8], "Right Arm": [-70, 0, 8]}
+
+# 51 : derrière elle : dans son dos, un paquet enroulé dans son écharpe violette ; plus loin, Lou qui cherche à voir, sa lanterne rose levée
+Z51 = (ZO[0], ZO[1] - 0.82); L51 = (-1.85, -2.56)   # ce plan est joué 0,82 m plus loin du mur : le banc reste derrière la caméra
+plans.append(PL(23, p23[1], J, J, C((-3.706, 0.356, 1.6), (-2.647, -2.29, 1.6), (-3.68, 0.29, 1.6), f=20, fs=0),
+   [zoe_f(pos=st(*Z51), expr="timide", bras=DOS), lou_f(pos=st(*L51), cap=vers(L51, Z51), expr=[[0, "surpris"], [0.6, "curieux"]], lanterne_droite=True, bras={"Right Arm": [105, 0, -8], "Left Arm": [8, 0, 0]}, penche=6)],
    props=[paquet()]))
 # 52 : le paquet, de près : ça clignote aussi
-plans.append(PL(23, p23[2], J, J, C((-2.85, 0.75, 2.0), (-3.3, -0.6, 1.4), (-2.9, 0.6, 1.95), f=30, fs=3.2),
-   [zoe_f(expr="timide")], props=[paquet(), lum([-3.3 * M, 0.2 * M, 2.6], K((0, 500), (0.2, 90), (0.35, 520), (0.5, 60), (0.62, 540), (0.8, 110), (1, 520)))]))
+plans.append(PL(23, p23[2], J, J, C((-3.03, 0.94, 2.6), (-3.2, -0.32, 1.9), (-3.04, 0.85, 2.55), f=24, fs=3.2),
+   [zoe_f(expr="timide", bras=DOS)], props=[paquet(), lum([-3.1 * M, -0.2 * M, 2.8], K((0, 500), (0.2, 90), (0.35, 520), (0.5, 60), (0.62, 540), (0.8, 110), (1, 520)))]))
 
 # ================= 24 « J'ai dit : Pourquoi tu la caches ? »
 p24 = decoupe(24)
-COTE = lambda d=5.3, h=4.5, f=28, x=-3.75, y=-1.7: C((x + d, y, h), (x, y, h - 0.3), (x + d - 0.3, y, h), f=f, fs=0)
-plans.append(PL(24, p24[0], J, J, COTE(),
-   [zoe_f(expr=[[0, "timide"], [0.6, "surpris"]]), lou_f(expr="curieux", parle=True, bras={"Left Arm": [64, 0, 6], "Right Arm": [70, 0, 10]})],
-   props=[paquet(), bulle("Pourquoi tu la caches ?", [-3.9 * M, -1.9 * M, 9.2], 6.4, -1, fr(p24[0], T(24, "Pourquoi")), px=96)]))
+COTE = lambda d=5.3, h=4.5, f=28, x=-3.75, y=YM, bas=0.3: C((x + d, y, h), (x, y, h - bas), (x + d - 0.3, y, h), f=f, fs=0)   # caméra de côté, à d mètres ; bas = visée plus basse (les visages montent)
+C53 = COTE(5.6, 4.2, 28, y=YM + 0.25, bas=1.2)
+plans.append(PL(24, p24[0], J, J, C53,
+   [zoe_f(expr=[[0, "timide-g"], [0.6, "surpris-g"]], **DZ), lou_f(expr="curieux-d", parle=True, bras={"Left Arm": [115, 0, 6], "Right Arm": [70, 0, 10]}, **DL)],
+   props=[paquet(), bulle("Pourquoi tu la caches ?", devant(C53, -0.1, 0.62, 16.0), 6.4, -1, fr(p24[0], T(24, "Pourquoi")), px=96)]))
 
 # ================= 25 « Elle n'a rien répondu. | Elle a déroulé l'écharpe. »
 p25 = decoupe(25, 102.25)
 # 54 : Zoé, de près : elle ne dit rien, elle rougit
-plans.append(PL(25, p25[0], J, J, cam(*ZO, 180, d=2.4, az=-8, h=4.5, vh=4.3, f=34, fs=3.2, d2=2.25),
+C54z = cam(*ZO, 180, d=2.4, az=-8, h=4.5, vh=4.3, f=34, fs=3.2, d2=2.25)
+plans.append(PL(25, p25[0], J, J, C54z,
    [zoe_f(expr=[[0, "timide-bas"], [0.6, "timide"]], cligne=False, tete=K((0, [-10, 0, 0]), (0.7, [0, 0, 0])))],
-   props=[paquet(), bulle("...", [-3.05 * M, -0.9 * M, 7.6], 1.5, -1, 0.15)]))
-# 55 : elle ramène le paquet devant elle et déroule l'écharpe
-fD = fr(p25[1], T(25, "l'écharpe"))
-C55 = C((0.6, -1.35, 4.3), (-3.7, -1.35, 3.0), (0.3, -1.35, 4.2), f=28, fs=0)
+   props=[paquet(), bulle("...", devant(C54z, 0.5, 0.62, 7.0), 1.5, -1, 0.15)]))
+# 55 : de face : elle ramène le paquet devant elle, tire sur l'écharpe : elle tombe, la lanterne apparaît
+fD = fr(p25[1], T(25, "l'écharpe")); assert 0.32 < fD < 0.6, fD
+C55 = cam(*ZO, 180, d=3.0, az=-12, h=4.3, vh=2.9, f=30, fs=3.2, d2=2.75, dr=0.31)
 plans.append(PL(25, p25[1], J, J, C55,
-   [zoe_f(expr=[[0, "timide"], [fD, "sourire"]], bras={"Left Arm": K((0, [-40, 0, -8]), (0.4, [84, 0, 6]), (1, [110, 0, 6])), "Right Arm": K((0, [-34, 0, 8]), (0.4, [60, 0, -10]), (fD, [60, 0, -10]), (fD + 0.2, [10, 0, 0]))},
-          lanterne=K((0, 1.6), (fD, 1.6), (fD + 0.08, 3.2), (1, 2.8)), lanterne_lum=2.0),
-    lou_f(expr=[[0, "curieux"], [fD, "choc"]], bras={"Left Arm": [84, 0, 6]})],
-   props=[paquet(disparait=fD), dict({"type": "ruban", "couleur": VIOLET, "apparait": fD}, trajet={"cles": [[0, [-3.6 * M + 1.4, -1.55 * M, 3.4]], [fD, [-3.6 * M + 1.4, -1.55 * M, 3.4]], [1, [-3.6 * M + 1.9, -1.6 * M, 0.9]]]}),
-          {"type": "eclat", "pos": [-3.6 * M + 1.5, -1.6 * M, 3.3], "taille": 1.2, "apparait": fD, "duree": 0.3}]))
+   [zoe_f(expr=[[0, "timide-bas"], [fD, "surpris-bas"], [min(0.97, fD + 0.3), "sourire"]], cligne=False, tete=K((0, [-8, 0, 0]), (fD, [-12, 0, 14]), (1, [-2, 0, 6])),
+          bras={"Left Arm": K((0, [-40, 0, -8]), (0.14, [60, 0, 6]), (0.3, [132, 0, 8]), (1, [140, 0, 8])),
+                "Right Arm": K((0, [-34, 0, 8]), (0.14, [20, 0, 0]), (0.3, [96, 0, 50]), (fD, [96, 0, 50]), (fD + 0.2, [14, 0, 0]))},
+          lanterne=K((0, 1.6), (fD, 1.6), (min(0.99, fD + 0.08), 3.2), (1, 2.8)), lanterne_lum=2.0)],
+   props=[paquet(disparait=fD), dict({"type": "ruban", "couleur": VIOLET, "apparait": fD}, trajet={"cles": [[0, [-10.6, -4.6, 3.3]], [fD, [-10.6, -4.6, 3.3]], [1, [-10.2, -5.0, 0.7]]]}),
+          {"type": "eclat", "pos": [-10.6, -4.8, 3.9], "taille": 1.2, "apparait": fD, "duree": 0.3}]))
 
 # ================= 26 « Rose. »
 p26 = decoupe(26)
 fR26 = fr(p26[0], T(26, "Rose"))
-STABLE = lambda f0: dict(lanterne=K((0, 2.0), (f0, 2.0), (f0 + 0.1, 3.4), (1, 3.0)), lanterne_couleur=ROSE)
-# 56 : les deux lanternes face à face : roses toutes les deux ; elles cessent de clignoter
-plans.append(PL(26, p26[0], J, J, C((0.7, -1.7, 3.3), (-3.75, -1.7, 2.3), (0.3, -1.7, 3.3), f=40, fs=0),
-   [zoe_f(expr="sourire", bras={"Left Arm": [84, 0, 6]}, lanterne_clignote=False, lanterne_lum=2.5, **{k: v for k, v in STABLE(fR26).items() if k == "lanterne"}),
-    lou_f(expr="emerveille", bras={"Left Arm": [84, 0, 6]}, lanterne_clignote=False, lanterne_lum=2.5, **{k: v for k, v in STABLE(fR26).items() if k == "lanterne"})],
-   props=[coeurs("zoe", fR26, n=7), coeurs("lou", fR26 + 0.04, n=7), {"type": "eclat", "pos": [-3.75 * M, -1.7 * M, 4.4], "taille": 1.1, "apparait": fR26, "duree": 0.3}]))
+STABLE = lambda f0: K((0, 2.0), (f0, 2.0), (min(0.99, f0 + 0.1), 3.4), (1, 3.0))
+# 56 : les deux lanternes face à face, roses toutes les deux ; elles cessent de clignoter (Zoé tient la sienne de la main droite : son visage reste visible)
+C56 = C((0.7, YM, 4.0), (-3.75, YM, 3.5), (0.4, YM, 4.0), f=30, fs=0)
+plans.append(PL(26, p26[0], J, J, C56,
+   [zoe_f(expr="sourire-g", bras={"Right Arm": [145, 0, -8], "Left Arm": [8, 0, 0]}, lanterne_droite=True, lanterne_clignote=False, lanterne_lum=2.5, lanterne=STABLE(fR26), **DZ),
+    lou_f(expr="emerveille", bras=LEVEE, lanterne_clignote=False, lanterne_lum=2.5, lanterne=STABLE(fR26), **DL)],
+   props=[coeurs("zoe", fR26, n=7), coeurs("lou", fR26 + 0.04, n=7), {"type": "eclat", "pos": [-3.75 * M + 1.2, YM * M, 3.7], "taille": 1.1, "apparait": fR26, "duree": 0.3}]))
 
 # ================= 27 « Depuis lundi. | Depuis le stylo. »
 p27 = decoupe(27, 106.2)
 FIN = dict(lanterne=3.0, lanterne_couleur=ROSE, lanterne_clignote=False, lanterne_lum=2.5)
-# 57 : Zoé, de près, ose enfin sourire ; « DEPUIS LUNDI »
-C57 = cam(*ZO, 180, d=2.5, az=-14, h=4.4, vh=4.2, f=34, fs=3.2, d2=2.3, dr=0.12)
+# 57 : Zoé, de près, ose enfin sourire ; « DEPUIS LUNDI » au-dessus de sa lanterne
+C57 = cam(*ZO, 180, d=2.5, az=-14, h=4.2, vh=3.2, f=34, fs=3.2, d2=2.3, dr=0.32)
 plans.append(PL(27, p27[0], J, J, C57,
    [zoe_f(expr=[[0, "timide"], [0.4, "joie"]], bras=MONTRE, **FIN)],
-   props=[etiq(C57, "DEPUIS LUNDI", fr(p27[0], T(27, "lundi")), px=80, k=0.72, fond="#ff4f93"), coeurs("zoe", 0.0, n=7)]))
-# 58 : elle sort le stylo de sa poche et le brandit
-plans.append(PL(27, p27[1], J, J, COTE(4.6, 4.7, 26),
-   [zoe_f(expr="malicieux", main_d="stylo", bras={"Left Arm": [64, 0, 6], "Right Arm": K((0, [20, 0, 0]), (0.45, [150, 0, -8]))}, **FIN),
-    lou_f(expr=[[0, "sourire"], [0.5, "surpris"]], bras=TIENT, **FIN)],
-   props=[{"type": "eclat", "pos": [-3.6 * M + 0.4, -1.5 * M, 8.3], "taille": 0.9, "apparait": 0.5, "duree": 0.4}]))
+   props=[etiq(C57, "DEPUIS LUNDI", fr(p27[0], T(27, "lundi")), sx=0.36, sy=0.8, px=80, k=0.48, fond="#ff4f93"), coeurs("zoe", 0.0, n=7)]))
+# 58 : de face : elle sort le stylo de sa poche et le brandit à côté de son visage
+C58 = cam(*ZO, 180, d=3.1, az=0, h=4.2, vh=3.3, f=28, fs=3.2, d2=2.9)
+plans.append(PL(27, p27[1], J, J, C58,
+   [zoe_f(expr=[[0, "joie"], [0.35, "malicieux"]], main_d="stylo", bras={"Left Arm": [150, 0, 6], "Right Arm": K((0, [20, 0, 0]), (0.5, [104, 0, 10]))}, **FIN)],
+   props=[{"type": "eclat", "pos": [ZO[0] * M - 1.3, ZO[1] * M - 2.0, 5.4], "taille": 1.0, "apparait": 0.5, "duree": 0.4}, coeurs("zoe", 0.0, n=5)]))
 
 # ================= 28 « Le stylo, d'ailleurs, | elle ne me l'a jamais rendu. »
 p28 = decoupe(28, 108.75)
-# 59 : Lou tend la main, elle cache le stylo derrière elle en riant
-plans.append(PL(28, p28[0], J, J, COTE(4.9, 4.6, 26),
-   [zoe_f(expr=[[0, "malicieux"], [0.5, "rire"]], main_d="stylo", bras={"Left Arm": [64, 0, 6], "Right Arm": K((0, [150, 0, -8]), (0.35, [150, 0, -8]), (0.6, [-50, 0, 0]))}, saut=[0.2, 1.4], **FIN),
-    lou_f(expr=[[0, "sourire"], [0.55, "surpris"]], bras={"Left Arm": [64, 0, 6], "Right Arm": K((0, [20, 0, 0]), (0.4, [96, 0, 0]))}, **FIN)],
-   props=[coeurs("zoe", 0.0, n=5), coeurs("lou", 0.1, n=5)]))
-# 60 : image finale : elle part en courant, le stylo levé, Lou à ses trousses ; toute la cour les acclame, deux lanternes roses
-fo2_p, fo2_c = foule(ROS, [(4.6, 12, 0), (5.9, 14, 10)], graine=8)
-plans.append(PL(28, p28[1], J, S, CK((0, (0.4, -15.5, 12.0), (0.0, -6.0, 3.6)), (1, (0.3, -16.8, 17.5), (0.0, -6.0, 3.0)), f=24, fs=0),
-   [zoe5(pos={"cles": [[0, st(-2.0, -5.0)], [0.5, st(0.2, -3.9)], [1, st(2.2, -5.4)]]}, court=True, sans_cartable=True, sans_echarpe=True, main_d="stylo", expr="rire", bras={"Right Arm": [160, 0, -8], "Left Arm": [64, 0, 6]}, **FIN),
-    lou(pos={"cles": [[0, st(-3.2, -6.4)], [0.5, st(-1.4, -4.6)], [1, st(0.6, -4.2)]]}, court=True, sans_cartable=True, expr="joie", bras={"Right Arm": [100, 0, 0], "Left Arm": [64, 0, 6]}, **FIN)] + fo2_p,
-   props=fo2_c + [{"type": "confettis", "pos": [0.0, -6.0 * M, 0.5], "dims": [30.0, 26.0, 14.0], "n": 150, "taille": 0.36}, coeurs("zoe", 0.0, n=6), coeurs("lou", 0.05, n=6),
+# 59 : Lou tend la main : « Mon stylo ? »
+CL = vers(LO23, ZO)
+C59 = cam(*LO23, CL, d=3.3, az=-12, h=4.2, vh=3.3, f=30, fs=0, d2=3.1, dr=0.1)
+plans.append(PL(28, p28[0], J, J, C59,
+   [lou_f(expr=[[0, "sourire"], [0.3, "curieux"]], parle=True, bras={"Left Arm": [140, 0, 8], "Right Arm": K((0, [16, 0, 0]), (0.35, [82, 0, 14]))}, **FIN)],
+   props=[bulle("Mon stylo ?", devant(C59, 0.12, 0.8, 10.0), 2.7, -1, 0.3, px=110), coeurs("lou", 0.0, n=5)]))
+# 60 : image finale : elle part en courant vers nous, le stylo levé, Lou à ses trousses ; toute la cour les acclame, deux lanternes roses
+fo2_p, fo2_c = foule(ROS, [(4.2, 12, 0), (5.3, 14, 10)], graine=8, trou=(180, 27))   # la foule s'ouvre devant la caméra
+plans.append(PL(28, p28[1], J, S, CK((0, (0.6, -9.5, 4.6), (-0.45, -3.3, 2.4)), (1, (1.2, -12.0, 6.6), (0.15, -6.2, 2.2)), f=28, fs=0),
+   [zoe5(pos={"cles": [[0, st(-0.1, -3.6)], [1, st(0.5, -6.6)]]}, court=True, penche=-9, tete=[10, 0, 0], sans_cartable=True, sans_echarpe=True, main_d="stylo", expr="rire", bras={"Right Arm": [122, 0, 0], "Left Arm": [128, 0, 14]}, **FIN),
+    lou(pos={"cles": [[0, st(-1.2, -2.85)], [1, st(-0.6, -5.85)]]}, court=True, penche=-9, tete=[10, 0, 0], sans_cartable=True, expr="joie", lanterne_droite=True, bras={"Right Arm": [128, 0, -10]}, **FIN)] + fo2_p,
+   props=fo2_c + [{"type": "confettis", "pos": [0.0, -5.0 * M, 0.5], "dims": [30.0, 20.0, 14.0], "n": 150, "taille": 0.36}, coeurs("zoe", 0.0, n=6), coeurs("lou", 0.05, n=6),
                   lucioles(0.0, -6.0, dims=(26.0, 22.0, 12.0), n=50)], grande=K((0, 1.4), (1, 3.4)), grande_lum=120))
 
 # ---- bande-son : recette douce de l'ép. 4 v6 (un son par action visible, niveaux en LUFS, aucune ambiance en boucle) ; les sons sont posés à l'heure de la voix
@@ -595,7 +605,7 @@ SONS = [ST(0.08, "tinte2", -28), ST(1.88, "coeur2", -28), ST(2.71, "eclosion2", 
         ST(61.67, "etiquette", -27, 2), ST(62.55, "papier", -28), ST(62.87, "bloop", -28), ST(64.69, "oups2", -27),      # « MERCREDI », le pinceau, vert, marron
         ST(67.15, "bulle", -28), ST(67.56, "rires", -29),                                                               # « UNE PATATE ! »
         ST(68.40, "etiquette", -28.5, 4),                                                                                 # « JEUDI »
-        ST(73.14, "bulle", -27, -5), ST(73.5, "oups2", -28),                                                            # « NON ! »
+        ST(73.14, "bulle", -27, -5), ST(74.0, "oups2", -28),                                                            # « NON ! »
         ST(76.13, "etiquette", -27), ST(76.94, "etiquette", -28, 2), ST(78.45, "clignote2", -27),                        # « VENDREDI », « JOUR 5 », elle clignote
         ST(82.0, "question2", -28), ST(83.61, "question2", -28, 2), ST(85.43, "tinte2", -26),                            # le noir ? la honte ? la récré
         ST(88.73, "eclosion2", -27), ST(89.57, "etiquette", -28.5), ST(89.62, "oh", -30.5),                                  # Rose, « 312 ÉLÈVES »
@@ -603,7 +613,7 @@ SONS = [ST(0.08, "tinte2", -28), ST(1.88, "coeur2", -28), ST(2.71, "eclosion2", 
         ST(98.28, "clignote2", -28, 3),                                                                                 # ça clignotait aussi
         ST(100.07, "bulle", -28), ST(101.35, "bulle2", -29), ST(102.80, "papier", -27),                                  # « Pourquoi tu la caches ? », « … », l'écharpe déroulée
         ST(104.42, "eclosion2", -25.5), ST(104.62, "coeur2", -30),                                                        # Rose.
-        ST(105.54, "etiquette", -27), ST(106.69, "clin2", -27),                                                         # « DEPUIS LUNDI », le stylo
+        ST(105.54, "etiquette", -27), ST(106.69, "clin2", -27), ST(107.62, "bulle", -29),                                                         # « DEPUIS LUNDI », le stylo
         ST(108.78, "hourra", -27.5), ST(109.25, "scintille2", -29)]                                                       # toute la cour les acclame
 AMBIANCES = []
 TRANSITIONS = [dict(scene=5, son="souffle3", niveau=-29), dict(scene=6, son="souffle4", niveau=-30), dict(scene=8, son="souffle3", niveau=-29), dict(scene=12, son="souffle4", niveau=-30),

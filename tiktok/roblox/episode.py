@@ -405,6 +405,8 @@ def poser_plan(p, t):
             for o in [ro] + list(ro.children_recursive): o.hide_render = d.get('main_d') != nom_o
         if Pj.get('oreilles'): A.regler_lueur(Pj['oreilles'], interp(d.get('oreilles', 0.0), f))
         if d['id'] in LANTERNES:
+            if LANTERNES[d['id']].get('prise') is not None:   # "lanterne_droite": true = tenue de la main droite pendant ce plan (plan à deux : le bras côté caméra ne cache plus le visage)
+                LANTERNES[d['id']]['prise'].parent = Pj['parts']['Right Arm' if d.get('lanterne_droite') else 'Left Arm']
             peinte = d.get('lanterne_peinte')   # "#hex" : la monture de la lanterne est peinte de cette couleur pendant ce plan
             if peinte != Pj.get('_peinte'):
                 for o in LANTERNES[d['id']]['objs']:

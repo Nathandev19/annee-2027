@@ -187,7 +187,7 @@ def lanterne_main(Pj, nom, allumee=0.0, taille=1.0, bras='Left Arm'):
     c = R.constraints.new('COPY_LOCATION'); c.target = main
     c = R.constraints.new('COPY_ROTATION'); c.target = Pj['root']; c.use_x = False; c.use_y = False; c.use_z = True
     lum = _lanterne(nom, R, verre, taille)
-    lan = dict(mat=verre, lum=lum, root=R, etincelles=_etincelles(nom, R, taille, graine=sum(ord(c) for c in nom))); allumer(lan, allumee); return lan
+    lan = dict(mat=verre, lum=lum, root=R, prise=main, etincelles=_etincelles(nom, R, taille, graine=sum(ord(c) for c in nom))); allumer(lan, allumee); return lan
 
 
 JAUNE_LANTERNE = (1.0, 0.70, 0.26)
