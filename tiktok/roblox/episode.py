@@ -4,6 +4,7 @@
 #   UNE=3 python3 episode.py PLAN.json MINUTAGE.json DOSSIER          rend une seule image au milieu du plan 3 (contrôle)
 #   PAS=2 : une image sur deux, interpolées par ffmpeg (minterpolate) ; FPS=30 ; NO_RT=1 pas de lancer de rayons (plus rapide).
 #   TRANCHE=k,n SANS_ASSEMBLAGE=1 : rendu réparti sur n processus (k = 0..n-1) dans le même dossier, puis une dernière commande sans TRANCHE assemble.
+#   ASSEMBLAGE_SEUL=1 : n'assemble que la vidéo (images déjà rendues), sans construire le décor.
 #   VERROUS=1 SANS_ASSEMBLAGE=1 : autre façon de répartir, sans tranche : chaque processus réserve l'image qu'il rend (reprise après un arrêt :
 #   relancer sans VERROUS, les images manquantes sont rendues même si un verrou traîne).
 # PLAN.json : {"plans": [ {scene, poids, lieu, look, cam{de:[pos, vise], a:[pos, vise], focale, fstop}, persos[...], titre?} ], "motsCles": [...]}
@@ -36,6 +37,43 @@ for sc_i, sc in enumerate(MI['scenes']):
         p['t0'] = t; p['t1'] = t + (sc['b'] - sc['a']) * p.get('poids', 1) / tot; t = p['t1']
 plans = [p for p in plans if 't0' in p]
 duree = MI['duree']
+
+
+# ---- assemblage : images -> vidéo (interpolation si PAS > 1), sous-titres mot par mot, voix
+def assembler():
+    voix = os.path.join(os.path.dirname(minut_f), 'voix.wav')
+    W, H = 1080, 1920
+    def tm(x):
+        return f'{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}'
+    mots = MI['mots']; groupes, g = [], []
+    for k, m in enumerate(mots):
+        g.append(k)
+        fin_phrase = k + 1 == len(mots) or mots[k + 1]['s'] != m['s']
+        if len(g) == 3 or m['mot'][-1] in '.,:;?!…' or fin_phrase: groupes.append(g); g = []
+    cles = set(w.lower() for w in PL.get('motsCles', []))
+    police = os.path.join(R.ICI, '..', 'studio3d', 'fonts')
+    ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}', '', '[V4+ Styles]',
+           'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+           'Style: S,Montserrat Black,96,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
+           'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
+    for gi, gg in enumerate(groupes):
+        fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
+        fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6, MI['scenes'][mots[gg[-1]]['s']]['b'])   # jamais de sous-titre qui déborde sur le plan de la scène suivante
+        txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
+        ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
+    open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
+    entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
+    vf = f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.45," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', *entree]
+    if os.path.exists(voix): cmd += ['-i', voix]
+    cmd += ['-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-r', str(FPS)]
+    if os.path.exists(voix): cmd += ['-c:a', 'aac', '-b:a', '160k', '-shortest']
+    cmd += [f'{dossier}/episode.mp4']
+    subprocess.run(cmd, check=True); print('ok', f'{dossier}/episode.mp4', duree, 's')
+
+
+if os.environ.get('ASSEMBLAGE_SEUL'):   # toutes les images existent déjà : assemble sans reconstruire le décor
+    assembler(); sys.exit()
 
 # ---- scène Blender
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -392,33 +430,4 @@ for k, i in enumerate(restantes):
     if k % 10 == 0: print(f'{k}/{len(restantes)}  {round((time.time() - t0) / (k + 1), 1)} s/image', flush=True)
 
 if os.environ.get('SANS_ASSEMBLAGE'): sys.exit()   # rendu réparti sur plusieurs processus : l'assemblage se fait à part
-# ---- assemblage : images -> vidéo (interpolation si PAS > 1), sous-titres mot par mot, voix
-voix = os.path.join(os.path.dirname(minut_f), 'voix.wav')
-W, H = 1080, 1920
-def tm(x):
-    return f'{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}'
-mots = MI['mots']; groupes, g = [], []
-for k, m in enumerate(mots):
-    g.append(k)
-    fin_phrase = k + 1 == len(mots) or mots[k + 1]['s'] != m['s']
-    if len(g) == 3 or m['mot'][-1] in '.,:;?!…' or fin_phrase: groupes.append(g); g = []
-cles = set(w.lower() for w in PL.get('motsCles', []))
-police = os.path.join(R.ICI, '..', 'studio3d', 'fonts')
-ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}', '', '[V4+ Styles]',
-       'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-       'Style: S,Montserrat Black,96,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
-       'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
-for gi, gg in enumerate(groupes):
-    fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
-    fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6, MI['scenes'][mots[gg[-1]]['s']]['b'])   # jamais de sous-titre qui déborde sur le plan de la scène suivante
-    txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
-    ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
-open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
-entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
-vf = f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.45," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
-cmd = ['ffmpeg', '-y', '-loglevel', 'error', *entree]
-if os.path.exists(voix): cmd += ['-i', voix]
-cmd += ['-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-r', str(FPS)]
-if os.path.exists(voix): cmd += ['-c:a', 'aac', '-b:a', '160k', '-shortest']
-cmd += [f'{dossier}/episode.mp4']
-subprocess.run(cmd, check=True); print('ok', f'{dossier}/episode.mp4', duree, 's')
+assembler()
