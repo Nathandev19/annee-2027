@@ -167,7 +167,7 @@ C0 = CK((0, (-0.12, -50.15, 2.5), (-0.24, -51.47, 1.75)), (0.14, (-0.12, -50.15,
 C7 = C((0.95, -76.6, 2.0), (0.25, -62.0, 7.6), (0.7, -73.8, 5.6), (0.25, -58.5, 8.6), f=24, fs=0)
 C9 = cam(*BANC, 180, d=3.5, az=64, h=4.3, vh=3.7, f=28, fs=4.0, d2=3.25, az2=52, dr=0.05)
 C10 = CK((0, (1.0, -40.2, 2.2), (0.0, -75.0, 15.0)), (0.2, (1.0, -40.6, 2.6), (0.0, -75.0, 16.0)), (0.55, (1.6, -45.2, 15.0), (-2.5, -58.0, 26.0)), (1, (3.0, -46.4, 44.5), (-5.0, -47.2, 47.2)), f=24, fs=0)
-C12 = C((TETE_LIT[0] + 0.7, TETE_LIT[1] - 0.95, 8.2), (TETE_LIT[0] + 0.1, TETE_LIT[1] + 0.06, 4.1), (TETE_LIT[0] + 0.66, TETE_LIT[1] - 0.86, 7.9), f=22, fs=3.5)
+C12 = C((TETE_LIT[0] + 0.7, TETE_LIT[1] - 0.95, 8.2), (TETE_LIT[0] + 0.24, TETE_LIT[1] - 0.17, 4.1), (TETE_LIT[0] + 0.66, TETE_LIT[1] - 0.86, 7.9), f=22, fs=3.5)   # visée basse : le visage reste au-dessus des sous-titres
 C14 = cam(*MAT, 200, d=5.5, az=-20, h=2.2, vh=4.4, f=26, fs=0, d2=5.0, dr=0.35)
 C15 = C((-0.72, -5.70, 4.35), (-1.67, -4.19, 4.25), (-0.80, -5.57, 4.33), f=40, fs=1.8)
 C17 = CK((0, (0.75, -7.9, 1.0), (0.1, -5.0, 4.7)), (0.3, (0.7, -7.7, 1.1), (0.1, -5.0, 4.9)), (1, (2.4, -17.0, 30.0), (0.0, -3.6, 5.0)), f=22, fs=0)
@@ -255,8 +255,8 @@ plans = [
  # 12 : vu d'en haut, il pense très fort à Malo (bulle), yeux serrés, puis sourit
  P(4, 2.36, NUIT, NUIT, C12,
    [lou_lit(pos=st(*LIT), cap=180, couche=2.8, expr=[[0, "pensif-hd"], [0.3, "concentre"], [0.72, "sourire"]], cligne=False, bras=GRENIER_BRAS)],
-   props=[{"type": "bulle", "pos": devant(C12, 0.42, 0.44, 4.3), "image": os.path.join(VIS, "_malo_bulle.png"), "taille": 1.0, "face_cam": True, "apparait": 0.22},
-          {"type": "coeur", "pos": devant(C12, -0.5, 0.5, 4.3), "taille": 0.42, "apparait": 0.72, "flotte": 0.06},
+   props=[{"type": "bulle", "pos": devant(C12, 0.42, 0.56, 4.3), "image": os.path.join(VIS, "_malo_bulle.png"), "taille": 1.0, "face_cam": True, "apparait": 0.22},
+          {"type": "coeur", "pos": devant(C12, -0.5, 0.6, 4.3), "taille": 0.42, "apparait": 0.72, "flotte": 0.06},
           {"type": "lumiere", "pos": [(TETE_LIT[0] + 0.45) * M, (TETE_LIT[1] - 0.1) * M, 6.6], "energie": 260, "couleur": "#ffb878", "rayon": 0.9, "sans_ombre": True}]),
  # 13 : insert : le calendrier au mur, un cœur de plus chaque soir
  P(4, 0.96, NUIT, NUIT, C((-0.56, -0.1, 4.75), (-0.6, 2.55, 4.7), (-0.56, 0.17, 4.72), f=32, fs=0),
@@ -342,7 +342,7 @@ plans = [
     zoe(pos=va(-1.8, -27.5, -1.8, -25.0), lineaire=True, expr="joie", **E), theo(pos=va(-0.9, -26.4, -0.9, -23.9), lineaire=True, expr="sourire", **E)],
    props=[{"type": "enveloppe", "pos": [0.75 * M, -35.85 * M, 5.0], "trajet": Kp((0, 0.75, -35.85, 5.0), (0.3, 0.75, -35.85, 5.0), (0.65, 0.3, -36.9, 8.2), (1, 0.2, -37.9, 8.9)), "taille": 0.8, "apparait": 0.3}]),
  # 24 : image finale : la caméra s'envole au-dessus de la Grand-Rue, toutes les lanternes levées vers nous, la Grande Lanterne s'embrase
- P(9, 1.71, J, BLEU, CK((0, (-0.9, -34.9, 13.5), (0.2, -50.0, 6.6)), (1, (-1.1, -34.3, 19.5), (0.2, -50.0, 7.6)), f=24, fs=0),
+ P(9, 1.71, J, BLEU, CK((0, (-0.9, -34.9, 13.5), (0.2, -50.0, 10.4)), (1, (-1.1, -34.3, 19.5), (0.2, -50.0, 8.6)), f=24, fs=0),
    [malo(pos=st(0.25, -42.8), cap=0, expr=[[0, "joie"], [0.5, "rire"]], bras=LEVE, tete=[22, 0, 4], lanterne=K((0, 2.6), (0.5, 3.4), (1, 3.0)), lanterne_lum=4, saut=[0.3, 2.0]),
     lou(pos=st(-1.15, -42.4), cap=0, expr="sourire", bras=LEVE, tete=[22, 0, -6], lanterne=1.6), lea(pos=st(1.6, -42.5), cap=0, expr="joie", bras=SALUE, tete=[22, 0, 8], lanterne=1.5, saut=[0.35, 2.2]),
     tom(pos=st(-1.9, -43.7), cap=0, expr="rire", bras=LEVE, tete=[24, 0, -8], lanterne=1.5, saut=[0.3, 2.4]), nora(pos=st(-0.5, -43.8), cap=0, expr="joie", bras=HAUT, tete=[24, 0, 0], lanterne=1.5, saut=[0.4, 1.8]),
