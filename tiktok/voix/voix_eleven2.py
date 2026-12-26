@@ -13,7 +13,9 @@ for si, sc in enumerate(S["scenes"]):
     for pi, (aff, _) in enumerate(sc["phrases"]):
         if texte: texte += "\n" if pi == 0 else " "
         places.append((si, pi, len(texte), aff)); texte += aff
-corps = json.dumps({"text": texte, "model_id": modele, "language_code": "fr"}).encode()
+corps = {"text": texte, "model_id": modele, "language_code": "fr"}
+if os.environ.get("VITESSE"): corps["voice_settings"] = {"speed": float(os.environ["VITESSE"])}  # sans effet mesuré avec eleven_v4 (26 déc) : pour resserrer le débit, passer par rythme.py
+corps = json.dumps(corps).encode()
 req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voix}/with-timestamps?output_format=mp3_44100_128",
                              data=corps, headers={"Content-Type": "application/json"})
 r = json.load(urllib.request.urlopen(req, timeout=300))
