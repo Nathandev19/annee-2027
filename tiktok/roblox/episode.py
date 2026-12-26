@@ -129,7 +129,7 @@ def perso(d):
         if tn.get('chaussures'): R.chaussures(Pj, P.hexc(tn['chaussures']), P.hexc(tn.get('semelle', '#ede8dc')))
         if tn.get('mains', True): R.mains(Pj)
     elif d.get('veste'): R.veste(Pj)
-    if d.get('echarpe'): R.echarpe(Pj)
+    if d.get('echarpe'): R.echarpe(Pj) if d['echarpe'] is True else R.echarpe(Pj, tuple(d['echarpe']))   # echarpe : True, ou sa couleur en linéaire [r, v, b]
     if 'lanterne' in d:
         LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
