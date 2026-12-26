@@ -120,7 +120,7 @@ def construire_lieu(nom):
 PERSOS, LANTERNES = {}, {}
 def perso(d):
     pid = d['id']
-    if pid in PERSOS: return PERSOS[pid]
+    if pid in PERSOS: return complements(PERSOS[pid], d)
     avant = {o.name for o in sc.collection.objects}
     Pj = R.importer(d.get('avatar', pid), pid, visage=os.path.join(R.ICI, 'visages', 'neutre.png'), sans=tuple(d.get('sans', ())))
     tn = d.get('tenue')
@@ -130,16 +130,31 @@ def perso(d):
         if tn.get('chaussures'): R.chaussures(Pj, P.hexc(tn['chaussures']), P.hexc(tn.get('semelle', '#ede8dc')))
         if tn.get('mains', True): R.mains(Pj)
     elif d.get('veste'): R.veste(Pj)
-    if d.get('echarpe'): R.echarpe(Pj) if d['echarpe'] is True else R.echarpe(Pj, tuple(d['echarpe']))   # echarpe : True, ou sa couleur en linéaire [r, v, b]
-    if 'lanterne' in d:
-        LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
-        LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
+    if d.get('echarpe'):   # echarpe : True, ou sa couleur en linéaire [r, v, b] (cachée dans un plan par "sans_echarpe")
+        av2 = {o.name for o in sc.collection.objects}
+        R.echarpe(Pj) if d['echarpe'] is True else R.echarpe(Pj, tuple(d['echarpe']))
+        Pj['echarpe_objs'] = [o for o in sc.collection.objects if o.name not in av2]
     if d.get('valise'): X.valise(Pj, pid + '_valise')
     if d.get('cartable'): Pj['cartable'] = A.cartable(Pj, d['cartable'])   # cartable sur le dos : "cartable": "#hex" (caché dans un plan par "sans_cartable")
     Pj['phase'] = (sum(ord(c) for c in pid) * 0.37) % 6.28
     for o in list(sc.collection.objects):  # objets hors collection de l'avatar (écharpe, lanterne) -> dedans
         if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
-    PERSOS[pid] = Pj; return Pj
+    PERSOS[pid] = Pj; return complements(Pj, d)
+
+
+def complements(Pj, d):
+    """Ce qu'un plan demande en plus à un perso déjà créé : lanterne, couvre-chef ("coiffe": toque | casquette), objet dans la main droite
+    ("main_d": stylo | pinceau | baguette | fromage | ballon, montré seulement dans les plans qui le nomment), lumière par les oreilles ("oreilles")."""
+    pid = d['id']; avant = {o.name for o in sc.collection.objects}
+    if 'lanterne' in d and pid not in LANTERNES:
+        LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
+        LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
+    if d.get('coiffe') and not Pj.get('coiffe'): Pj['coiffe'] = A.coiffe(Pj, d['coiffe'])
+    if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
+    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = A.objet_main(Pj, d['main_d'])
+    for o in list(sc.collection.objects):
+        if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
+    return Pj
 
 
 PROPS, PROPS_ANIM, HUD = {}, {}, []
@@ -187,6 +202,7 @@ def construire_props(i, p):
         elif typ == 'lanterne':
             lan = X.lanterne_posee(nom, a['pos'], interp0(a.get('allumee', 1.0)), a.get('taille', 1.2))
             PROPS_ANIM.setdefault(i, []).append(('lanterne', lan, dict(allumee=a.get('allumee', 1.0), couleur=a.get('couleur'), clignote=a.get('clignote'), lum=a.get('lum', 1.0))))
+            _options(i, p, a, lan['root'], face=False)   # "trajet" (position de l'anneau du haut), "apparait", "disparait"
         elif typ == 'lumiere':  # lueur hors champ (la lanterne de Malo qui éclaire les visages)
             li = bpy.data.lights.new(nom, 'POINT'); li.energy = interp0(a.get('energie', 3000)); li.color = P.hexc(a.get('couleur', '#ffb45a')); li.shadow_soft_size = a.get('rayon', 1.5)
             if a.get('sans_ombre'): li.use_shadow = False
@@ -197,10 +213,10 @@ def construire_props(i, p):
         elif typ == 'enveloppe': _options(i, p, a, A.enveloppe(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
         elif typ == 'eclat':  # étoile qui s'ouvre puis se referme : "apparait": frac, "duree": part du plan
             o = A.eclat(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)); _options(i, p, a, o); PROPS_ANIM.setdefault(i, []).append(('eclat', o, (a.get('apparait', 0.0), a.get('duree', 0.3))))
-        elif typ in ('coeurs', 'confettis', 'feuilles'):  # cœurs qui montent d'une lanterne ; confettis ou feuilles qui tombent dans une boîte "dims"
-            L = A.particules(nom, {'coeurs': 'coeur', 'confettis': 'confetti', 'feuilles': 'feuille'}[typ], a.get('pos', (0, 0, 0)), a.get('dims', [1.6, 0.6, 3.5]), a.get('n', 8), a.get('taille', 0.5),
+        elif typ in ('coeurs', 'notes', 'confettis', 'feuilles'):  # cœurs qui montent d'une lanterne ; confettis ou feuilles qui tombent dans une boîte "dims"
+            L = A.particules(nom, {'coeurs': 'coeur', 'notes': 'note', 'confettis': 'confetti', 'feuilles': 'feuille'}[typ], a.get('pos', (0, 0, 0)), a.get('dims', [1.6, 0.6, 3.5]), a.get('n', 8), a.get('taille', 0.5),
                              graine=i * 11 + k, depart=a.get('apparait', 0.0) * (p['t1'] - p['t0']))
-            if typ == 'coeurs': _options(i, p, dict(a, type='eclat'), L['root'])
+            if typ in ('coeurs', 'notes'): _options(i, p, dict(a, type='eclat'), L['root'])
             PROPS_ANIM.setdefault(i, []).append(('particules', L, None))
         elif typ == 'onde': PROPS_ANIM.setdefault(i, []).append(('onde', A.onde(nom, a['pos']), a['cles']))   # "cles": [f0, f1, rayon max, force]
         elif typ == 'pigeon': A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0))
@@ -210,6 +226,19 @@ def construire_props(i, p):
         elif typ == 'calendrier_soirs': A.calendrier_soirs(nom, a['pos'], a.get('cap', 180), a.get('larg', 2.7), a.get('titre', 'SEPTEMBRE'), a.get('jours', 9), a.get('emission', 0.55))
         elif typ == 'ballon':  # ballon de jeu qui roule ou vole : "trajet"
             o = A.ballon_jeu(nom, a.get('pos', (0, 0, 0)), a.get('rayon', 0.55)); _options(i, p, a, o, face=False)
+        elif typ == 'clone':   # figurant : copie d'un perso du plan (même pose, même visage) ailleurs dans la foule : "de": id, "pos": [x, y], "cap", "echelle"
+            o = bpy.data.objects.new(nom, None); sc.collection.objects.link(o); o.instance_type = 'COLLECTION'; o.instance_collection = PERSOS[a['de']]['col']
+            PROPS_ANIM.setdefault(i, []).append(('clone', o, a))
+        elif typ == 'grille': A.grille_ecole(nom, a['pos'], a.get('cap', 0), a.get('ouverture', 17.0), a.get('demi_rue', 15.3), a.get('texte', 'ÉCOLE DE BRUMEVILLE'))
+        elif typ == 'reverbere':
+            import jouet as J; J.reverbere(nom, a['pos'][0], a['pos'][1], allume=a.get('allume', 1.5))
+        elif typ in ('jambon', 'baluchon', 'sac'):   # cachettes de la lanterne rose : "lueur": valeur ou clés, "clignote": true
+            L = A.jambon(nom, a['pos'], a.get('taille', 1.0)) if typ == 'jambon' else A.baluchon(nom, a.get('couleur', '#8e63c7')) if typ == 'baluchon' else \
+                A.sac_pose(nom, a.get('couleur', '#2d5fa8'), a['pos'], a.get('cap', 0), a.get('taille', 1.0))
+            if typ == 'baluchon' and 'pos' in a: L['root'].location = a['pos']
+            _options(i, p, a, L['root'], face=False); PROPS_ANIM.setdefault(i, []).append(('lueur', L, dict(v=a.get('lueur', 1.0), clignote=a.get('clignote'))))
+        elif typ == 'ruban': _options(i, p, a, A.ruban(nom, a.get('pos', (0, 0, 0)), a.get('couleur', '#8e63c7')), face=False)
+        elif typ == 'pot_peinture': A.pot_peinture(nom, a['pos'])
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
 
@@ -217,8 +246,10 @@ def construire_props(i, p):
 def interp0(v): return v['cles'][0][1] if isinstance(v, dict) else v[0][1] if isinstance(v, list) and isinstance(v[0], list) else (v[0] if isinstance(v, list) else v)
 
 
+SEUL_LIEU = [x for x in os.environ.get('SEUL_LIEU', '').split(',') if x]   # SEUL_LIEU=classe,grenier : ne construit et ne rend que les plans de ces lieux (moins de mémoire par processus)
 for i, p in enumerate(plans):
     p['_i'] = i
+    if SEUL_LIEU and p['lieu'] not in SEUL_LIEU: continue
     construire_lieu(p['lieu'])
     for d in p['persos']: perso(d)
     construire_props(i, p)
@@ -336,7 +367,7 @@ def poser_plan(p, t):
             cap = math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1])); bouge = f not in (0.0, 1.0)
         else: x, y = pos; cap = 0
         if 'cap' in d: cap = interp(d['cap'], f) if isinstance(d['cap'], dict) else d['cap']
-        R.poser(Pj, x, y, cap, d.get('echelle', 1.0))
+        R.poser(Pj, x, y, cap, d.get('echelle', 1.0)); Pj['_xyc'] = (x, y, cap)
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
         R.changer_visage(Pj, expression(d, f, t))
         R.repos(Pj)
@@ -349,8 +380,8 @@ def poser_plan(p, t):
         if en_marche: pen += 13 if court else 5; dz = bob * abs(math.sin(t * 2 * math.pi * cad + ph))
         saut = d.get('saut')
         if saut: Pj['root'].location.z += saut[0] * abs(math.sin((t - p['t0']) * math.pi * saut[1]))
-        if d.get('z'): Pj['root'].location.z += d['z']
-        if not d.get('couche'): R.pencher(Pj, pen, d.get('cote', 0.0), d.get('tourne', 0.0), dz)
+        if d.get('z'): Pj['root'].location.z += interp(d['z'], f)
+        if not d.get('couche'): R.pencher(Pj, pen, interp(d.get('cote', 0.0), f), interp(d.get('tourne', 0.0), f), dz)
         if en_marche:
             s = math.sin(t * 2 * math.pi * cad + ph) * amp; kb = 1.0 if court else 0.7
             R.articuler(Pj, 'Left Leg', x=s + pen); R.articuler(Pj, 'Right Leg', x=-s + pen)
@@ -369,18 +400,45 @@ def poser_plan(p, t):
         tete = interp(d.get('tete', [0, 0, 0]), f); R.articuler(Pj, 'Head', *tete)
         if Pj.get('cartable'):
             for o in [Pj['cartable']] + list(Pj['cartable'].children_recursive): o.hide_render = bool(d.get('sans_cartable'))
+        for o in Pj.get('echarpe_objs', ()): o.hide_render = bool(d.get('sans_echarpe'))
+        for nom_o, ro in Pj.get('main_d', {}).items():
+            for o in [ro] + list(ro.children_recursive): o.hide_render = d.get('main_d') != nom_o
+        if Pj.get('oreilles'): A.regler_lueur(Pj['oreilles'], interp(d.get('oreilles', 0.0), f))
         if d['id'] in LANTERNES:
+            peinte = d.get('lanterne_peinte')   # "#hex" : la monture de la lanterne est peinte de cette couleur pendant ce plan
+            if peinte != Pj.get('_peinte'):
+                for o in LANTERNES[d['id']]['objs']:
+                    if o.type != 'MESH' or o.name.endswith('_verre') or not o.data.materials: continue
+                    if 'mat0' not in o: o['mat0'] = o.data.materials[0].name
+                    if o['mat0'] in ('laiton_lanterne', 'laiton_fonce'):
+                        o.data.materials[0] = P.mat('lanterne_peinte_' + peinte + o['mat0'], tuple(c * (1.0 if o['mat0'] == 'laiton_lanterne' else 0.6) for c in P.hexc(peinte)), 0.55) if peinte else bpy.data.materials[o['mat0']]
+                Pj['_peinte'] = peinte
             v = interp(d.get('lanterne', 0.0), f) * (clignote(t) if d.get('lanterne_clignote') else 1.0)
             X.allumer(LANTERNES[d['id']], v, t, d.get('lanterne_lum', 1.0), teinte(d.get('lanterne_couleur'), f))   # lanterne_lum : éclaire plus fort (crépuscule) ; lanterne_couleur : "#hex" ou [[frac, "#hex"], ...]
             for o in LANTERNES[d['id']]['objs']: o.hide_render = bool(d.get('sans_lanterne'))   # lanterne posée ailleurs pendant ce plan
     if V.GRANDE.get('lan'):  # la Grande Lanterne de la tour : allumée doucement par défaut, "grande": valeur ou clés pour la faire flamboyer
         X.allumer(V.GRANDE['lan'], interp(p.get('grande', 1.0), f), t, p.get('grande_lum', 40.0))
+    if X.GRENIER.get('lan') and p['lieu'] == 'grenier':  # lanterne de chevet du grenier : "chevet" (0,55 par défaut), "chevet_couleur", "chevet_clignote"
+        v = interp(p.get('chevet', 0.55), f) * (clignote(t) if p.get('chevet_clignote') else 1.0); c = teinte(p.get('chevet_couleur'), f)
+        X.allumer(X.GRENIER['lan'], v, t, 1.0, c); X.GRENIER['lan']['lum'].energy = 700 * v / 0.55; X.GRENIER['chaud'].energy = 520 * v / 0.55
+        X.GRENIER['chaud'].color = P.hexc('#ffc27a') if c is None else tuple(0.4 + 0.6 * x for x in c)
+    if X.GRENIER.get('vitre_jour') and p['lieu'] == 'grenier':  # "jour": true = la chambre en plein jour (ciel clair à la fenêtre, soleil à la place de la lune, réveil du matin)
+        jour = bool(p.get('jour')); G = X.GRENIER
+        G['vitre_jour'].hide_render = not jour; G['vitre_nuit'].hide_render = jour
+        for o in G['reveil_jour']: o.hide_render = not jour
+        for o in G['reveil_nuit']: o.hide_render = jour
+        G['spot'].color = P.hexc('#fff0d2' if jour else '#9dbcff'); G['fenetre'].color = P.hexc('#fff4e0' if jour else '#8aa6ea'); G['debouche'].color = P.hexc('#fff8ee' if jour else '#7f98dc')
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
         if typ == 'lanterne': X.allumer(o, interp(v['allumee'], f) * (clignote(t) if v.get('clignote') else 1.0), t, v.get('lum', 1.0), teinte(v.get('couleur'), f))
         elif typ == 'trajet': o.location = chemin(v['cles'], f)
         elif typ == 'fin':
             if f >= v: o.scale = (0, 0, 0)
         elif typ == 'lumiere': o.energy = interp(v, f)
+        elif typ == 'lueur': A.regler_lueur(o, interp(v['v'], f) * (clignote(t) if v.get('clignote') else 1.0))
+        elif typ == 'clone':
+            from mathutils import Matrix
+            x0, y0, c0 = PERSOS[v['de']]['_xyc']; e = v.get('echelle', 1.0)
+            o.matrix_world = Matrix.Translation((v['pos'][0], v['pos'][1], 0)) @ Matrix.Rotation(math.radians(v.get('cap', 0)), 4, 'Z') @ Matrix.Scale(e, 4) @ Matrix.Rotation(-math.radians(c0), 4, 'Z') @ Matrix.Translation((-x0, -y0, 0))
         elif typ == 'lucioles': X.animer_lucioles(o, t)
         elif typ == 'particules': A.animer_particules(o, t, p['t0'])
         elif typ == 'onde': A.animer_onde(o, f, v)
@@ -420,6 +478,7 @@ def plan_a(t):
 if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une image par plan (scène construite une seule fois)
     fracs = [float(x) for x in os.environ.get('FRAC', '0.5').split(',')]   # FRAC=0.06,0.5,0.94 : plusieurs moments du plan (suffixes _a, _b, _c)
     for n_p in (range(len(plans)) if UNE == 'all' else [int(u) for u in UNE.split(',')]):
+        if SEUL_LIEU and plans[n_p]['lieu'] not in SEUL_LIEU: continue
         for k, fr in enumerate(fracs):
             p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * fr
             poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}{'_' + 'abcdefgh'[k] if len(fracs) > 1 else ''}.png"
@@ -437,6 +496,7 @@ N = int(duree * FPS)
 images = list(range(int(os.environ.get('DEBUT', 0)), N, PAS))   # DEBUT=1 PAS=2 : les images impaires (un second processus en parallèle)
 if os.environ.get('TRANCHE'):   # TRANCHE=k,n : ce processus ne rend que la k-ième part de n (plusieurs processus sur le même dossier)
     k_t, n_t = [int(v) for v in os.environ['TRANCHE'].split(',')]; images = [i for i in images if i % n_t == k_t]
+if SEUL_LIEU: images = [i for i in images if plan_a(i / FPS)['lieu'] in SEUL_LIEU]
 restantes = [i for i in images if not os.path.exists(f'{dossier}/img/f{i:05d}.png')]
 print(len(images), 'images,', len(restantes), 'à rendre')
 t0 = time.time()

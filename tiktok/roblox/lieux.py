@@ -438,6 +438,19 @@ def place_ecole(rnd=None, fond=True):
 
 
 # ------------------------------------------------------------------ chambre sous les toits, la nuit (style jouet)
+def _image_ciel_jour(taille=768):
+    """Ciel du matin vu par la fenêtre ronde : dégradé bleu clair et deux nuages ronds."""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new('RGB', (taille, taille)); d = ImageDraw.Draw(im)
+    for y in range(taille):
+        t = y / taille; d.line([(0, y), (taille, y)], fill=(int(120 + 100 * t), int(190 + 50 * t), int(245 + 8 * t)))
+    n = Image.new('L', (taille, taille), 0); dn = ImageDraw.Draw(n)
+    for cx, cy, r in ((0.3, 0.36, 0.1), (0.4, 0.33, 0.13), (0.5, 0.37, 0.1), (0.66, 0.62, 0.08), (0.75, 0.6, 0.1), (0.83, 0.63, 0.07)):
+        dn.ellipse([(cx - r) * taille, (cy - r * 0.7) * taille, (cx + r) * taille, (cy + r * 0.7) * taille], fill=255)
+    n = n.filter(ImageFilter.GaussianBlur(taille // 90)); im.paste((255, 255, 255), (0, 0), n)
+    return im
+
+
 def _image_lune(taille=768):
     """Ciel de nuit vu par la fenêtre ronde : dégradé bleu, étoiles, grosse lune avec halo."""
     from PIL import Image, ImageDraw, ImageFilter
@@ -485,6 +498,7 @@ def plancher(nom, x0, y0, x1, y1, rnd=None, larg=0.78, long=(5.0, 9.0), palette=
     return o
 
 
+GRENIER = {}
 def grenier(rnd=None):
     """Chambre de Lou sous les toits, la nuit : mur du fond à y = +2,6M (face vers -Y) avec fenêtre ronde + lune, toit en pente à poutres,
     parquet en lames, lit à gauche (tête contre le mur du fond), table de nuit avec la lanterne, tapis rond, guirlande.
@@ -558,8 +572,10 @@ def grenier(rnd=None):
     cylindre('gr_tn_bouton', 0.07, 0.08, (tx, ty - 0.25 * M - 0.07, 0.42 * M), mat('laiton', hexc('#d8a640'), 0.25, metal=1.0), 10, rot=(math.radians(90), 0, 0))
     lan = lanterne_posee('gr_lanterne', (tx - 0.05 * M, ty - 0.02 * M, 0.62 * M), 0.55, 1.0)
     lan['lum'].energy = 700; lan['lum'].shadow_soft_size = 0.6
+    GRENIER['lan'] = lan   # la lanterne de chevet : réglable par plan ("chevet", "chevet_couleur", "chevet_clignote")
     lc = bpy.data.lights.new('gr_chaud', 'AREA'); lc.energy = 520; lc.color = hexc('#ffc27a'); lc.size = 1.2 * M; lc.specular_factor = 0.0; lc.use_shadow = False
     co = bpy.data.objects.new('gr_chaud', lc); bpy.context.scene.collection.objects.link(co); co.location = (tx - 0.1 * M, ty - 0.5 * M, 1.6 * M); co.rotation_euler = (math.radians(20), math.radians(-38), 0)
+    GRENIER['chaud'] = lc
     try: lan['lum'].use_shadow = True
     except Exception: pass
     # sweat rouge et écharpe jaune accrochés au mur (identité de Lou)
@@ -583,7 +599,11 @@ def grenier(rnd=None):
     for k in range(n):
         u = k / (n - 1); gx = -LX + 0.5 + u * (2 * LX - 1.0); gz = HG + 0.55 * M + (1 - abs(2 * u - 1)) * (HF - HG - 1.25 * M) - 0.5 * math.sin(math.pi * ((u * 4) % 1))
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, segments=10, ring_count=6, location=(gx, Y1 - 0.45, gz)); o = bpy.context.object; o.name = f'gr_amp{k}'; o.data.materials.append(amp)
-    import accessoires as A; A.habiller_grenier()   # peluche, réveil, dessin encadré
+    import accessoires as A; rn, rj = A.habiller_grenier()   # peluche, réveil (du soir et du matin), dessin encadré
+    # version « jour » de la chambre (plan avec "jour": true) : ciel clair à la fenêtre, réveil du matin
+    dj = _disque('gr_vitre_jour', fr, (fx, Y1 - 0.31, fz), _mat_pil('gr_ciel_jour', _image_ciel_jour(), emission=3.0)); dj.visible_shadow = False; dj.hide_render = True
+    for o in rj.children_recursive: o.hide_render = True
+    GRENIER.update(vitre_nuit=d, vitre_jour=dj, spot=sp, fenetre=la, debouche=lb, reveil_nuit=list(rn.children_recursive), reveil_jour=list(rj.children_recursive))
     return mur
 
 

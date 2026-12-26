@@ -326,8 +326,10 @@ def habiller_grenier():
     """Chambre de Lou : ours en peluche sur l'oreiller, réveil sur la table de nuit, dessin encadré au-dessus du lit."""
     bx, Y1 = -1.55 * M, 2.6 * M
     o = peluche('gr_peluche', (bx + 1.32, 6.35, 2.9), 0, 0.85); o.rotation_euler = (math.radians(70), 0, math.radians(180))
-    reveil('gr_reveil', (bx + 0.98 * M + 0.62, Y1 - 0.6 - 0.3 * M - 0.42, 0.62 * M), 192, '21:00', 0.72)
+    rn = reveil('gr_reveil', (bx + 0.98 * M + 0.62, Y1 - 0.6 - 0.3 * M - 0.42, 0.62 * M), 192, '21:00', 0.72)
+    rj = reveil('gr_reveil_jour', (bx + 0.98 * M + 0.62, Y1 - 0.6 - 0.3 * M - 0.42, 0.62 * M), 192, '08:40', 0.72)
     affiche('gr_dessin', _im_dessin(), (bx - 0.2, Y1 - 0.42, 5.15), larg=1.5, cadre='#b98a5a', emission=0.25)
+    return rn, rj
 
 
 # ------------------------------------------------------------------ effets par plan
@@ -392,12 +394,28 @@ def _coeur_mesh(nom, n=28, ep=0.14):
     return me
 
 
+def _note_mesh(nom, ep=0.12):
+    """Croche vue de face (plan XZ) : tête ovale penchée, hampe, crochet."""
+    vs, fs = [], []
+    def prisme(pts):
+        b = len(vs); n = len(pts); vs.extend([(x, -ep / 2, z) for x, z in pts] + [(x, ep / 2, z) for x, z in pts])
+        fs.append(tuple(b + k for k in range(n))[::-1]); fs.append(tuple(b + n + k for k in range(n)))
+        for k in range(n): j = (k + 1) % n; fs.append((b + k, b + j, b + n + j, b + n + k))
+    ca, sa = math.cos(0.45), math.sin(0.45)
+    prisme([(-0.16 + 0.3 * math.cos(a) * ca - 0.2 * math.sin(a) * sa, 0.3 * math.cos(a) * sa + 0.2 * math.sin(a) * ca) for a in [2 * math.pi * k / 16 for k in range(16)]])
+    prisme([(0.06, 0.0), (0.14, 0.0), (0.14, 1.0), (0.06, 1.0)])
+    prisme([(0.14, 1.0), (0.14, 0.74), (0.46, 0.5), (0.5, 0.62), (0.34, 0.86)])
+    me = bpy.data.meshes.new(nom); me.from_pydata(vs, [], fs); me.update(); return me
+
+
 def particules(nom, forme, centre, dims=(1.6, 0.6, 3.5), n=8, taille=0.5, graine=1, depart=0.0):
     """Petits objets qui volent : forme = 'coeur' (ils sortent d'un point et montent, après `depart` secondes de plan),
     'confetti' ou 'feuille' (ils tombent en tournoyant dans une boîte dims = largeur, profondeur, hauteur posée sur `centre`)."""
     rnd = random.Random(graine); R = _vide(nom, centre); pts = []
     if forme == 'coeur':
         me = _coeur_mesh(nom + '_m'); me.materials.append(mat('coeur_rose', hexc('#ff4f7a'), 0.4, emission=(hexc('#ff3d6e'), 2.4))); meshes = [me]
+    elif forme == 'note':
+        me = _note_mesh(nom + '_m'); me.materials.append(mat('note_encre', hexc('#2b2f45'), 0.5, emission=(hexc('#2b2f45'), 0.25))); meshes = [me]
     elif forme == 'confetti':
         meshes = []
         for c in CONFETTIS:
@@ -418,10 +436,10 @@ def particules(nom, forme, centre, dims=(1.6, 0.6, 3.5), n=8, taille=0.5, graine
 
 def animer_particules(L, t, t0=0.0):
     """t = temps de l'épisode (s), t0 = début du plan."""
-    h = L['h']; forme = L['forme']; vit = {'coeur': 2.3, 'confetti': 2.8, 'feuille': 1.25}[forme]
+    h = L['h']; forme = L['forme']; vit = {'coeur': 2.3, 'note': 1.7, 'confetti': 2.8, 'feuille': 1.25}[forme]
     for p in L['pts']:
         o = p['o']
-        if forme == 'coeur':
+        if forme in ('coeur', 'note'):
             d = (t - t0 - L['depart']) * vit * p['v'] - p['z0'] * h          # chaque cœur sort de la source l'un après l'autre
             if d < 0: o.scale = (0, 0, 0); continue
             z = d % h; k = p['s'] * min(1.0, z / (0.16 * h)) * (1.0 if z < 0.72 * h else max(0.0, (h - z) / (0.28 * h)))
@@ -525,3 +543,173 @@ def calendrier_soirs(nom, pos, cap=180, larg=2.7, titre='SEPTEMBRE', jours=9, em
         d.rounded_rectangle((x0 + 6, y0 + 6, x0 + cw - 6, y0 + ch - 6), radius=14, outline='#b9ab95', width=5, fill='#fffaf0'); d.text((x0 + 20, y0 + 14), str(j + 1), fill='#6a5d50', font=f2)
         cases.append((((x0 + cw / 2) - Wp / 2) / Wp * larg, -((y0 + ch / 2 + 12) - Hp / 2) / Wp * larg))
     return affiche(nom, im, pos, cap, larg, cadre='#8a5a34', emission=emission), cases
+
+
+# ------------------------------------------------------------------ épisode 5 « La lanterne rose » : couvre-chefs, objets tenus, grille, cachettes
+ROSE = '#ff4f93'
+
+
+def _lueur(nom, parent, pos, couleur=ROSE, energie=260.0, rayon=0.5):
+    """Petite lumière ponctuelle sans ombre + sa valeur de base (animée par l'effet « lueur »)."""
+    l = bpy.data.lights.new(nom, 'POINT'); l.energy = energie; l.color = hexc(couleur); l.shadow_soft_size = rayon; l.use_shadow = False
+    o = bpy.data.objects.new(nom, l); bpy.context.scene.collection.objects.link(o); o.parent = parent; o.location = pos
+    return l
+
+
+def _mat_lueur(nom, couleur=ROSE, force=5.0):
+    m = bpy.data.materials.new(nom); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*hexc(couleur), 1); b.inputs['Emission Color'].default_value = (*hexc(couleur), 1); b.inputs['Emission Strength'].default_value = force
+    return m
+
+
+def regler_lueur(L, v):
+    """L = dict(lum, energie, mat, force) rendu par jambon(), baluchon(), sac_pose(), rayons_oreilles() ; v = 0 (éteint) à 1 (plein) et plus."""
+    L['lum'].energy = L['energie'] * v
+    for m in L.get('mats', ()): m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = L['force'] * v
+    if L.get('echelle'):
+        k = max(0.0, min(1.0, v)); L['root'].scale = (k, k, k)
+
+
+def coiffe(Pj, genre):
+    """Couvre-chef posé sur la tête (repère de la tête : centre du crâne, sommet vers z = 0,6, rayon 0,62 ; le visage regarde +Y)."""
+    T = Pj['parts']['Head']; nom = Pj['nom'] + '_' + genre; R = _vide(nom, parent=T)
+    if genre == 'toque':        # toque de boulanger : bande plissée et gros bouffant
+        blanc = mat('toque_blanc', hexc('#fbf8f1'), 0.85)
+        cylindre(nom + '_bande', 0.69, 0.55, (0, 0, 0.72), blanc, 24, parent=R)
+        _sphere(nom + '_bouffant', 0.9, (0, 0, 1.28), blanc, ech=(1, 1, 0.6), parent=R)
+        for k in range(10):
+            a = k * math.pi / 5; boite(nom + f'_pli{k}', (0.05, 0.05, 0.5), (math.cos(a) * 0.7, math.sin(a) * 0.7, 0.72), mat('toque_pli', hexc('#e6dfd0'), 0.85), parent=R)
+    elif genre == 'casquette':  # képi du gardien : calotte bleu nuit, bandeau et écusson dorés, visière vernie
+        bleu = mat('kepi_bleu', hexc('#22345a'), 0.6); noir = mat('kepi_noir', hexc('#15171d'), 0.25, spec=0.7); or_ = mat('reverbere_or', hexc('#d9a441'), 0.28, 1.0)
+        cylindre(nom + '_calotte', 0.7, 0.52, (0, 0, 0.8), bleu, 24, r2=0.76, parent=R)
+        cylindre(nom + '_dessus', 0.78, 0.1, (0, 0, 1.1), bleu, 24, parent=R)
+        cylindre(nom + '_bandeau', 0.715, 0.14, (0, 0, 0.62), or_, 24, parent=R)
+        boite(nom + '_visiere', (1.1, 0.62, 0.07), (0, 0.84, 0.52), noir, rot=(math.radians(-14), 0, 0), parent=R, biseau=0.03)
+        boite(nom + '_ecusson', (0.26, 0.06, 0.26), (0, 0.73, 0.86), or_, parent=R, biseau=0.03)
+    return R
+
+
+def rayons_oreilles(Pj):
+    """Le maire cache sa lanterne sous son chapeau : la lumière rose lui sort par les oreilles (deux faisceaux et une lueur autour de la tête)."""
+    T = Pj['parts']['Head']; nom = Pj['nom'] + '_oreilles'; R = _vide(nom, parent=T); m = _mat_lueur(nom + '_mat', ROSE, 6.0)
+    for s in (-1, 1):
+        a = math.radians(24)   # les faisceaux montent un peu (ils tiennent dans un cadre vertical)
+        cylindre(nom + f'_f{s}', 0.07, 1.25, (s * (0.62 + 0.62 * math.cos(a)), 0, 0.02 + 0.62 * math.sin(a)), m, 14, rot=(0, s * (math.radians(90) - a), 0), r2=0.46, parent=R).visible_shadow = False
+    lum = _lueur(nom + '_lum', T, (0, 0.5, 0.75), ROSE, 420.0, 0.6)
+    return dict(root=R, lum=lum, energie=420.0, mats=[m], force=6.0, echelle=True)
+
+
+def objet_main(Pj, quoi):
+    """Objet tenu dans la main droite (le poing est à 1 stud sous le centre du bras ; bras pendant, +Y local = vers l'avant)."""
+    B = Pj['parts']['Right Arm']; nom = f"{Pj['nom']}_{quoi}"; R = _vide(nom, (0, 0, -1.0), parent=B); rx = (math.radians(-90), 0, 0)   # axe du cylindre vers +Y
+    if quoi == 'stylo':
+        cylindre(nom + '_corps', 0.11, 1.25, (0, 0.5, 0), mat('stylo_bleu', hexc('#2a6fdb'), 0.3, spec=0.7), 12, rot=rx, parent=R)
+        cylindre(nom + '_pointe', 0.11, 0.3, (0, 1.27, 0), mat('stylo_pointe', hexc('#e9e4d8'), 0.3), 12, rot=rx, r2=0.02, parent=R)
+        cylindre(nom + '_bouchon', 0.13, 0.36, (0, -0.2, 0), mat('stylo_fonce', hexc('#173f86'), 0.3, spec=0.7), 12, rot=rx, parent=R)
+        boite(nom + '_agrafe', (0.05, 0.42, 0.06), (0, 0.02, 0.15), mat('reverbere_or', hexc('#d9a441'), 0.28, 1.0), parent=R)
+    elif quoi == 'pinceau':
+        cylindre(nom + '_manche', 0.075, 1.3, (0, 0.45, 0), mat('pinceau_bois', hexc('#b9814f'), 0.5), 10, rot=rx, parent=R)
+        cylindre(nom + '_virole', 0.1, 0.24, (0, 1.2, 0), mat('pinceau_metal', hexc('#b9bcc4'), 0.3, 1.0), 10, rot=rx, parent=R)
+        boite(nom + '_poils', (0.3, 0.42, 0.14), (0, 1.5, 0), mat('peinture_verte', hexc('#3fae4a'), 0.5), parent=R, biseau=0.04)
+    elif quoi == 'baguette':
+        pain = mat('baguette', hexc('#d39a4e'), 0.7, grain=0.08, noise_scale=3)
+        cylindre(nom + '_mie', 0.19, 2.5, (0, 0.75, 0.05), pain, 12, rot=(math.radians(-72), 0, 0), parent=R)
+        for k in (-1, 1): _sphere(nom + f'_bout{k}', 0.19, (0, 0.75 + k * 1.25 * math.cos(math.radians(18)), 0.05 + k * 1.25 * math.sin(math.radians(18))), pain, parent=R, seg=10)
+    elif quoi == 'fromage':   # un gros quartier de fromage à trous, à plat sur le poing quand le bras est levé devant (x = 70) : pointe vers l'avant
+        j = mat('fromage', hexc('#f4c531'), 0.55); c = mat('fromage_croute', hexc('#e09a2a'), 0.6); h = 0.62
+        vs = [(0, 1.0, 0), (0.62, -0.45, 0), (-0.62, -0.45, 0), (0, 1.0, h), (0.62, -0.45, h), (-0.62, -0.45, h)]
+        W = _vide(nom + '_part', (0, 0.3, 0.1), parent=R); W.rotation_euler = (math.radians(-70), 0, 0)
+        _maillage(nom + '_pate', vs, [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (2, 0, 3, 5)], j, parent=W)
+        _maillage(nom + '_croute', [vs[1], vs[2], vs[5], vs[4]], [(0, 1, 2, 3)], c, parent=W)
+        for k, (x, y, z, rr) in enumerate(((0.3, 0.3, 0.34, 0.13), (0.42, -0.08, 0.18, 0.1), (0.14, 0.66, 0.2, 0.08), (-0.3, 0.3, 0.3, 0.12), (-0.44, -0.12, 0.42, 0.09), (0.0, 0.1, 0.62, 0.14), (0.2, -0.2, 0.62, 0.09))):
+            _sphere(nom + f'_trou{k}', rr, (x, y, z), mat('fromage_trou', hexc('#c98a1e'), 0.7), parent=W, seg=8)
+    elif quoi == 'ballon':    # le ballon du prof de sport, calé sous le bras
+        _sphere(nom + '_b', 0.78, (-0.25, 0.7, 0.25), mat('ballon_sport', hexc('#e8742c'), 0.45, spec=0.5), parent=R, seg=20)
+        for k in range(2): cylindre(nom + f'_l{k}', 0.79, 0.05, (-0.25, 0.7, 0.25), mat('ballon_ligne', hexc('#2a2a33'), 0.5), 24, rot=(k * math.radians(90), 0, 0), parent=R)
+    else: raise SystemExit('objet tenu inconnu ' + quoi)
+    return R
+
+
+def grille_ecole(nom, pos, cap=0.0, ouverture=17.0, demi_rue=15.3, texte='ÉCOLE DE BRUMEVILLE'):
+    """La grille de l'école en travers de la rue : deux piliers de pierre, deux vantaux en fer ouverts vers +Y local, une clôture jusqu'aux
+    façades et une enseigne émaillée entre les piliers (lisible des deux côtés)."""
+    from PIL import Image, ImageDraw
+    R = _vide(nom, pos, cap); fer = mat('reverbere_#1f4f47', hexc('#1f4f47'), 0.35, 0.3, spec=0.6); or_ = mat('reverbere_or', hexc('#d9a441'), 0.28, 1.0)
+    pierre = mat('grille_pierre', hexc('#f1e4c8'), 0.75, grain=0.035, noise_scale=1.2); socle = mat('socle_pierre', hexc('#d9cbb0'), 0.8); xp = ouverture / 2 + 0.9
+    for s in (-1, 1):
+        boite(f'{nom}_pilier{s}', (1.8, 1.8, 11.0), (s * xp, 0, 5.5), pierre, parent=R, biseau=0.1)
+        boite(f'{nom}_base{s}', (2.3, 2.3, 1.2), (s * xp, 0, 0.6), socle, parent=R, biseau=0.1)
+        boite(f'{nom}_chap{s}', (2.4, 2.4, 0.6), (s * xp, 0, 11.3), socle, parent=R, biseau=0.1)
+        _sphere(f'{nom}_boule{s}', 0.62, (s * xp, 0, 12.15), or_, parent=R)
+        # clôture du pilier à la façade
+        x0, x1 = xp + 0.9, demi_rue; n = max(2, int((x1 - x0) / 0.85))
+        boite(f'{nom}_muret{s}', (x1 - x0, 0.9, 1.6), (s * (x0 + x1) / 2, 0, 0.8), socle, parent=R, biseau=0.08)
+        for z in (2.2, 7.6): boite(f'{nom}_lisse{s}{z}', (x1 - x0, 0.16, 0.2), (s * (x0 + x1) / 2, 0, z), fer, parent=R)
+        for k in range(n + 1):
+            xx = s * (x0 + 0.2 + k * (x1 - x0 - 0.4) / n)
+            boite(f'{nom}_bar{s}{k}', (0.13, 0.13, 6.6), (xx, 0, 4.9), fer, parent=R); cylindre(f'{nom}_pt{s}{k}', 0.13, 0.42, (xx, 0, 8.4), or_, 6, r2=0.0, parent=R)
+        # vantail ouvert (charnière sur le pilier, tourné de 76° vers +Y)
+        V = _vide(f'{nom}_vantail{s}', (s * (ouverture / 2), 0.3, 0), parent=R); V.rotation_euler = (0, 0, -s * math.radians(76)); lv = ouverture / 2 - 0.5; nb = 8
+        for z in (0.9, 6.9): boite(f'{nom}_vl{s}{z}', (lv, 0.18, 0.24), (-s * lv / 2, 0, z), fer, parent=V)
+        for k in range(nb + 1):
+            xx = -s * (0.15 + k * (lv - 0.3) / nb); hz = 6.4 + 1.3 * math.sin(math.pi * k / nb)
+            boite(f'{nom}_vb{s}{k}', (0.13, 0.13, hz), (xx, 0, 0.7 + hz / 2), fer, parent=V); cylindre(f'{nom}_vp{s}{k}', 0.13, 0.42, (xx, 0, 0.9 + hz), or_, 6, r2=0.0, parent=V)
+    # enseigne entre les piliers
+    Wp, Hp = 1400, 240; im = Image.new('RGB', (Wp, Hp), '#1f5f58'); d = ImageDraw.Draw(im); f = _police(132)
+    d.rounded_rectangle((8, 8, Wp - 8, Hp - 8), radius=40, outline='#e9c46a', width=10); w = d.textlength(texte, font=f); d.text(((Wp - w) / 2, 46), texte, fill='#f6ecd0', font=f)
+    larg = 2 * xp - 1.8; h = larg * Hp / Wp; m = _mat_im(nom + '_ens', im, 0.25)
+    for k, ry in enumerate((0.0, math.pi)):
+        boite(f'{nom}_enseigne{k}', (larg, 0.12, h), (0, 0, 10.2), m, rot=(0, 0, ry), parent=R)
+    boite(nom + '_ens_cadre', (larg + 0.3, 0.1, h + 0.3), (0, 0, 10.2), or_, parent=R, biseau=0.04)
+    return R
+
+
+def jambon(nom, pos, t=1.0):
+    """La lanterne de Lou enroulée dans trois chaussettes : un paquet en forme de jambon (gros bout rond, petit bout qui dépasse comme un os),
+    couché de biais, d'où la lueur rose s'échappe entre les chaussettes. pos = point d'appui sur la table."""
+    R0 = _vide(nom, pos); R0.scale = (t, t, t); R = _vide(nom + '_axe', (0, 0, 0.74), parent=R0); R.rotation_euler = (0, math.radians(56), math.radians(-18)); m = _mat_lueur(nom + '_mat', ROSE, 5.0)
+    raye = mat('chaussette_raye', hexc('#f3ece0'), 0.9)
+    for k, (c, r, z, e) in enumerate((('#d8453a', 0.86, 0.0, (1.0, 1.0, 0.92)), ('#3f8fc4', 0.72, 0.7, (1.0, 1.0, 0.9)), ('#57a773', 0.52, 1.28, (1.0, 1.0, 0.95)))):
+        _sphere(f'{nom}_ch{k}', r, (0, 0, z), mat('chaussette_' + c, hexc(c), 0.9, grain=0.06, noise_scale=6), ech=e, parent=R)
+        cylindre(f'{nom}_raye{k}', r * 0.955, 0.1, (0, 0, z - r * 0.3), raye, 20, parent=R)
+    for k, (z, r) in enumerate(((0.42, 0.74), (1.02, 0.56))): cylindre(f'{nom}_fente{k}', r, 0.09, (0, 0, z), m, 20, parent=R).visible_shadow = False
+    cylindre(nom + '_revers', 0.3, 0.42, (0, 0, 1.86), raye, 14, r2=0.26, parent=R)
+    cylindre(nom + '_os', 0.13, 0.36, (0, 0, 2.2), mat('jambon_noeud', hexc('#efe6d2'), 0.8), 10, parent=R); _sphere(nom + '_os2', 0.19, (0, 0, 2.4), mat('jambon_noeud', hexc('#efe6d2'), 0.8), parent=R, seg=10)
+    lum = _lueur(nom + '_lum', R0, (0, -1.0, 1.3), ROSE, 520.0, 0.6)
+    return dict(root=R0, lum=lum, energie=520.0, mats=[m], force=5.0)
+
+
+def baluchon(nom, couleur='#8e63c7'):
+    """La lanterne de Zoé cachée dans son écharpe : un paquet de tissu (centré sur le verre de la lanterne) d'où la lueur rose filtre."""
+    R = _vide(nom); m = _mat_lueur(nom + '_mat', ROSE, 5.0); tissu = mat('echarpe_' + couleur, hexc(couleur), 0.9, grain=0.08, noise_scale=7); fonce = mat('echarpe_f_' + couleur, _fonce(couleur, 0.72), 0.9)
+    boite(nom + '_paquet', (1.36, 1.36, 2.1), (0, 0, 0), tissu, parent=R, biseau=0.34)
+    for k, z in enumerate((-0.55, 0.1, 0.72)): boite(f'{nom}_tour{k}', (1.44, 1.44, 0.3), (0, 0, z), fonce, rot=(math.radians(7 * (k - 1)), math.radians(9), 0), parent=R, biseau=0.1)
+    for k, z in enumerate((-0.22, 0.42)): boite(f'{nom}_fente{k}', (1.4, 1.4, 0.09), (0, 0, z), m, rot=(math.radians(7 * (k - 1)), math.radians(9), 0), parent=R).visible_shadow = False
+    boite(nom + '_noeud', (0.6, 0.5, 0.42), (0.2, -0.5, 1.12), fonce, parent=R, biseau=0.14)
+    lum = _lueur(nom + '_lum', R, (0, 0, 0.1), ROSE, 420.0, 0.7)
+    return dict(root=R, lum=lum, energie=420.0, mats=[m], force=5.0)
+
+
+def ruban(nom, pos, couleur='#8e63c7', long=2.6):
+    """L'écharpe déroulée qui tombe."""
+    R = _vide(nom, pos); R.rotation_euler = (math.radians(64), 0, math.radians(20)); tissu = mat('echarpe_' + couleur, hexc(couleur), 0.9, grain=0.08, noise_scale=7)
+    boite(nom + '_bande', (0.55, 0.12, long), (0, 0, 0), tissu, parent=R, biseau=0.05)
+    for k in range(4):
+        for s in (-1, 1): boite(f'{nom}_fr{k}{s}', (0.09, 0.09, 0.2), (-0.21 + k * 0.14, 0, s * (long / 2 + 0.08)), tissu, parent=R)
+    return R
+
+
+def sac_pose(nom, couleur, pos, cap=0.0, t=1.0):
+    """Cartable posé par terre ; la lanterne de Lou est dedans : un liseré rose sous le rabat et une lueur qui s'échappe."""
+    S = _sac(nom, couleur, None, (pos[0], pos[1], pos[2] + 0.78 * t), (0, 0, math.radians(cap)), t); m = _mat_lueur(nom + '_mat', ROSE, 5.0)
+    boite(nom + '_fente', (1.62, 0.82, 0.1), (0, -0.02, 0.17), m, parent=S).visible_shadow = False
+    lum = _lueur(nom + '_lum', S, (0, -0.75, 0.45), ROSE, 380.0, 0.5)
+    return dict(root=S, lum=lum, energie=380.0, mats=[m], force=5.0)
+
+
+def pot_peinture(nom, pos, couleur='#3fae4a'):
+    R = _vide(nom, pos); metal = mat('pot_metal', hexc('#c9ccd2'), 0.35, 0.8); p = mat('peinture_verte', hexc(couleur), 0.5)
+    cylindre(nom + '_pot', 0.62, 0.86, (0, 0, 0.43), metal, 20, parent=R); cylindre(nom + '_peinture', 0.56, 0.06, (0, 0, 0.86), p, 20, parent=R)
+    cylindre(nom + '_etiq', 0.635, 0.42, (0, 0, 0.42), p, 20, parent=R)
+    for k, (a, h) in enumerate(((0.4, 0.36), (2.3, 0.5), (4.0, 0.28))): boite(f'{nom}_coulure{k}', (0.14, 0.05, h), (math.cos(a) * 0.63, math.sin(a) * 0.63, 0.86 - h / 2), p, rot=(0, 0, a + math.pi / 2), parent=R, biseau=0.02)
+    return R

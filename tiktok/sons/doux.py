@@ -83,3 +83,12 @@ ecrit('oups2', salle(place([(0, kalimba(hz(9), 0.5, 0.13), 0.9), (0.16, chute, 1
 ecrit('coeur2', salle(place([(0, bloop(620, 1240, 0.24), 1.0), (0.09, cloche(hz(28), 0.8, 0.22), 0.5)], 1.0), 0.14))         # bulle + clochette mi6
 ecrit('souffle3', souffle(0.6, 450, 2400, 900), crete=0.6)
 ecrit('souffle4', souffle(0.7, 1800, 2600, 500), crete=0.6)
+
+
+def bong(f=494, d=1.0, tau=0.28):
+    """Choc doux contre un réverbère : une note de métal creux qui tremble (pas de coup grave)."""
+    t = temps(d); vib = 1 + 0.04 * np.sin(2 * np.pi * 7.5 * t) * np.clip(t / 0.12, 0, 1); ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    return (np.sin(ph) + 0.3 * np.sin(2.76 * ph) * np.exp(-t / 0.1) + 0.12 * np.sin(5.4 * ph) * np.exp(-t / 0.04)) * attaque(t, 4) * np.exp(-t / tau)
+
+
+ecrit('bong', salle(place([(0, kalimba(hz(7), 0.3, 0.05), 0.6), (0, bong(), 1.0)], 1.1), 0.12))                              # si4 qui tremble : « boïng » sur le réverbère

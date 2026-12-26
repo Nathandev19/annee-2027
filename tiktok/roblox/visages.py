@@ -48,6 +48,7 @@ EXPR = {
     'concentre':  dict(sourcil=(-0.02, -14, 0.0), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('ligne', 0.1, 0)),
     'ebloui':     dict(sourcil=(0.05, 8, 0.7), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('o', 0.1, 0.7)),
     'fier':       dict(sourcil=(0.02, 4, 0.6), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('sourire', 0.24, 0)),
+    'siffle':     dict(sourcil=(0.035, 4, 0.6), oeil=(1.0, 1.0, 0.13, -0.13, 0, 'amande'), bouche=('o', 0.042, 0.3)),   # l'air de rien : les yeux au plafond, la bouche en rond
     'curieux':    dict(sourcil=(0.035, 2, 0.6), oeil=(1.15, 1.0, 0, 0, 0, 'amande'), bouche=('o', 0.05, 0.4)),
 }
 # Regards : « expr-g », « expr-d », « expr-h », « expr-bas », « expr-hg »… = la même expression, pupilles tournées
@@ -206,6 +207,8 @@ def chemin(nom, dossier=OUT):
     f = os.path.join(dossier, nom + '.png')
     if not os.path.exists(f) and '-' in nom:
         base, r = nom.split('-', 1); dessiner(base, regard=REGARDS[r]).save(f)
+    elif not os.path.exists(f) and nom in EXPR:
+        dessiner(nom).save(f); dessiner(nom, yeux_fermes=True).save(os.path.join(dossier, nom + '_b.png'))
     return f
 
 
