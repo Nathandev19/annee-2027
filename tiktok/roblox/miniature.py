@@ -1,5 +1,5 @@
 # Miniature d'épisode (1080x1920) : image rendue sans sous-titres, assombrie en haut, bandeau « BRUMEVILLE · ÉPISODE N » en jaune,
-# titre Montserrat Black en blanc cassé, mot(s) clé(s) en jaune.
+# titre Montserrat Black en blanc cassé, mot(s) clé(s) en jaune (ou COULEUR_CLE=#hex).
 #   python3 miniature.py IMAGE.png SORTIE.jpg N "LIGNE 1|LIGNE 2|LIGNE 3" "mot clé 1,mot clé 2" [y_titre=480]
 import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -9,6 +9,7 @@ cles = [c.strip().upper() for c in (sys.argv[5] if len(sys.argv) > 5 else '').sp
 Y0 = int(sys.argv[6]) if len(sys.argv) > 6 else 480
 POLICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studio3d', 'fonts', 'Montserrat.ttf')
 BLANC, JAUNE = (244, 241, 234), (255, 201, 60)
+CLE = tuple(int(os.environ['COULEUR_CLE'].lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)) if os.environ.get('COULEUR_CLE') else JAUNE   # couleur des mots clés (COULEUR_CLE=#ff6fae)
 
 
 def police(taille):
@@ -42,7 +43,7 @@ for ligne in titre.upper().split('|'):
     larg = [d.textlength(m + ' ', font=ft) for m in mots]
     x = (1080 - sum(larg)) / 2
     for m, lw in zip(mots, larg):
-        coul = JAUNE if any(m.strip('.,!?') == c or (len(c.split()) > 1 and m.strip('.,!?') in c.split()) for c in cles) else BLANC
+        coul = CLE if any(m.strip('.,!?') == c or (len(c.split()) > 1 and m.strip('.,!?') in c.split()) for c in cles) else BLANC
         d.text((x, y), m, font=ft, fill=coul, stroke_width=6, stroke_fill=(10, 10, 20))
         x += lw
     y += 112
