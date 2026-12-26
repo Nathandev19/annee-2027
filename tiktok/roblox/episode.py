@@ -112,6 +112,7 @@ def construire_lieu(nom):
     elif nom == 'chambre_jour': X.chambre(nuit=False)
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
+    elif nom == 'classe': X.classe()
     else: raise SystemExit('lieu inconnu ' + nom)
     LIEUX[nom] = dans_collection('lieu_' + nom, avant); return LIEUX[nom]
 
@@ -134,7 +135,7 @@ def perso(d):
         LANTERNES[pid] = X.lanterne_main(Pj, pid + '_lant', 0.0, d.get('lanterne_taille', 1.2))
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
     if d.get('valise'): X.valise(Pj, pid + '_valise')
-    if d.get('cartable'): A.cartable(Pj, d['cartable'])   # cartable sur le dos : "cartable": "#hex"
+    if d.get('cartable'): Pj['cartable'] = A.cartable(Pj, d['cartable'])   # cartable sur le dos : "cartable": "#hex" (caché dans un plan par "sans_cartable")
     Pj['phase'] = (sum(ord(c) for c in pid) * 0.37) % 6.28
     for o in list(sc.collection.objects):  # objets hors collection de l'avatar (écharpe, lanterne) -> dedans
         if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
@@ -185,7 +186,7 @@ def construire_props(i, p):
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
         elif typ == 'lanterne':
             lan = X.lanterne_posee(nom, a['pos'], interp0(a.get('allumee', 1.0)), a.get('taille', 1.2))
-            if isinstance(a.get('allumee'), (list, dict)): PROPS_ANIM.setdefault(i, []).append(('lanterne', lan, a['allumee']))
+            PROPS_ANIM.setdefault(i, []).append(('lanterne', lan, dict(allumee=a.get('allumee', 1.0), couleur=a.get('couleur'), clignote=a.get('clignote'), lum=a.get('lum', 1.0))))
         elif typ == 'lumiere':  # lueur hors champ (la lanterne de Malo qui éclaire les visages)
             li = bpy.data.lights.new(nom, 'POINT'); li.energy = interp0(a.get('energie', 3000)); li.color = P.hexc(a.get('couleur', '#ffb45a')); li.shadow_soft_size = a.get('rayon', 1.5)
             if a.get('sans_ombre'): li.use_shadow = False
@@ -232,7 +233,7 @@ def appliquer_look(lk):
     K.monde(lk); K.compositeur(lk); LOOK_COURANT[0] = lk
     # en intérieur, le soleil ne doit pas traverser les murs : on le coupe
     for o in sc.objects:
-        if o.type == 'LIGHT' and o.data.type == 'SUN': o.hide_render = lk.startswith(('interieur', 'grenier'))
+        if o.type == 'LIGHT' and o.data.type == 'SUN': o.hide_render = lk.startswith(('interieur', 'grenier', 'classe'))
 
 
 # ---- interpolation
@@ -297,6 +298,23 @@ def expression(d, f, t):
     return VS.chemin(e)
 
 
+def teinte(c, f):
+    """Couleur de lanterne : None, "#hex", ou paliers [[frac, "#hex"], ...] fondus sur 0,04 du plan (la lanterne vire d'un coup)."""
+    if c is None: return None
+    if isinstance(c, str): return P.hexc(c)
+    cur = P.hexc(c[0][1])
+    for fr, h in c:
+        if f >= fr:
+            k = min(1.0, (f - fr) / 0.04); n = P.hexc(h); cur = tuple(cur[i] + (n[i] - cur[i]) * k for i in range(3))
+    return cur
+
+
+def clignote(t):
+    """Ampoule en fin de vie : la lueur saute, s'éteint presque, revient (même dessin pour toutes les images d'un instant donné)."""
+    s = math.sin(t * 17.0) + 0.6 * math.sin(t * 41.0 + 1.3) + 0.4 * math.sin(t * 7.3 + 0.5)
+    return 1.0 if s > 0.25 else (0.5 if s > -0.35 else 0.12)
+
+
 def poser_plan(p, t):
     f = max(0.0, min(1.0, (t - p['t0']) / max(1e-6, p['t1'] - p['t0'])))
     appliquer_look(p.get('look', 'dore'))
@@ -349,13 +367,16 @@ def poser_plan(p, t):
             bras = cur
         for part, rot in bras.items(): R.articuler(Pj, part, *interp(rot, f))
         tete = interp(d.get('tete', [0, 0, 0]), f); R.articuler(Pj, 'Head', *tete)
+        if Pj.get('cartable'):
+            for o in [Pj['cartable']] + list(Pj['cartable'].children_recursive): o.hide_render = bool(d.get('sans_cartable'))
         if d['id'] in LANTERNES:
-            X.allumer(LANTERNES[d['id']], interp(d.get('lanterne', 0.0), f), t, d.get('lanterne_lum', 1.0))   # lanterne_lum : la lanterne éclaire plus fort (crépuscule)
+            v = interp(d.get('lanterne', 0.0), f) * (clignote(t) if d.get('lanterne_clignote') else 1.0)
+            X.allumer(LANTERNES[d['id']], v, t, d.get('lanterne_lum', 1.0), teinte(d.get('lanterne_couleur'), f))   # lanterne_lum : éclaire plus fort (crépuscule) ; lanterne_couleur : "#hex" ou [[frac, "#hex"], ...]
             for o in LANTERNES[d['id']]['objs']: o.hide_render = bool(d.get('sans_lanterne'))   # lanterne posée ailleurs pendant ce plan
     if V.GRANDE.get('lan'):  # la Grande Lanterne de la tour : allumée doucement par défaut, "grande": valeur ou clés pour la faire flamboyer
         X.allumer(V.GRANDE['lan'], interp(p.get('grande', 1.0), f), t, p.get('grande_lum', 40.0))
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
-        if typ == 'lanterne': X.allumer(o, interp(v, f), t)
+        if typ == 'lanterne': X.allumer(o, interp(v['allumee'], f) * (clignote(t) if v.get('clignote') else 1.0), t, v.get('lum', 1.0), teinte(v.get('couleur'), f))
         elif typ == 'trajet': o.location = chemin(v['cles'], f)
         elif typ == 'fin':
             if f >= v: o.scale = (0, 0, 0)

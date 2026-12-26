@@ -15,6 +15,7 @@ LOOKS = {
     'couchant': dict(sun=(3.0, 9, -70, '#ffb070', 3.0), ciel=('#6a4aa8', '#ff9a62'), ambiant=0.7, sat=1.25, contraste=0.1, bloom=0.45, brume=('#f2a37a', 0.5)),
     'grenier':  dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#16224a', '#263868'), ambiant=0.8, sat=1.12, contraste=0.06, bloom=0.7, brume=('#0f2029', 0.0), teinte=(0.97, 1.0, 1.06)),
     'interieur_nuit': dict(sun=(0.0, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#15224a'), ambiant=0.45, sat=1.15, contraste=0.1, bloom=0.5, brume=('#0f2029', 0.0)),
+    'classe': dict(sun=(0.0, 40, 35, '#ffffff', 2.0), ciel=('#dfe9f2', '#f6efe4'), ambiant=0.3, sat=1.18, contraste=0.05, bloom=0.35, brume=('#ffffff', 0.0), teinte=(1.03, 1.0, 0.95)),
     'interieur_jour': dict(sun=(0.0, 40, 35, '#ffffff', 4.0), ciel=('#dfe9f2', '#f6efe4'), ambiant=1.1, sat=1.2, contraste=0.06, bloom=0.3, brume=('#ffffff', 0.0)),
     'nuit':     dict(sun=(0.9, 40, 35, '#9fb4ff', 4.0), ciel=('#0b1430', '#243a6a'), ambiant=0.5, sat=1.15, contraste=0.12, bloom=0.6, brume=('#0f2029', 0.6)),
 }
