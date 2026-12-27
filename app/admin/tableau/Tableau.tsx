@@ -147,6 +147,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
                   {mesure === "vues" && parSortie
                     ? "Les vues gagnées chaque jour s'afficheront ici après une semaine de relevés. "
                     : videos.length > 0 && "Chaque miniature est posée le jour où la vidéo est sortie. "}
+                  {videos.length > 1 && "+2 : deux autres vidéos au même endroit. "}
                   {ventes > 0 && "Les points verts sont les ventes."}
                 </div>
               </div>
@@ -296,13 +297,15 @@ function Courbe({ jours, serie, mesure, parSortie, teinte, videos }: { jours: st
   const reperes = [...new Set(Array.from({ length: nbDates }, (_, i) => Math.round((i * (n - 1)) / (nbDates - 1))))];
   const maxVentes = Math.max(...serie.map((d) => d.ventes), 1);
 
-  // Une miniature par endroit de la courbe, la vidéo la plus vue d'abord.
-  const posees: { v: Video; i: number; x: number }[] = [];
+  // Une miniature par endroit de la courbe, la vidéo la plus vue d'abord. Les autres sont comptées dessus (« +2 »).
+  const posees: { v: Video; i: number; x: number; autres: number }[] = [];
   for (const v of videos) {
     const i = jours.indexOf(v.jour);
     if (i < 0 || !v.vignette) continue;
     const x = Math.max(petit ? 18 : 23, Math.min(W - (petit ? 18 : 23), X(i)));
-    if (posees.every((p) => Math.abs(p.x - x) >= (petit ? 37 : 48))) posees.push({ v, i, x });
+    const place = posees.find((p) => p.i === i) ?? posees.find((p) => Math.abs(p.x - x) < (petit ? 37 : 48));
+    if (place) place.autres++;
+    else posees.push({ v, i, x, autres: 0 });
   }
 
   const viser = (clientX: number) => {
@@ -327,15 +330,15 @@ function Courbe({ jours, serie, mesure, parSortie, teinte, videos }: { jours: st
             {reperes.map((i) => <text key={i} x={X(i)} y={H - 2} textAnchor={!i ? "start" : i === n - 1 ? "end" : "middle"}>{i === n - 1 ? "auj." : dateJour(jours[i])}</text>)}
             {q && <><line x1={X(vise!)} x2={X(vise!)} y1={haut - 10} y2={bas} stroke="#fff9" /><circle cx={X(vise!)} cy={Y(q[mesure])} r="6" fill={teinte} stroke="#1d1f22" strokeWidth="2" /></>}
           </svg>
-          {posees.map(({ v, i, x }) => (
-            <div key={v.id} className="mini" style={{ left: x, top: Y(serie[i][mesure]) - 7 }}><Vignette v={v} /></div>
+          {posees.map(({ v, i, x, autres }) => (
+            <div key={v.id} className="mini" style={{ left: x, top: Y(serie[i][mesure]) - 7 }}><Vignette v={v} />{autres > 0 && <span className="autres">+{autres}</span>}</div>
           ))}
           {q && (
             <div className="bulle" style={{ bottom: H - bas + 12, ...(vise! > n / 2 ? { right: W - X(vise!) + 14 } : { left: X(vise!) + 14 }) }}>
               <strong>{legende}</strong>
               {vise === n - 1 ? "Aujourd'hui" : dateJour(jours[vise!], { weekday: "long", day: "numeric", month: "long" })}
               {q.ventes > 0 && `, ${pluriel(q.ventes, "vente")}`}
-              {duJour.slice(0, 3).map((v) => <div key={v.id} className="sortie"><span>{v.titre}</span><b>{v.vues ? court(v.vues) : "–"}</b></div>)}
+              {duJour.slice(0, 8).map((v) => <div key={v.id} className="sortie"><span>{v.titre}</span><b>{v.vues ? court(v.vues) : "–"}</b></div>)}
             </div>
           )}
         </>

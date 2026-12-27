@@ -407,11 +407,12 @@ async function tableau(navigateur, { etat }) {
   etat.buffer.posts = [
     post("vieille", "La vieille vidéo #astro", 10500, -20),
     post("neuve", "La vidéo neuve 👀 #astro", 1200, -2),
+    post("jumelle", "Sortie le même jour", 50, -2),
     post("inconnue", "Pas à moi", 77, -5, "c2"),
     post("bientot", "Tu es dans le top 3 ? Et les Poissons, on en parle en commentaire. #amour", 0, 1),
   ];
   const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
-  etat.buffer.posts[3].assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
+  etat.buffer.posts.find((p) => p.id === "bientot").assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
   // Déjà relevées avant : la vieille à 10 000 vues depuis neuf jours, la neuve à 200 hier.
   etat.tables.releves.push(
     { publication_id: "vieille", jour: jour(-9), vues: 10000 },
@@ -443,7 +444,7 @@ async function tableau(navigateur, { etat }) {
   assert.match(cases, /Vues 1,7 K/); // 1 250 + 250 + 200 : le cumul de départ de la vieille ne compte pas
   assert.match(cases, /Visiteurs 2 .*Ventes 1 .*Revenu 6,99 €/);
   const titres = await page.locator(".couv p").allInnerTexts();
-  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "Pas à moi"], "titres nettoyés, les plus vues d'abord");
+  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "Pas à moi", "Sortie le même jour"], "titres nettoyés, les plus vues d'abord");
   assert.equal(await page.locator(".semaine .c").count(), 1, "la vidéo programmée manque au calendrier");
   // Couverture prise dans la vidéo, et celle de Buffer si le fichier n'est plus là.
   assert.equal(await page.locator(".semaine video").getAttribute("src"), `${film}#t=2`);
@@ -460,7 +461,7 @@ async function tableau(navigateur, { etat }) {
   const vieuxReleve = etat.tables.releves.shift();
   await page.reload();
   await page.getByRole("heading", { name: "Vues selon le jour de sortie" }).waitFor();
-  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "11777");
+  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "11827");
   assert.match((await page.locator(".etapes").innerText()).replace(/\s+/g, " "), /Vues 12 K des vidéos sorties/);
   await page.locator(".graphe").scrollIntoViewIfNeeded();
   const boite = await page.locator(".graphe").boundingBox();
@@ -468,8 +469,9 @@ async function tableau(navigateur, { etat }) {
     await page.mouse.move(boite.x + 6 + ((total - 1 - n) / (total - 1)) * (boite.width - 12), boite.y + 60);
     return (await page.locator(".bulle").innerText()).replace(/\s+/g, " ");
   };
-  assert.match(await survoler(2, 21), /^1 200 vues .*La vidéo neuve 1,2 K/);
+  assert.match(await survoler(2, 21), /^1 250 vues .*La vidéo neuve 1,2 K.*Sortie le même jour 50/);
   assert.match(await survoler(10, 21), /^Pas de vidéo/);
+  assert.deepEqual(await page.locator(".mini .autres").allInnerTexts(), ["+1"], "les vidéos cachées ne sont pas comptées");
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
   etat.tables.releves.unshift(vieuxReleve);
 
@@ -488,7 +490,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 3);
+  assert.equal(await page.locator(".couv").count(), 4);
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }
