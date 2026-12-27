@@ -586,6 +586,13 @@ def coiffe(Pj, genre):
         cylindre(nom + '_bandeau', 0.715, 0.14, (0, 0, 0.62), or_, 24, parent=R)
         boite(nom + '_visiere', (1.1, 0.62, 0.07), (0, 0.84, 0.52), noir, rot=(math.radians(-14), 0, 0), parent=R, biseau=0.03)
         boite(nom + '_ecusson', (0.26, 0.06, 0.26), (0, 0.73, 0.86), or_, parent=R, biseau=0.03)
+    elif genre == 'facteur':    # casquette du facteur : bleue à visière, liseré jaune
+        bleu = mat('fact_bleu', hexc('#2456a8'), 0.6); j = mat('bal_jaune', hexc('#f2b90f'), 0.35, spec=0.5)
+        _sphere(nom + '_calotte', 0.80, (0, 0, 0.42), bleu, (1.0, 1.0, 0.86), R, 20); cylindre(nom + '_lis', 0.815, 0.13, (0, 0, 0.44), j, 28, parent=R)
+        boite(nom + '_visiere', (1.15, 0.72, 0.08), (0, 0.98, 0.42), bleu, rot=(math.radians(-10), 0, 0), parent=R, biseau=0.03); boite(nom + '_ecusson', (0.34, 0.08, 0.24), (0, 0.78, 0.68), j, rot=(math.radians(24), 0, 0), parent=R, biseau=0.03)
+    elif genre == 'infirmiere':   # coiffe blanche à croix rouge
+        b = mat('toque_blanc', hexc('#fbf8f1'), 0.85); r_ = mat('inf_croix', hexc('#d8453a'), 0.4)
+        boite(nom + '_c', (1.15, 0.5, 0.55), (0, 0.28, 0.86), b, rot=(math.radians(14), 0, 0), parent=R, biseau=0.12); boite(nom + '_x1', (0.36, 0.05, 0.12), (0, 0.56, 0.86), r_, rot=(math.radians(14), 0, 0), parent=R); boite(nom + '_x2', (0.12, 0.05, 0.36), (0, 0.56, 0.86), r_, rot=(math.radians(14), 0, 0), parent=R)
     return R
 
 
@@ -626,6 +633,14 @@ def objet_main(Pj, quoi):
     elif quoi == 'ballon':    # le ballon du prof de sport, calé sous le bras
         _sphere(nom + '_b', 0.78, (-0.25, 0.7, 0.25), mat('ballon_sport', hexc('#e8742c'), 0.45, spec=0.5), parent=R, seg=20)
         for k in range(2): cylindre(nom + f'_l{k}', 0.79, 0.05, (-0.25, 0.7, 0.25), mat('ballon_ligne', hexc('#2a2a33'), 0.5), 24, rot=(k * math.radians(90), 0, 0), parent=R)
+    elif quoi == 'temoin':    # témoin de la course de relais
+        cylindre(nom + '_t', 0.17, 1.7, (0, 0.2, 0), mat('temoin_rouge', hexc('#e2574c'), 0.35, spec=0.6), 14, rot=rx, parent=R)
+        for k in (-1, 1): cylindre(nom + f'_b{k}', 0.18, 0.22, (0, 0.2 + k * 0.72, 0), mat('temoin_blanc', hexc('#fff3da'), 0.4), 14, rot=rx, parent=R)
+    elif quoi.startswith('basket'):   # une chaussure tenue par le talon : "basket#3aa0e0"
+        import souliers
+        S = souliers.basket(nom, quoi[6:] or '#f2a93b', R); S['root'].location = (0, 0.55, -0.35); S['root'].rotation_euler = (math.radians(-80), 0, 0)
+    elif quoi == 'crayon': 
+        cylindre(nom + '_c', 0.09, 1.1, (0, 0.45, 0), mat('crayon_jaune', hexc('#f2b233'), 0.4), 8, rot=rx, parent=R)
     else: raise SystemExit('objet tenu inconnu ' + quoi)
     return R
 

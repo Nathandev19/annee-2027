@@ -18,7 +18,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -113,6 +113,7 @@ def construire_lieu(nom):
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
     elif nom == 'classe': X.classe()
+    elif nom in X2.CONSTRUIRE: X2.CONSTRUIRE[nom]()   # épisode 6 : maison_tom, mercerie, chausseur, escalier, infirmerie
     else: raise SystemExit('lieu inconnu ' + nom)
     LIEUX[nom] = dans_collection('lieu_' + nom, avant); return LIEUX[nom]
 
@@ -152,6 +153,9 @@ def complements(Pj, d):
     if d.get('coiffe') and not Pj.get('coiffe'): Pj['coiffe'] = A.coiffe(Pj, d['coiffe'])
     if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
     if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = A.objet_main(Pj, d['main_d'])
+    if d.get('souliers') and not Pj.get('souliers'): Pj['souliers'] = SO.porter(Pj, d['souliers'])   # ép. 6 : baskets portées d'une taille par pied ("grosses"), caillou ("bosse"), pied nu ("nus")
+    if d.get('trottinette') and not Pj.get('trottinette'): Pj['trottinette'] = SO.trottinette(pid + '_trott', Pj['root'])
+    if d.get('boites') and not Pj.get('boites'): Pj['boites'] = SO.boites_neuves(pid + '_boites', d['boites'], Pj['parts']['Torso'], (0, 1.75, -1.15))
     for o in list(sc.collection.objects):
         if o.name not in avant: sc.collection.objects.unlink(o); Pj['col'].objects.link(o)
     return Pj
@@ -191,6 +195,7 @@ def construire_props(i, p):
             if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
             if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35))))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
+            if 'disparait' in a: PROPS_ANIM.setdefault(i, []).append(('fin', o, a['disparait']))
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
         elif typ in ('bulle', 'texte'):  # "face_cam": true = tourné vers la caméra du plan ; "apparait": frac = surgit à ce moment du plan
             o = X.bulle_pensee(nom, a['pos'], a['image'], a.get('taille', 1.2 * M), a.get('cap', 0)) if typ == 'bulle' else \
@@ -239,6 +244,22 @@ def construire_props(i, p):
             _options(i, p, a, L['root'], face=False); PROPS_ANIM.setdefault(i, []).append(('lueur', L, dict(v=a.get('lueur', 1.0), clignote=a.get('clignote'))))
         elif typ == 'ruban': _options(i, p, a, A.ruban(nom, a.get('pos', (0, 0, 0)), a.get('couleur', '#8e63c7')), face=False)
         elif typ == 'pot_peinture': A.pot_peinture(nom, a['pos'])
+        elif typ == 'chaussure':   # basket posée ou lancée : "caillou": 0 à 1 (valeur ou clés), "trajet", "tourne": [x, y, z] en degrés (clés)
+            S = SO.chaussure(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('couleur', '#f2a93b'), 'caillou' in a); _options(i, p, a, S['root'], face=False)
+            if 'caillou' in a: PROPS_ANIM.setdefault(i, []).append(('caillou_ch', S, a['caillou']))
+            if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', S['root'], a['tourne']))
+        elif typ == 'caillou':     # pierre : "taille" (valeur ou clés), "trajet", "roule": [x, y, z] en degrés (clés)
+            S = SO.caillou(nom, a['pos'], interp0(a.get('taille', 1.0))); _options(i, p, a, S['root'], face=False)
+            if isinstance(a.get('taille'), dict): PROPS_ANIM.setdefault(i, []).append(('taille', S['root'], a['taille']))
+            if 'roule' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', S['bille'], a['roule']))
+        elif typ == 'gerbe': PROPS_ANIM.setdefault(i, []).append(('gerbe', SO.gerbe(nom, a['pos'], a.get('couleur', '#bfe6f7'), a.get('n', 18), a.get('force', 1.0), graine=k + 2), a.get('apparait', 0.0)))
+        elif typ == 'fontaine': X2.fontaine(nom, a['pos'], a.get('taille', 1.0))
+        elif typ == 'arrivee': X2.arrivee(nom, a['pos'], a.get('cap', 0), a.get('larg', 9.0), a.get('texte', 'ARRIVÉE'))
+        elif typ == 'couloirs': X2.couloirs(nom, a['y0'], a['y1'], a['xs'])
+        elif typ == 'boite_lettres':
+            o = A.boite_lettres(nom, a['pos'], a.get('cap', 180)); 
+            if a.get('pied'): A.cylindre(nom + '_pied', 0.14, a['pos'][2] - 1.0, (0, 0.4, -(a['pos'][2] + 1.0) / 2), A.mat('reverbere_#1f4f47', P.hexc('#1f4f47'), 0.35, 0.3), 12, parent=o)
+        elif typ == 'boites': _options(i, p, a, SO.boites_neuves(nom, a.get('n', 3), pos=a['pos']), face=False)
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
 
@@ -375,21 +396,35 @@ def poser_plan(p, t):
         pen = d.get('penche', 0.0)
         pen = interp([[pen[0]], [pen[1]]], f)[0] if isinstance(pen, list) and len(pen) == 2 and not isinstance(pen[0], list) else interp(pen, f)
         ph = Pj.get('phase', 0.0); dz = 0.025 * math.sin(t * 2 * math.pi * 0.3 + ph)
-        en_marche = marche and bouge; court = d.get('court')
+        en_marche = marche and bouge and not d.get('glisse'); court = d.get('court'); boite = d.get('boite')   # "glisse" : il avance sans marcher (trottinette)
         cad, amp, bob = (2.9, 46, 0.2) if court else (1.9, 30, 0.09)
+        if boite: cad, amp, bob = d.get('boite_cad', 1.15), 26, 0.0   # "boite": "Left Leg" = la jambe qui fait mal : pas court et raide de ce côté, le corps plonge à chaque appui
         if en_marche: pen += 13 if court else 5; dz = bob * abs(math.sin(t * 2 * math.pi * cad + ph))
         saut = d.get('saut')
         if saut: Pj['root'].location.z += saut[0] * abs(math.sin((t - p['t0']) * math.pi * saut[1]))
         if d.get('z'): Pj['root'].location.z += interp(d['z'], f)
-        if not d.get('couche'): R.pencher(Pj, pen, interp(d.get('cote', 0.0), f), interp(d.get('tourne', 0.0), f), dz)
+        cote_b = 0.0
+        if en_marche and boite:
+            sg = -1 if boite == 'Left Leg' else 1; u = math.sin(t * 2 * math.pi * cad + ph); appui = max(0.0, u) ** 0.7   # u > 0 : appui sur la mauvaise jambe
+            cote_b = sg * 13 * appui; dz = -0.02 - 0.20 * appui; pen += 6 * appui
+        if not d.get('couche'): R.pencher(Pj, pen, interp(d.get('cote', 0.0), f) + cote_b, interp(d.get('tourne', 0.0), f), dz)
+        if en_marche and boite: Pj['root'].location.z += 0.10 * (1 - appui)
         if en_marche:
             s = math.sin(t * 2 * math.pi * cad + ph) * amp; kb = 1.0 if court else 0.7
-            R.articuler(Pj, 'Left Leg', x=s + pen); R.articuler(Pj, 'Right Leg', x=-s + pen)
+            if boite:
+                kl, kr = (0.45, 1.0) if boite == 'Left Leg' else (1.0, 0.45); s = s if boite == 'Right Leg' else -s
+                R.articuler(Pj, 'Left Leg', x=s * kl + pen, y=-cote_b); R.articuler(Pj, 'Right Leg', x=-s * kr + pen, y=-cote_b)
+            else: R.articuler(Pj, 'Left Leg', x=s + pen); R.articuler(Pj, 'Right Leg', x=-s + pen)
             R.articuler(Pj, 'Left Arm', x=-s * kb, z=-1); R.articuler(Pj, 'Right Arm', x=s * kb, z=1)
         elif d.get('assis'):  # assis façon Roblox : jambes à l'horizontale devant soi
             R.articuler(Pj, 'Left Leg', x=86 + pen, z=-3); R.articuler(Pj, 'Right Leg', x=86 + pen, z=3)
         else:
             R.articuler(Pj, 'Left Leg', x=pen); R.articuler(Pj, 'Right Leg', x=pen)
+        for part, rot in d.get('jambes', {}).items(): R.articuler(Pj, part, *interp(rot, f))   # "jambes": pose d'une jambe (il lève le pied, tire sur sa chaussure)
+        if Pj.get('souliers'): SO.regler_portees(Pj, {k: interp(v, f) for k, v in d.get('grosses', {}).items()}, interp(d.get('bosse', 0.0), f), interp(d.get('nus', []), f) if isinstance(d.get('nus'), dict) else d.get('nus', ()))
+        for cle in ('trottinette', 'boites'):
+            if Pj.get(cle):
+                for o in [Pj[cle]] + list(Pj[cle].children_recursive): o.hide_render = not d.get(cle)
         bras = d.get('bras', {})
         if isinstance(bras, list):  # paliers de poses : [[frac, {"Left Arm": [...]}], ...]
             cur = bras[0][1]
@@ -430,12 +465,18 @@ def poser_plan(p, t):
         for o in G['reveil_jour']: o.hide_render = not jour
         for o in G['reveil_nuit']: o.hide_render = jour
         G['spot'].color = P.hexc('#fff0d2' if jour else '#9dbcff'); G['fenetre'].color = P.hexc('#fff4e0' if jour else '#8aa6ea'); G['debouche'].color = P.hexc('#fff8ee' if jour else '#7f98dc')
+    if p['lieu'] in X2.PORTES: X2.PORTES[p['lieu']].rotation_euler = (0, 0, math.radians(interp(p.get('porte', 0.0), f)))   # "porte": angle d'ouverture (valeur ou clés)
+    if p['lieu'] == 'infirmerie': X2.TOISE['curseur'].location.z = interp(p.get('toise', 6.6), f)
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
         if typ == 'lanterne': X.allumer(o, interp(v['allumee'], f) * (clignote(t) if v.get('clignote') else 1.0), t, v.get('lum', 1.0), teinte(v.get('couleur'), f))
         elif typ == 'trajet': o.location = chemin(v['cles'], f)
         elif typ == 'fin':
             if f >= v: o.scale = (0, 0, 0)
         elif typ == 'lumiere': o.energy = interp(v, f)
+        elif typ == 'tourne': o.rotation_euler = tuple(math.radians(x) for x in interp(v, f))
+        elif typ == 'taille': k = interp(v, f); o.scale = (k, k, k)
+        elif typ == 'caillou_ch': SO.regler(o, max(1e-3, interp(v, f)))
+        elif typ == 'gerbe': SO.animer_gerbe(o, t - p['t0'] - v * (p['t1'] - p['t0']))
         elif typ == 'lueur': A.regler_lueur(o, interp(v['v'], f) * (clignote(t) if v.get('clignote') else 1.0))
         elif typ == 'clone':
             from mathutils import Matrix

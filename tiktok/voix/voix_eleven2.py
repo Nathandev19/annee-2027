@@ -17,7 +17,7 @@ corps = {"text": texte, "model_id": modele, "language_code": "fr"}
 if os.environ.get("VITESSE"): corps["voice_settings"] = {"speed": float(os.environ["VITESSE"])}  # sans effet mesuré avec eleven_v4 (26 déc) : pour resserrer le débit, passer par rythme.py
 corps = json.dumps(corps).encode()
 req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voix}/with-timestamps?output_format=mp3_44100_128",
-                             data=corps, headers={"Content-Type": "application/json"})
+                             data=corps, headers={"Content-Type": "application/json", "xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "proxy")})
 r = json.load(urllib.request.urlopen(req, timeout=300))
 open(f"{out}/brut.mp3", "wb").write(base64.b64decode(r["audio_base64"]))
 al = r["alignment"]; ch, deb, fin = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
