@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ENVIES, Envie, GLYPHES, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { PORTRAITS } from "@/lib/portraits";
 import { idVisiteur, suivre } from "@/lib/suivi-client";
 import exemple from "@/content/exemple.json";
 import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, SIGNES_PERIODES } from "./Composants";
@@ -26,7 +27,7 @@ function dateIso(texte: string): string {
   return c.length === 8 ? `${c.slice(4)}-${c.slice(2, 4)}-${c.slice(0, 2)}` : "";
 }
 
-export default function Parcours({ prix, erreur, annule, signeInitial }: { prix: string; erreur?: string; annule?: boolean; signeInitial?: string }) {
+export default function Parcours({ prix, erreur, annule, signeInitial, compte }: { prix: string; erreur?: string; annule?: boolean; signeInitial?: string; compte?: string }) {
   const [etape, setEtape] = useState(0);
   const [etat, setEtat] = useState<Etat>({ prenom: "", date: "" });
   const [choisi, setChoisi] = useState(signeInitial ?? "");
@@ -52,6 +53,9 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
           try { setProfil(profilDepuis(s.etat.prenom, s.etat.date)); } catch { e = 2; }
         }
         setEtape(e === 6 ? 7 : e);
+      } else if (s?.choisi && !s.grille && !signeInitial) {
+        setChoisi(s.choisi);
+        setGrille(false);
       }
     } catch {}
     setRestaure(true);
@@ -60,9 +64,9 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
   useEffect(() => {
     if (!restaure) return;
     try {
-      sessionStorage.setItem(CLE_EN_COURS, JSON.stringify({ etape, etat, choisi, dateTexte }));
+      sessionStorage.setItem(CLE_EN_COURS, JSON.stringify({ etape, etat, choisi, dateTexte, grille }));
     } catch {}
-  }, [restaure, etape, etat, choisi, dateTexte]);
+  }, [restaure, etape, etat, choisi, dateTexte, grille]);
 
   // Retour depuis Stripe (annulé ou erreur) : on réaffiche directement le résultat.
   useEffect(() => {
@@ -89,6 +93,12 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
     if (NOMS_SUIVI[etape]) suivre(NOMS_SUIVI[etape]);
   }, [etape]);
 
+  // Le portrait gratuit s'affiche sur l'accueil même, sans changer d'écran.
+  const portrait = etape === 0 && !grille ? PORTRAITS[choisi] : undefined;
+  useEffect(() => {
+    if (portrait) suivre("portrait");
+  }, [portrait]);
+
   useEffect(() => {
     if (annule) suivre("annule");
   }, [annule]);
@@ -97,6 +107,12 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
     if (etape > 0) document.getElementById("parcours")?.scrollIntoView({ behavior: "smooth", block: "start" });
     if (etape === 7) localStorage.setItem(CLE, JSON.stringify(etat));
   }, [etape]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function choisirSigne(nom: string) {
+    setChoisi(nom);
+    setGrille(false);
+    document.getElementById("parcours")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function suivant(e?: React.FormEvent) {
     e?.preventDefault();
@@ -130,31 +146,46 @@ export default function Parcours({ prix, erreur, annule, signeInitial }: { prix:
 
       {etape === 0 && (
         <div className="ecran centre">
-          {!grille && choisi && (
+          {portrait && (
             <>
-              <button className="bouton bouton-large" onClick={() => setEtape(1)}>
-                Voir mon année 2027 <span className="nowrap">{GLYPHES[choisi]} {choisi}</span>
-              </button>
-              <button className="lien" onClick={() => setGrille(true)}>Pas {choisi}&nbsp;? Choisis ton signe</button>
+              <article className="portrait" key={choisi}>
+                <header>
+                  <span className="portrait-glyphe" aria-hidden>{GLYPHES[choisi]}</span>
+                  <div>
+                    <h2>{choisi} en 2027</h2>
+                    <p className="etiquette">Ton portrait offert</p>
+                  </div>
+                </header>
+                <p className="portrait-phrase">«&nbsp;{portrait.phrase}&nbsp;»</p>
+                <h3>Ce que 2027 change pour toi</h3>
+                <p>{portrait.annee}</p>
+                <h3>Ton piège</h3>
+                <p>{portrait.piege}</p>
+                <h3>À noter dans ton agenda</h3>
+                <p>{portrait.date}</p>
+              </article>
+              <p className="portrait-suite">Ce portrait vaut pour tous les {choisi}. Ta date de naissance donne <strong>ton année à toi</strong>&nbsp;: ton chiffre, tes mois forts et ton <span className="accent-or">mois clé</span>.</p>
+              <button className="bouton bouton-large" onClick={() => setEtape(1)}>Voir mon année à moi</button>
+              <p className="reassurance">Gratuit · 1 minute · sans inscription</p>
+              <button className="lien" onClick={() => setGrille(true)}>Voir un autre signe</button>
             </>
           )}
           {grille && (
             <>
-              <p className="consigne">Choisis ton signe pour commencer</p>
               <div className="signes">
                 {SIGNES_PERIODES.map(([nom, periode]) => (
                   <button key={nom} className={`signe-btn${choisi === nom ? " actif" : ""}`}
-                    onClick={() => { setChoisi(nom); setEtape(1); }}>
+                    onClick={() => choisirSigne(nom)}>
                     <span className="signe-glyphe">{GLYPHES[nom]}</span>
                     <span className="signe-nom">{nom}</span>
                     <span className="signe-dates">{periode}</span>
                   </button>
                 ))}
               </div>
-              <button className="lien" onClick={() => setEtape(1)}>Je ne connais pas mon signe</button>
+              <button className="lien" onClick={() => { setChoisi(""); setEtape(1); }}>Je ne connais pas mon signe</button>
+              {compte && <p className="reassurance">{compte}</p>}
             </>
           )}
-          <p className="reassurance">Gratuit · 1 minute · sans inscription</p>
         </div>
       )}
 

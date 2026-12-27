@@ -18,7 +18,7 @@ alter table rapports enable row level security;
 create table if not exists evenements (
   id bigserial primary key,
   visiteur text not null,               -- id anonyme stocké dans le navigateur
-  etape text not null,                  -- accueil | prenom | date | signe | envie | coeur | apercu | paiement | annule | achat
+  etape text not null,                  -- accueil | portrait | prenom | date | signe | envie | coeur | apercu | paiement | annule | achat
   source text,                          -- tiktok | instagram | google | direct | ...
   referent text,                        -- domaine du site d'origine
   utm_source text,

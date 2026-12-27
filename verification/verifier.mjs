@@ -135,6 +135,7 @@ async function principal() {
     // Chaque parcours a ses propres clients et commandes : ils peuvent tourner en même temps.
     await Promise.all([
       controle("Pages publiques", () => pagesPubliques()),
+      controle("Portrait offert dès l'appui sur le signe, pour les 12 signes", () => portraits(navigateur)),
       controle("Achat complet sur téléphone : quiz, paiement, rapport, PDF, email", () => achatComplet(navigateur, faux)),
       controle("Paiement annulé : le client retrouve son résultat", () => paiementAnnule(navigateur, faux)),
       controle("Aperçu offert par email", () => cadeau(navigateur, faux)),
@@ -175,6 +176,8 @@ async function ouvrir(navigateur) {
 async function faireLeQuiz(page, prenom) {
   await page.goto(SITE);
   await page.getByRole("button", { name: /Poissons/ }).click();
+  await page.getByRole("heading", { name: "Poissons en 2027" }).waitFor();
+  await page.getByRole("button", { name: "Voir mon année à moi" }).click();
   await page.getByPlaceholder("Ton prénom").fill(prenom);
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel(/Date de naissance/).fill("31022001"); // le 31 février n'existe pas
@@ -262,6 +265,35 @@ async function cadeau(navigateur, { etat }) {
   await contexte.close();
 }
 
+// Le cadeau promis en haut de l'accueil : un appui sur n'importe quel signe donne son portrait, sans rien demander.
+async function portraits(navigateur) {
+  const { contexte, page, erreurs } = await ouvrir(navigateur);
+  await page.goto(SITE);
+  await page.screenshot({ path: path.join(CAPTURES, "0-accueil.png") });
+  const signes = await page.locator(".signe-nom").allInnerTexts();
+  assert.equal(signes.length, 12);
+  const phrases = new Set();
+  for (const signe of signes) {
+    await page.locator(".signe-btn").filter({ hasText: signe }).click();
+    await page.getByRole("heading", { name: `${signe} en 2027` }).waitFor();
+    phrases.add(await page.locator(".portrait-phrase").innerText());
+    if (signe === "Scorpion") {
+      await page.waitForTimeout(700); // fin du défilement
+      await page.screenshot({ path: path.join(CAPTURES, "0-portrait.png") });
+    }
+    assert.equal(await page.locator("input").count(), 0, "le portrait demande une information");
+    await page.getByRole("button", { name: "Voir un autre signe" }).click();
+  }
+  assert.equal(phrases.size, 12, "deux signes ont le même portrait");
+  await page.locator(".signe-btn").filter({ hasText: "Lion" }).click();
+  await page.reload();
+  await page.getByRole("heading", { name: "Lion en 2027" }).waitFor();
+  await page.goto(`${SITE}/?signe=scorpion`);
+  await page.getByRole("heading", { name: "Scorpion en 2027" }).waitFor();
+  assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
+  await contexte.close();
+}
+
 async function pagesPubliques() {
   const lire = async (chemin) => {
     const r = await fetch(SITE + chemin);
@@ -331,13 +363,14 @@ async function suivi({ etat }) {
   const vraiSite = { origin: "https://ton2027.app" };
   await Promise.all([
     envoyer("vrai", vraiSite),
+    envoyer("vrai-portrait", vraiSite, "portrait"),
     envoyer("ailleurs", { origin: "https://autre.exemple" }),
     envoyer("equipe", { ...vraiSite, cookie: "annee2027-exclu=1" }),
     envoyer("robot", { ...vraiSite, "user-agent": "HeadlessChrome" }),
     envoyer("inconnue", vraiSite, "etape-inventee"),
   ]);
-  const vus = etat.tables.evenements.filter((e) => ["vrai", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
-  assert.deepEqual(vus.map((e) => e.visiteur), ["vrai"]);
+  const vus = etat.tables.evenements.filter((e) => ["vrai", "vrai-portrait", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
+  assert.deepEqual(vus.map((e) => e.visiteur).sort(), ["vrai", "vrai-portrait"]);
 }
 
 async function admin(navigateur) {
