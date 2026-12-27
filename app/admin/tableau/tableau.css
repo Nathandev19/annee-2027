@@ -8,7 +8,7 @@
 .tdb :focus-visible { outline: 3px solid var(--ac); outline-offset: 3px; border-radius: 8px; }
 .tdb .w { max-width: 1280px; margin: auto; padding-inline: max(16px, 3vw); }
 .tdb .doux { color: var(--mut); font-size: 15px; }
-.tdb img { display: block; }
+.tdb img, .tdb video { display: block; }
 
 .tdb .bulles { display: flex; gap: 18px; overflow-x: auto; padding: 18px max(16px, 3vw) 14px; scrollbar-width: none; align-items: flex-start; }
 .tdb .bulles button { flex: none; width: 76px; text-align: center; font-size: 13px; line-height: 1.2; color: var(--mut); }
@@ -47,7 +47,7 @@
 .tdb .graphe text { fill: var(--mut); font-size: 13px; }
 .tdb .mini { position: absolute; width: 44px; height: 62px; translate: -50% -100%; border-radius: 9px; overflow: hidden; border: 2px solid var(--ink); box-shadow: 0 5px 14px #0008; transform-origin: 50% 100%; transition: scale .18s; }
 .tdb .mini:hover { scale: 1.7; z-index: 5; }
-.tdb .mini img, .tdb .couv img, .tdb .semaine img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.75); }
+:is(.tdb .mini, .tdb .couv, .tdb .semaine) :is(img, video) { width: 100%; height: 100%; object-fit: cover; filter: saturate(.75); }
 .tdb .sans-image { display: grid; place-items: center; height: 100%; padding: 8px; background: #2a2d32; color: var(--mut); font-size: 12px; text-align: center; overflow: hidden; }
 .tdb .mini .sans-image { font-size: 0; }
 .tdb .bulle { position: absolute; pointer-events: none; background: var(--ink); color: var(--creux); border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.3; white-space: nowrap; z-index: 6; }

@@ -43,7 +43,7 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 | Prix, nom, infos légales | `lib/config.ts` |
 | Création du paiement / confirmation par Stripe | `app/api/checkout/` / `app/api/stripe-webhook/` |
 | Trafic et ventes | `app/admin/`, `app/api/suivi/`, `lib/suivi-client.ts` |
-| Tableau de bord privé de tous les projets (vues, visiteurs, ventes) | `app/admin/tableau/`, calculs dans `lib/tableau.ts`, liste des projets dans `lib/projets.ts` |
+| Tableau de bord privé de tous les projets (vues, visiteurs, ventes) | `app/admin/tableau/`, calculs dans `lib/tableau.ts`, liste des projets dans `lib/projets.ts`, vrais titres des classements dans `lib/titres.ts` |
 | Relevé quotidien des vues dans Buffer | `lib/buffer.ts`, `app/api/releve/`, horaire dans `vercel.json` |
 | Tables de la base | `supabase/schema.sql` |
 | Vérification avant livraison | `verification/` |
