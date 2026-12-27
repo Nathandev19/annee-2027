@@ -96,6 +96,7 @@ Elles vivent dans Vercel et c'est Nathan qui saisit les secrets. Ne jamais deman
 | `ANTHROPIC_API_KEY` | Utilisée seulement si `OPENAI_API_KEY` est absente |
 | `RESEND_API_KEY`, `EMAIL_EXPEDITEUR` | Emails |
 | `BUFFER_API_KEY` | Facultative : lecture des vues pour le tableau de bord. Sans elle, il montre seulement visiteurs et ventes |
+| `BUFFER_API_KEY_BRUMEVILLE` | Facultative : clé du deuxième compte Buffer, celui de Brumeville (un compte gratuit s'arrête à 3 réseaux). Sans elle, les vues de Brumeville ne remontent pas |
 | `PRIX_CENTIMES` | Facultatif, 699 par défaut |
 | `ADMIN_MOT_DE_PASSE` | Accès à `/admin` |
 | `LEGAL_NOM`, `LEGAL_SIRET`, `LEGAL_ADRESSE`, `LEGAL_EMAIL` | Mentions légales et CGV |

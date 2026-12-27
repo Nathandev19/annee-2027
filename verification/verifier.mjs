@@ -115,6 +115,7 @@ async function principal() {
       RESEND_BASE_URL: `${faux.url}/resend`,
       EMAIL_EXPEDITEUR: "Test <test@exemple.test>",
       BUFFER_API_KEY: "verification",
+      BUFFER_API_KEY_BRUMEVILLE: "verification-brumeville",
       BUFFER_API_URL: `${faux.url}/buffer`,
       ADMIN_MOT_DE_PASSE: MDP_ADMIN,
       VERCEL_ENV: "",
@@ -411,6 +412,9 @@ async function tableau(navigateur, { etat }) {
     post("inconnue", "Pas à moi", 77, -5, "c2"),
     post("bientot", "Tu es dans le top 3 ? Et les Poissons, on en parle en commentaire. #amour", 0, 1),
   ];
+  // Brumeville a son propre compte Buffer, lu avec une autre clé.
+  etat.buffer.brumeville.canaux = [{ id: "b1", name: "brumeville.fr" }];
+  etat.buffer.brumeville.posts = [post("malo", "Dans ma ville, chaque enfant porte une lanterne. Et toi, tu penserais à qui ? #histoire", 249, -12, "b1")];
   const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
   etat.buffer.posts.find((p) => p.id === "bientot").assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
   // Déjà relevées avant : la vieille à 10 000 vues depuis neuf jours, la neuve à 200 hier.
@@ -444,7 +448,7 @@ async function tableau(navigateur, { etat }) {
   assert.match(cases, /Vues 1,7 K/); // 1 250 + 250 + 200 : le cumul de départ de la vieille ne compte pas
   assert.match(cases, /Visiteurs 2 .*Ventes 1 .*Revenu 6,99 €/);
   const titres = await page.locator(".couv p").allInnerTexts();
-  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "Pas à moi", "Sortie le même jour"], "titres nettoyés, les plus vues d'abord");
+  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "La lanterne de Malo", "Pas à moi", "Sortie le même jour"], "titres nettoyés, les plus vues d'abord");
   assert.equal(await page.locator(".semaine .c").count(), 1, "la vidéo programmée manque au calendrier");
   // Couverture prise dans la vidéo, et celle de Buffer si le fichier n'est plus là.
   assert.equal(await page.locator(".semaine video").getAttribute("src"), `${film}#t=2`);
@@ -461,7 +465,7 @@ async function tableau(navigateur, { etat }) {
   const vieuxReleve = etat.tables.releves.shift();
   await page.reload();
   await page.getByRole("heading", { name: "Vues selon le jour de sortie" }).waitFor();
-  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "11827");
+  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "12076");
   assert.match((await page.locator(".etapes").innerText()).replace(/\s+/g, " "), /Vues 12 K des vidéos sorties/);
   await page.locator(".graphe").scrollIntoViewIfNeeded();
   const boite = await page.locator(".graphe").boundingBox();
@@ -475,22 +479,26 @@ async function tableau(navigateur, { etat }) {
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
   etat.tables.releves.unshift(vieuxReleve);
 
+  // Brumeville : ses vidéos viennent du deuxième compte Buffer, et seulement les siennes.
   await page.getByRole("button", { name: "Brumeville" }).click();
-  await page.getByText("pas encore relié à Buffer").waitFor();
-  assert.equal(await page.locator(".couv").count(), 0, "un projet montre les vidéos d'un autre");
+  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
+  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "249");
 
   // Pas plus d'une lecture toutes les 3 heures, même si on insiste.
   const appels = etat.buffer.appels;
   assert.equal((await fetch(`${SITE}/api/releve`)).status, 200);
   assert.equal(etat.buffer.appels, appels, "Buffer est relu trop souvent");
 
-  // Une panne de Buffer se voit, sans perdre les chiffres d'avant.
+  // Une panne de Buffer se voit, sans perdre les chiffres d'avant. Elle ne touche ici que le compte principal :
+  // la vidéo sortie entre-temps sur l'autre compte doit quand même arriver.
+  etat.buffer.brumeville.posts.push(post("rose", "Dans ma ville, quand tu es amoureux, ta lanterne devient rose. #histoire", 12, -0.5, "b1"));
   etat.tables.lectures.length = 0;
   etat.buffer.panne = true;
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 4);
+  assert.equal(await page.locator(".couv").count(), 6);
+  assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }

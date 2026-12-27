@@ -25,7 +25,7 @@ export const PROJETS: Projet[] = [
     teinte: "#c39a82",
     icone: "/tableau/brumeville-icone.jpg",
     image: "/tableau/brumeville.jpg",
-    canaux: [], // à remplir quand le compte sera relié à Buffer
+    canaux: ["brumeville.fr"],
     site: false,
   },
 ];

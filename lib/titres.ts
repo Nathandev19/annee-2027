@@ -12,8 +12,14 @@ const CLASSEMENTS: [RegExp, string][] = [
   [/^Tu es dans le top 3 \? Et le Capricorne/, "Les 3 signes qui vont tout quitter en 2027"],
 ];
 
+// Les épisodes de Brumeville ont un titre que la légende ne donne pas : elle commence par l'accroche.
+const EPISODES: [RegExp, string][] = [
+  [/^Dans ma ville, chaque enfant porte une lanterne/, "La lanterne de Malo"],
+  [/^Dans ma ville, quand tu es amoureux, ta lanterne devient rose/, "La lanterne rose"],
+];
+
 export function titreVideo(texte: string): string {
-  const connu = CLASSEMENTS.find(([legende]) => legende.test(texte.trim()))?.[1];
+  const connu = [...CLASSEMENTS, ...EPISODES].find(([legende]) => legende.test(texte.trim()))?.[1];
   if (connu) return connu;
   const t = texte.replace(/#\S+/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
   return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t || "Sans texte";

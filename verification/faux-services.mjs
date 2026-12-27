@@ -31,7 +31,7 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
   const etat = {
     sessions: new Map(), // commandes Stripe
     tables: { rapports: [], evenements: [], publications: [], releves: [], lectures: [] },
-    buffer: { canaux: [], posts: [], appels: 0, panne: false },
+    buffer: { canaux: [], posts: [], appels: 0, panne: false, brumeville: { canaux: [], posts: [] } }, // deux comptes Buffer : le principal et celui de Brumeville
     emails: [],
     contacts: [],
     appelsIA: [],
@@ -128,15 +128,19 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
   function buffer(req, corps) {
     const { query, variables } = JSON.parse(corps);
     etat.buffer.appels++;
-    if (req.headers.authorization !== "Bearer verification") return [401, { errors: [{ message: "Unauthorized" }] }];
-    if (etat.buffer.panne) return [200, { errors: [{ message: "panne simulée" }] }];
-    if (query.includes("organizations")) return [200, { data: { account: { organizations: [{ id: "org" }] } } }];
-    if (variables.organizationId !== "org") return;
-    if (query.includes("channels(")) return [200, { data: { channels: etat.buffer.canaux } }];
+    // Chaque clé ouvre son compte, avec son espace à lui. La panne ne touche que le compte principal.
+    const brumeville = req.headers.authorization === "Bearer verification-brumeville";
+    if (!brumeville && req.headers.authorization !== "Bearer verification") return [401, { errors: [{ message: "Unauthorized" }] }];
+    const compte = brumeville ? etat.buffer.brumeville : etat.buffer;
+    const org = brumeville ? "org-brumeville" : "org";
+    if (etat.buffer.panne && !brumeville) return [200, { errors: [{ message: "panne simulée" }] }];
+    if (query.includes("organizations")) return [200, { data: { account: { organizations: [{ id: org }] } } }];
+    if (variables.organizationId !== org) return;
+    if (query.includes("channels(")) return [200, { data: { channels: compte.canaux } }];
     const statut = /status: \[(\w+)\]/.exec(query)?.[1];
     if (!statut) return;
     // Deux par page, pour vérifier que le site va chercher la suite.
-    const liste = etat.buffer.posts.filter((p) => (p.sentAt ? "sent" : "scheduled") === statut);
+    const liste = compte.posts.filter((p) => (p.sentAt ? "sent" : "scheduled") === statut);
     const debut = Number(variables.after ?? 0);
     return [200, { data: { posts: { edges: liste.slice(debut, debut + 2).map((node) => ({ node })), pageInfo: { hasNextPage: debut + 2 < liste.length, endCursor: String(debut + 2) } } } }];
   }
