@@ -598,13 +598,13 @@ SONS = [ST(0.08, "tinte2", -28), ST(1.88, "coeur2", -28), ST(2.71, "eclosion2", 
         ST(34.28, "scintille2", -27),                                                                                   # Zoé
         ST(35.42, "rebond", -28), ST(36.81, "question2", -27),                                                          # elle s'assoit, « T'as un stylo ? »
         ST(39.48, "eclosion2", -26), ST(39.64, "coeur2", -30), ST(40.30, "etiquette", -28.5, 3),                           # ROSE, « ROSE FLAMANT »
-        ST(41.55, "papier", -28), ST(42.02, "bloop", -29.5), ST(42.70, "sifflote", -28.5), ST(44.05, "question2", -28, -3),  # dans le cartable, il sifflote, Tom a vu
+        ST(41.55, "froisse", -29.5), ST(42.02, "bloop", -29.5), ST(42.70, "sifflote", -28.5), ST(44.05, "question2", -28, -3),  # dans le cartable, il sifflote, Tom a vu
         ST(46.17, "etiquette", -27),                                                                                    # « RÈGLE N°2 »
         ST(47.44, "note", -30, 9), ST(48.17, "note", -30, 7), ST(48.59, "note", -30, 4), ST(48.98, "note", -30, 2), ST(49.47, "note", -30),  # cinq croix : la sol mi ré do
         ST(50.0, "clignote2", -29.5), ST(50.45, "oups2", -27.5),                                                            # elle clignote, elle s'éteint
         ST(53.29, "etiquette", -27, -2), ST(54.84, "bong", -27.5), ST(55.0, "bulle", -30.5),                                 # « JOUR 6 », le réverbère, « Aïe ! »
         ST(56.89, "etiquette", -27), ST(57.58, "rebond", -28), ST(60.70, "lueur2", -28.5),                                 # « MARDI », le jambon, il brille
-        ST(61.67, "etiquette", -27, 2), ST(62.55, "papier", -28), ST(62.87, "bloop", -28), ST(64.69, "oups2", -27),      # « MERCREDI », le pinceau, vert, marron
+        ST(61.67, "etiquette", -27, 2), ST(62.55, "froisse", -29.5), ST(62.87, "bloop", -28), ST(64.69, "oups2", -27),      # « MERCREDI », le pinceau, vert, marron
         ST(67.15, "bulle", -28), ST(67.56, "rires", -29),                                                               # « UNE PATATE ! »
         ST(68.40, "etiquette", -28.5, 4),                                                                                 # « JEUDI »
         ST(73.14, "bulle", -27, -5), ST(74.0, "oups2", -28),                                                            # « NON ! »
@@ -613,7 +613,7 @@ SONS = [ST(0.08, "tinte2", -28), ST(1.88, "coeur2", -28), ST(2.71, "eclosion2", 
         ST(88.73, "eclosion2", -27), ST(89.57, "etiquette", -28.5), ST(89.62, "oh", -30.5),                                  # Rose, « 312 ÉLÈVES »
         ST(91.89, "ouuuh", -27.5), ST(93.24, "ouuuh_grave", -28.5),                                                     # toute la cour, puis le gardien
         ST(98.28, "clignote2", -28, 3),                                                                                 # ça clignotait aussi
-        ST(100.07, "bulle", -28), ST(101.35, "bulle2", -29), ST(102.80, "papier", -27),                                  # « Pourquoi tu la caches ? », « … », l'écharpe déroulée
+        ST(100.07, "bulle", -28), ST(101.35, "bulle2", -29), ST(102.62, "froisse", -29),                                  # « Pourquoi tu la caches ? », « … », l'écharpe déroulée
         ST(104.42, "eclosion2", -25.5), ST(104.62, "coeur2", -30),                                                        # Rose.
         ST(105.54, "etiquette", -27), ST(106.69, "clin2", -27), ST(107.62, "bulle", -29),                                                         # « DEPUIS LUNDI », le stylo
         ST(108.78, "hourra", -27.5), ST(109.25, "scintille2", -29)]                                                       # toute la cour les acclame
