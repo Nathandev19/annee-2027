@@ -480,10 +480,10 @@ def tombe(f0=0.3, h=0.8): return K((0, h), (f0, 0.0), (1, 0.0))
 def clonc(x, y, az, texte, sx, h=3.2, d=3.7):
     c = cam(x + 0.28, y, 180, d=d, az=az, h=h, vh=1.9, f=28, fs=0, d2=d - 0.3)
     return c, [lou(pos=st(x, y), cap=180, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(), jambes={"Left Leg": K((0, [22, 0, 0]), (0.3, [0, 0, 0]))})], [dit(c, texte, 0.28, sx=sx, sy=0.72, D=4.6, px=130, larg=0.44), poussiere([x * M + 1.2, y * M - 1.0, 0.3], 0.28, 16, 0.55)]
-c, p, q = clonc(0.0, -44.5, -26, "CLONC !", 0.5); PL(29, 2, J, J, c, p, props=q)
+c, p, q = clonc(0.0, -44.5, -26, "CLONC !", 0.34); PL(29, 2, J, J, c, p, props=q)
 # 95 : clonc : les volets s'ouvrent, la dame chic et le livreur sursautent
 PL(29, 3, J, J, C((1.4, -41.0, 6.4), (0.0, -47.0, 2.4), (1.2, -41.4, 6.2), f=25), [lou(pos=st(0.0, -46.6), cap=0, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(0.25), jambes={"Left Leg": K((0, [22, 0, 0]), (0.25, [0, 0, 0]))}), dame(pos=st(-1.7, -47.6), cap=-60, grosses={"Right Leg": 2.4}, expr=[[0, "curieux"], [0.25, "choc"]], saut=[0.35, 1.5]), livreur(pos=st(1.7, -48.0), cap=60, expr=[[0, "sourire"], [0.25, "choc"]], saut=[0.35, 1.5])], props=[bulle("CLONC !", [0.3 * M, -46.8 * M, 8.2], 4.0, -1, 0.24, px=140), poussiere([-1.0, -46.4 * M, 0.3], 0.25, 14, 0.5)])
-c, p, q = clonc(0.0, -50.0, 22, "CLONC !", 0.5, h=2.4, d=3.4); PL(29, 4, J, J, c, p, props=q)
+c, p, q = clonc(0.0, -50.0, 22, "CLONC !", 0.34, h=2.4, d=3.4); PL(29, 4, J, J, c, p, props=q)
 # 97 : toute la rue, immobile, lui regarde les pieds
 PL(29, 5, J, J, CK((0, (0.5, -40.0, 8.0), (0.0, -48.0, 1.8)), (1, (0.4, -41.6, 6.6), (0.0, -48.4, 1.6)), f=24), [lou(pos=va(0.0, -48.2, 0.0, -47.4), lineaire=True, boite="Left Leg", grosses=GG(), bosse=0.7, sans_cartable=True, expr=[[0, "gene"], [0.5, "triste-bas"]]), maire(pos=st(-1.7, -46.4), cap=-120, expr="surpris-bas", **{k: v for k, v in TROT.items()}), dame(pos=st(1.6, -46.8), cap=110, grosses={"Right Leg": 2.4}, expr="triste-bas", tete=BAS), livreur(pos=st(2.0, -49.0), cap=80, expr="surpris", tete=BAS), facteur(pos=st(-1.9, -49.6), cap=-70, expr="inquiet", tete=BAS), papi(pos=st(-1.2, -52.0), cap=-30, expr="inquiet", tete=BAS), marchand(pos=st(1.2, -52.2), cap=30, expr="surpris", tete=BAS)])
 
