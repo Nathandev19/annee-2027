@@ -349,14 +349,16 @@ plans.append(PL(14, p14[1], CLASSE, CLASSE, CC((4.5, 9.0, 4.6), (4.5, 4.1, 3.4),
 # ================= 15 « Mercredi, je l'ai peinte en vert. | Résultat : elle brillait marron. »
 p15 = decoupe(15, 63.4)
 fP = fr(p15[0], T(15, "peinte"))
-C33 = cam(*BANC, 180, d=3.5, az=58, h=4.4, vh=3.5, f=28, fs=0, d2=3.2, az2=48, dr=0.05)
-# 33 : mercredi, sur le banc de la place : pot de peinture, pinceau, la lanterne devient verte
+# 33 : mercredi, sur le banc de la place : pot de peinture, pinceau, la lanterne devient verte.
+# Caméra du côté de sa main droite (az < 0) : le bras qui lève la lanterne ne passe plus devant son visage. Le bras droit traverse devant la poitrine
+# et le pinceau touche le côté de la lanterne (rotations calculées : poing à 0,5 stud de l'axe de l'épaule, pinceau de 1,5 stud dans l'axe +Y du bras).
+C33 = cam(*BANC, 180, d=3.3, az=-20, h=4.2, vh=3.4, f=28, fs=0, d2=3.05, az2=-16, dr=0.16)
+P_HAUT, P_BAS, P_RETRAIT = [23, -65, 91], [-1, -55, 112], [20, -65, 62]
 plans.append(PL(15, p15[0], J, J, C33,
-   [lou(pos=st(*BANC), cap=180, assis=True, z=0.12, sans_cartable=True, main_d="pinceau", expr=[[0, "concentre"], [0.75, "fier"]], tete=K((0, [-12, 0, 30]), (0.75, [-4, 0, 34])),
-        bras={"Left Arm": [132, 0, -8], "Right Arm": K((0, [84, 0, 26]), (0.2, [100, 0, 34]), (0.4, [84, 0, 26]), (0.6, [100, 0, 34]), (0.8, [70, 0, 16]))},
-        lanterne=1.3, lanterne_couleur=[[0, ROSE], [fP, "#57d35f"]], lanterne_peinte=VERT),
-    marcheur(tom, 1.5, -7.5, "rire", d=1.6), marcheur(nora, 2.6, -8.6, "joie", d=1.6)],
-   props=[etiq(C33, "MERCREDI", fr(p15[0], T(15, "Mercredi")), px=96, k=0.62, sy=0.74), {"type": "pot_peinture", "pos": [-3.85 * M, 0.72 * M, 1.62]}]))
+   [lou(pos=st(*BANC), cap=180, assis=True, z=0.12, sans_cartable=True, main_d="pinceau", expr=[[0, "concentre"], [0.75, "fier"]], tete=K((0, [-12, 0, 10]), (0.75, [-3, 0, 14])),
+        bras={"Left Arm": [150, 0, 10], "Right Arm": K((0, P_HAUT), (0.17, P_BAS), (0.34, P_HAUT), (0.51, P_BAS), (0.68, P_HAUT), (0.86, P_RETRAIT))},
+        lanterne=1.3, lanterne_couleur=[[0, ROSE], [fP, "#57d35f"]], lanterne_peinte=VERT)],
+   props=[etiq(C33, "MERCREDI", fr(p15[0], T(15, "Mercredi")), px=96, k=0.62, sy=0.74), {"type": "pot_peinture", "pos": [-5.2 * M, 0.72 * M, 1.62]}]))
 # 34 : résultat, de près : la lanterne verte brille… marron
 LO15 = (-3.9, -1.2)
 fM = fr(p15[1], T(15, "brillait"))
