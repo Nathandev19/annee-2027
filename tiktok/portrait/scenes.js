@@ -39,10 +39,26 @@ function trio(t, kAutre, exps, regs, parle = '') {
     + perso(t, { look: 'bavard', x: 540, y: b + 74, assis: 1, ombre: 0, dec: 1, exp: exps[1], regard: regs[1], parle: parle === 'bavard', mg: [-170, -330], md: [70, -205] });
 }
 const SCENES = {
+  // Accroche : il change de tête à chaque demi-seconde, puis se dédouble quand on dit le nom du signe.
+  signe(t, lt, T) {
+    const g = T('gémeaux') - .1, d = t > g, i = Math.floor(lt / .5), k = lt % .5, a = i % 2 === 0, u = doux((t - g) / .25), sa = Math.sin(cl(k / .32) * Math.PI) * 90;
+    const pose = [{ mg: [-180, -520], md: [180, -520], pg: -1, pd: 1, exp: 'joie' }, { mg: [-90, -330], md: [150, -450], pd: 1, exp: 'surpris' }, { mg: [-170, -300], md: [170, -540], pg: 1, pd: 1, exp: 'malin' }, { mg: [-150, -470], md: [90, -300], pg: -1, exp: 'joie' }][i % 4];
+    const f = d ? `<rect x="-100" y="-100" width="640" height="2120" fill="#4159c9"/><rect x="540" y="-100" width="640" height="2120" fill="#f2b430"/>` + rayons(t * 3, 540, 900, '#ffffff22') : fond(a ? '#4159c9' : '#f2b430') + rayons(t * 5, 540, 900, a ? '#5068d8' : '#ffc95a');
+    const p = d ? perso(t, { look: 'bavard', x: mix(540, 285, u), y: 1395, e: 1.25, exp: 'joie', mg: [-175, -500 + Math.sin(t * 12) * 20], md: [90, -200], pg: -1 }) + perso(t, { look: 'reveur', x: mix(540, 795, u), y: 1395, e: 1.25, dec: 2, exp: 'joie', md: [175, -500 + Math.cos(t * 12) * 20], mg: [-90, -200], pd: 1 })
+      : perso(t, { look: a ? 'bavard' : 'reveur', x: 540, y: 1395, e: 1.22, saut: sa, rot: Math.sin(k * 9) * (a ? 5 : -5), ...pose });
+    const c = 'stroke="#1a1033" stroke-width="20" paint-order="stroke" stroke-linejoin="round"';
+    return f + p + tx('Le signe le plus', 540, 185, 80, '#fff4dc', { k: 't', p: c }) + G(540, 335, 1 + .1 * Math.abs(Math.sin(lt * 6)) * (d ? 0 : 1), Math.sin(lt * 9) * (d ? 0 : 2), tx('imprévisible', 0, 0, 142, '#ffd23f', { k: 'i', p: c })) + (d ? G(540, 480, saute((t - g) * 1.7), -3, tx('en amour', 0, 0, 84, '#fff4dc', { k: 't', p: c })) : tx('en amour', 540, 440, 70, '#fff4dc', { k: 't', p: c })) + VIG;
+  },
+  ecoute(t, lt, T) {
+    const m = T('aimes') - .15, e = T('écoute') - .12;
+    if (t < m) return fond('#2f9c8f') + rayons(t * 2, 540, 1000, '#3bad9f') + perso(t, { look: 'bavard', x: 540, y: 1800, e: mix(1.5, 2, ease(lt / .35)), exp: 'surpris', md: [60, -330], mg: [-100, -200], pd: 1 }) + etiquette(540, 330, "T'ES GÉMEAUX ?", saute(lt * 1.8), '#ffd23f', '#2a1a40', 86, -3) + VIG;
+    if (t < e) return fond('#7a2fa0') + rayons(t * 2, 540, 1000, '#8a3bb3') + [0, 1, 2, 3, 4, 5].map(i => coeur(110 + i * 172, 640 + Math.sin(t * 5 + i * 2) * 60, 1 + (i % 3) * .35, '#ef6a5b', Math.sin(t * 3 + i) * 14)).join('') + perso(t, { look: 'toi', x: 540, y: 1800, e: mix(1.5, 2, ease((t - m) / .35)), exp: 'joie', mg: [-50, -330], md: [50, -330], pg: -1, pd: 1 }) + etiquette(540, 330, "T'EN AIMES UN ?", saute((t - m) * 1.8), '#ef6a5b', '#fff', 86, 3) + VIG;
+    return fond('#271b5c') + rayons(t * 2, 540, 1000, '#33246f') + perso(t, { look: 'toi', x: 290, y: 1700, e: 1.6, exp: 'surpris', regard: [.7, 0], md: [130, -480], pd: 1 }) + perso(t, { look: 'bavard', x: 800, y: 1700, e: 1.6, exp: 'surpris', regard: [-.7, 0], mg: [-130, -480], pg: -1 }) + bulle(540, 380, 720, 190, ['Écoute bien.'], saute((t - e) * 1.9), 0, 170, '#fff4dc', '#2a1a40', 104, -2) + VIG;
+  },
   trois(t, lt, T) {
     const k = saute((t - T('trois') + .1) * 1.5);
     return salon(t) + trio(t, k, [k > .5 ? 'surpris' : 'sourire', 'joie', 'joie'], [[k > .5 ? 1 : .6, 0], [-.6, 0], [0, 0]])
-      + tx('Aimer un Gémeaux,', 540, 290, 90, '#fff4dc', { k: 't' }) + G(540, 440, 1 + .12 * Math.max(0, Math.sin((t - T('trois')) * 9) * Math.exp(-(t - T('trois')) * 4) * (t > T('trois'))), 0, tx("c'est être trois.", 0, 0, 118, '#ffd23f', { k: 'i' })) + VIG;
+      + tx('Avec lui,', 540, 290, 90, '#fff4dc', { k: 't' }) + G(540, 440, 1 + .12 * Math.max(0, Math.sin((t - T('trois')) * 9) * Math.exp(-(t - T('trois')) * 4) * (t > T('trois'))), 0, tx('vous êtes trois.', 0, 0, 118, '#ffd23f', { k: 'i' })) + VIG;
   },
   autre(t, lt, T) {
     const a = saute((t - T('toi')) * 1.6), b = saute((t - T('lui…')) * 1.6), c = saute((t - T("l'autre")) * 1.6);
@@ -74,7 +90,7 @@ const SCENES = {
   cerveaux(t, lt, T) {
     const n = t > T('non'), c = T('deux'), d = T('coupent');
     const cerv = (x, k, col, e) => G(x, 500, k, Math.sin(t * 7 + x) * 4, `<g filter="url(#om)"><path d="M0 -84 C-40 -112 -92 -84 -92 -40 C-128 -20 -120 40 -82 50 C-70 88 -20 88 0 66 C20 88 70 88 82 50 C120 40 128 -20 92 -40 C92 -84 40 -112 0 -84z" fill="${col}"/></g><path d="M0 -80 V62 M-60 -48 q30 4 26 34 M-84 8 q34 -8 44 22 M60 -48 q-30 4 -26 34 M84 8 q-34 -8 -44 22" stroke="${e}" stroke-width="9" fill="none" stroke-linecap="round"/>`);
-    return `<rect x="-100" y="-100" width="640" height="2120" fill="#f2b430"/><rect x="540" y="-100" width="640" height="2120" fill="#5f7bf0"/>` + `<path d="M560 -100 L520 420 L580 900 L520 1400 L560 2020" stroke="#fff" stroke-width="14" fill="none"/>`
+    return `<rect x="-100" y="-100" width="640" height="2120" fill="#4159c9"/><rect x="540" y="-100" width="640" height="2120" fill="#f2b430"/>` + `<path d="M560 -100 L520 420 L580 900 L520 1400 L560 2020" stroke="#fff" stroke-width="14" fill="none"/>`
       + perso(t, { look: 'bavard', x: 262, y: 1620, e: 1.45, exp: 'malin', regard: [1, 0], parle: t > T('ils'), md: [90, -370 + Math.sin(t * 12) * 20], pd: 1, tete: 3, mg: [-90, -200] }) + perso(t, { look: 'reveur', x: 818, y: 1620, e: 1.45, dec: 2, exp: 'malin', regard: [-1, 0], parle: t > T('se'), mg: [-90, -380 + Math.cos(t * 12) * 20], pg: -1, tete: -3, md: [90, -200] })
       + cerv(262, saute((t - c) * 1.6), '#ff9db0', '#d9627c') + cerv(818, saute((t - c - .16) * 1.6), '#ff9db0', '#d9627c')
       + (t < c ? G(540, 380, saute((t - T('non')) * 1.8), -4, `<g filter="url(#om)">${R(-240, -95, 480, 190, 30, '#e8433f')}</g>` + tx('MAIS NON !', 0, 26, 78)) : '')
@@ -146,10 +162,10 @@ const SCENES = {
   },
   fin(t, lt, T) {
     const a = saute((t - T('lequel')) * 1.6), b = saute((t - T('deux')) * 1.6);
-    return `<rect x="-100" y="-100" width="640" height="2120" fill="#f2b430"/><rect x="540" y="-100" width="640" height="2120" fill="#5f7bf0"/>`
+    return `<rect x="-100" y="-100" width="640" height="2120" fill="#4159c9"/><rect x="540" y="-100" width="640" height="2120" fill="#f2b430"/>`
       + tx('Gémeaux ?', 540, 300, 138, '#fff4dc', { k: 't', p: 'stroke="#1a1033" stroke-width="22" paint-order="stroke" stroke-linejoin="round"' })
       + perso(t, { look: 'bavard', x: 285, y: 1395, e: 1.2, exp: 'malin', regard: [.8, 0], md: [mix(100, 178, a), mix(-200, -400, a)], mg: [-86, -200], pd: a > .5 ? 1 : -1 }) + perso(t, { look: 'reveur', x: 795, y: 1395, e: 1.2, dec: 2, exp: 'malin', regard: [-.8, 0], mg: [mix(-100, -178, a), mix(-200, -400, a)], md: [86, -200], pg: a > .5 ? -1 : 1 })
-      + etiquette(285, 500, 'n°1 le bavard', b, '#fff4dc', '#2a1a40', 52, -4) + etiquette(795, 500, 'n°2 le rêveur', saute((t - T('deux') - .18) * 1.6), '#fff4dc', '#2a1a40', 52, 4) + VIG;
+      + etiquette(285, 500, 'n°1 le bavard', b, '#fff4dc', '#2a1a40', 52, -4) + etiquette(795, 500, 'n°2 le rêveur', saute((t - T('deux') - .18) * 1.6), '#fff4dc', '#2a1a40', 52, 4) + etiquette(540, 1010, 'Envoie-la à ton Gémeaux', saute((t - T('envoie')) * 1.7), '#e8433f', '#fff', 60, -2) + G(540, 1150, saute((t - T('envoie') - .25) * 1.7), 0, `<g filter="url(#om)">${R(-330, -48, 660, 96, 48, '#ffd23f')}</g>` + tx('Ton aperçu 2027 offert, en bio', 0, 15, 44, '#2a1a40')) + VIG;
   },
   site(t, lt, T) {
     const a = saute((lt - .1) * 1.4), o = saute((t - T('offert')) * 1.6), l = saute((t - T('lien')) * 1.6);
