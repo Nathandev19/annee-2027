@@ -47,14 +47,16 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
 
   const projet = projets.find((p) => p.cle === cle);
   const teinte = projet?.teinte ?? TOUT.teinte;
-  const serie: Jour[] = projet
+  const brute: Jour[] = projet
     ? donnees.series[projet.cle]
     : jours.map((_, i) =>
         projets.reduce((t, p) => {
           const d = donnees.series[p.cle][i];
-          return { vues: t.vues + d.vues, visiteurs: t.visiteurs + d.visiteurs, ventes: t.ventes + d.ventes, ca: t.ca + d.ca };
-        }, { vues: 0, visiteurs: 0, ventes: 0, ca: 0 }),
+          return { vues: t.vues + d.vues, sorties: t.sorties + d.sorties, visiteurs: t.visiteurs + d.visiteurs, ventes: t.ventes + d.ventes, ca: t.ca + d.ca };
+        }, { vues: 0, sorties: 0, visiteurs: 0, ventes: 0, ca: 0 }),
       );
+  const { parSortie } = donnees;
+  const serie = parSortie ? brute.map((d) => ({ ...d, vues: d.sorties })) : brute;
   const aMoi = (x: { projet: string | null }) => !projet || x.projet === projet.cle;
   const site = !projet || projet.site;
   const relie = !projet || projet.canaux.length > 0;
@@ -68,7 +70,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
 
   // Le gros chiffre : les vues si on en a, sinon les visiteurs. Les vues datent du dernier relevé, jamais « en direct ».
   const releve = donnees.dernierReleve;
-  const gagnees = releve ? (serie[jours.indexOf(releve)]?.vues ?? 0) : 0;
+  const gagnees = releve && !parSortie ? (serie[jours.indexOf(releve)]?.vues ?? 0) : 0;
   const gros = videos.length
     ? gagnees
       ? { n: gagnees, quoi: "vues gagnées", quand: `relevé du ${dateJour(releve!)}` }
@@ -86,13 +88,14 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
 
   const mesures = MESURES.filter(([m]) => (m === "vues" ? relie : site));
   const mesure = choix && mesures.some(([m]) => m === choix) ? choix : (mesures.find(([m]) => a.some((d) => d[m]))?.[0] ?? mesures[0]?.[0]);
-  // Avant le premier relevé, on ne connaît pas les vues par jour : la courbe commence après, plutôt que sur un faux zéro.
-  const connus = mesure === "vues" && donnees.debutVues ? Math.max(7, jours.length - jours.indexOf(donnees.debutVues)) : periode;
+  // La courbe des vues commence au premier jour connu, plutôt que sur de faux zéros.
+  const debut = parSortie ? jours[serie.findIndex((d) => d.vues)] : donnees.debutVues;
+  const connus = mesure === "vues" && debut ? Math.max(7, jours.length - jours.indexOf(debut)) : periode;
   const montres = Math.min(periode, connus);
   const vues = somme(a, "vues");
   const visiteurs = somme(a, "visiteurs");
   const ventes = somme(a, "ventes");
-  const partiel = donnees.debutVues && donnees.debutVues > jours[jours.length - periode] ? `depuis le ${dateJour(donnees.debutVues)}` : "sur les réseaux";
+  const partiel = parSortie ? "des vidéos sorties" : debut && debut > jours[jours.length - periode] ? `depuis le ${dateJour(debut)}` : "sur les réseaux";
   const moyenne = videos.length ? total / videos.length : 0;
   const ca30 = somme(serie.slice(-30), "ca") / 100;
   const vis30 = somme(serie.slice(-30), "visiteurs");
@@ -139,9 +142,11 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
           <section className="s12">
             <div className="titre-bloc">
               <div>
-                <h2>{mesure === "vues" ? "Vues par jour" : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
+                <h2>{mesure === "vues" ? (parSortie ? "Vues selon le jour de sortie" : "Vues par jour") : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
                 <div className="doux">
-                  {videos.length > 0 && "Chaque miniature est posée le jour où la vidéo est sortie. "}
+                  {mesure === "vues" && parSortie
+                    ? "Les vues gagnées chaque jour s'afficheront ici après une semaine de relevés. "
+                    : videos.length > 0 && "Chaque miniature est posée le jour où la vidéo est sortie. "}
                   {ventes > 0 && "Les points verts sont les ventes."}
                 </div>
               </div>
@@ -156,14 +161,14 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
                 </div>
               </div>
             </div>
-            <Courbe jours={jours.slice(-montres)} serie={serie.slice(-montres)} mesure={mesure} teinte={teinte} videos={videos} />
+            <Courbe jours={jours.slice(-montres)} serie={serie.slice(-montres)} mesure={mesure} parSortie={parSortie} teinte={teinte} videos={videos} />
           </section>
         )}
 
         <section className="s12">
           <div className="titre-bloc"><h2>De la vue à l&apos;argent</h2><span className="doux">{periode} derniers jours</span></div>
           <div className="etapes">
-            <div>Vues<b>{donnees.debutVues && relie ? court(vues) : "–"}</b><span className="doux">{!relie ? "compte pas relié" : donnees.debutVues ? partiel : "comptées à partir du 2e relevé"}</span></div>
+            <div>Vues<b>{debut && relie ? court(vues) : "–"}</b><span className="doux">{!relie ? "compte pas relié" : debut ? partiel : "en attente de Buffer"}</span></div>
             <div>Visiteurs<b>{site ? nf(visiteurs) : "–"}</b><span className="doux">{site ? "sur ton site" : "pas encore de site"}</span></div>
             <div>Ventes<b>{site ? nf(ventes) : "–"}</b><span className="doux">{!site ? "pas encore de produit" : visiteurs ? `${virgule((ventes / visiteurs) * 100)} % des visiteurs` : "aucun visiteur"}</span></div>
             <div>Revenu<b>{site ? euros(somme(a, "ca")) : "–"}</b><span className="doux">{site ? "avant frais Stripe" : "rien à encaisser"}</span></div>
@@ -254,7 +259,7 @@ function Avenir({ jours, videos }: { jours: string[]; videos: Video[] }) {
   );
 }
 
-function Courbe({ jours, serie, mesure, teinte, videos }: { jours: string[]; serie: Jour[]; mesure: Mesure; teinte: string; videos: Video[] }) {
+function Courbe({ jours, serie, mesure, parSortie, teinte, videos }: { jours: string[]; serie: Jour[]; mesure: Mesure; parSortie: boolean; teinte: string; videos: Video[] }) {
   const boite = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
   const [vise, setVise] = useState<number | null>(null);
@@ -305,6 +310,9 @@ function Courbe({ jours, serie, mesure, teinte, videos }: { jours: string[]; ser
     setVise(Math.max(0, Math.min(n - 1, Math.round(((clientX - r.left - 6) / (W - 12)) * (n - 1)))));
   };
   const q = vise === null ? null : serie[vise];
+  const duJour = vise === null ? [] : videos.filter((v) => v.jour === jours[vise]);
+  const legende = !q ? "" : mesure === "ca" ? euros(q.ca) : mesure === "visiteurs" ? pluriel(q.visiteurs, "visiteur")
+    : parSortie && !q.vues ? (duJour.length ? "En attente de Buffer" : "Pas de vidéo") : pluriel(q.vues, "vue");
   return (
     <div className="graphe" ref={boite} style={{ height: H }} onPointerMove={(e) => viser(e.clientX)} onPointerDown={(e) => viser(e.clientX)} onPointerLeave={() => setVise(null)}>
       {W > 0 && (
@@ -320,13 +328,14 @@ function Courbe({ jours, serie, mesure, teinte, videos }: { jours: string[]; ser
             {q && <><line x1={X(vise!)} x2={X(vise!)} y1={haut - 10} y2={bas} stroke="#fff9" /><circle cx={X(vise!)} cy={Y(q[mesure])} r="6" fill={teinte} stroke="#1d1f22" strokeWidth="2" /></>}
           </svg>
           {posees.map(({ v, i, x }) => (
-            <div key={v.id} className="mini" style={{ left: x, top: Y(serie[i][mesure]) - 7 }} title={`${v.titre} : ${court(v.vues)} vues`}><Vignette v={v} /></div>
+            <div key={v.id} className="mini" style={{ left: x, top: Y(serie[i][mesure]) - 7 }}><Vignette v={v} /></div>
           ))}
           {q && (
-            <div className="bulle" style={{ top: bas - 86, ...(vise! > n / 2 ? { right: W - X(vise!) + 14 } : { left: X(vise!) + 14 }) }}>
-              <strong>{mesure === "ca" ? euros(q.ca) : `${nf(q[mesure])} ${mesure === "vues" ? "vues" : q.visiteurs > 1 ? "visiteurs" : "visiteur"}`}</strong>
+            <div className="bulle" style={{ bottom: H - bas + 12, ...(vise! > n / 2 ? { right: W - X(vise!) + 14 } : { left: X(vise!) + 14 }) }}>
+              <strong>{legende}</strong>
               {vise === n - 1 ? "Aujourd'hui" : dateJour(jours[vise!], { weekday: "long", day: "numeric", month: "long" })}
               {q.ventes > 0 && `, ${pluriel(q.ventes, "vente")}`}
+              {duJour.slice(0, 3).map((v) => <div key={v.id} className="sortie"><span>{v.titre}</span><b>{v.vues ? court(v.vues) : "–"}</b></div>)}
             </div>
           )}
         </>

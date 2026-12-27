@@ -412,8 +412,9 @@ async function tableau(navigateur, { etat }) {
   ];
   const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
   etat.buffer.posts[3].assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
-  // Déjà relevées avant : la vieille à 10 000 vues il y a deux jours, la neuve à 200 hier.
+  // Déjà relevées avant : la vieille à 10 000 vues depuis neuf jours, la neuve à 200 hier.
   etat.tables.releves.push(
+    { publication_id: "vieille", jour: jour(-9), vues: 10000 },
     { publication_id: "vieille", jour: jour(-2), vues: 10000 },
     { publication_id: "neuve", jour: jour(-1), vues: 200 },
   );
@@ -454,6 +455,23 @@ async function tableau(navigateur, { etat }) {
   const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   assert.equal(await deborde(), false, "la page déborde sur téléphone");
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau.png"), fullPage: true });
+
+  // Moins d'une semaine de relevés : les vues sont rangées au jour de sortie, sans faux zéro.
+  const vieuxReleve = etat.tables.releves.shift();
+  await page.reload();
+  await page.getByRole("heading", { name: "Vues selon le jour de sortie" }).waitFor();
+  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "11777");
+  assert.match((await page.locator(".etapes").innerText()).replace(/\s+/g, " "), /Vues 12 K des vidéos sorties/);
+  await page.locator(".graphe").scrollIntoViewIfNeeded();
+  const boite = await page.locator(".graphe").boundingBox();
+  const survoler = async (n, total) => {
+    await page.mouse.move(boite.x + 6 + ((total - 1 - n) / (total - 1)) * (boite.width - 12), boite.y + 60);
+    return (await page.locator(".bulle").innerText()).replace(/\s+/g, " ");
+  };
+  assert.match(await survoler(2, 21), /^1 200 vues .*La vidéo neuve 1,2 K/);
+  assert.match(await survoler(10, 21), /^Pas de vidéo/);
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
+  etat.tables.releves.unshift(vieuxReleve);
 
   await page.getByRole("button", { name: "Brumeville" }).click();
   await page.getByText("pas encore relié à Buffer").waitFor();
