@@ -1,6 +1,7 @@
-// Faux Stripe, Supabase, OpenAI et Resend, en mémoire, sur un seul serveur local.
+// Faux Stripe, Supabase, OpenAI, Resend et Buffer, en mémoire, sur un seul serveur local.
 // Ils imitent seulement ce que le site utilise. Si le site se sert d'une nouvelle fonction
 // d'un de ces services, une erreur « non imité » le dit : complète alors ce fichier.
+import { randomUUID } from "node:crypto";
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
@@ -17,16 +18,20 @@ const PARTIES = {
   themes: choisir("amour", "argent", "energie", "aLacher", "aOser"),
 };
 
-const CLES_UNIQUES = { rapports: "session_id", evenements: "commande" };
+const CLES_UNIQUES = { rapports: "session_id", evenements: "commande", publications: "id", releves: "publication_id,jour", lectures: "id" };
 const DEFAUTS = {
   rapports: () => ({ statut: "en_cours", contenu: null, email_envoye: false, erreur: null }),
+  publications: () => ({}),
+  releves: () => ({}),
+  lectures: () => ({ id: randomUUID() }),
   evenements: () => ({ source: null, referent: null, montant: null, commande: null, appareil: null }),
 };
 
 export async function demarrerFauxServices({ port, site, secretWebhook }) {
   const etat = {
     sessions: new Map(), // commandes Stripe
-    tables: { rapports: [], evenements: [] },
+    tables: { rapports: [], evenements: [], publications: [], releves: [], lectures: [] },
+    buffer: { canaux: [], posts: [], appels: 0, panne: false },
     emails: [],
     contacts: [],
     appelsIA: [],
@@ -96,18 +101,44 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
     }
     if (req.method === "POST") {
       const cle = CLES_UNIQUES[nom];
+      if (cle === params.get("on_conflict") && prefer.includes("merge-duplicates")) {
+        const identite = (l) => cle.split(",").map((c) => l[c]).join("|");
+        for (const l of [JSON.parse(corps)].flat()) {
+          const deja = table.find((x) => identite(x) === identite(l));
+          if (deja) Object.assign(deja, l);
+          else table.push({ ...l });
+        }
+        return [201, undefined];
+      }
       const ajout = { ...DEFAUTS[nom](), cree_le: new Date().toISOString(), ...JSON.parse(corps) };
       if (ajout[cle] != null && table.some((l) => l[cle] === ajout[cle])) {
         if (prefer.includes("ignore-duplicates") && params.get("on_conflict") === cle) return [201, []];
         return [409, { code: "23505", message: "duplicate key value violates unique constraint" }];
       }
       table.push(ajout);
-      return [201, prefer.includes("return=representation") ? [ajout] : undefined];
+      return [201, prefer.includes("return=representation") ? (req.headers.accept?.includes("vnd.pgrst.object") ? ajout : [ajout]) : undefined];
     }
     if (req.method === "PATCH") {
       for (const l of lignes) Object.assign(l, JSON.parse(corps));
       return prefer.includes("return=representation") ? [200, lignes] : [204, undefined];
     }
+  }
+
+  // Buffer parle GraphQL : on reconnaît la question à ce qu'elle demande.
+  function buffer(req, corps) {
+    const { query, variables } = JSON.parse(corps);
+    etat.buffer.appels++;
+    if (req.headers.authorization !== "Bearer verification") return [401, { errors: [{ message: "Unauthorized" }] }];
+    if (etat.buffer.panne) return [200, { errors: [{ message: "panne simulée" }] }];
+    if (query.includes("organizations")) return [200, { data: { account: { organizations: [{ id: "org" }] } } }];
+    if (variables.organizationId !== "org") return;
+    if (query.includes("channels(")) return [200, { data: { channels: etat.buffer.canaux } }];
+    const statut = /status: \[(\w+)\]/.exec(query)?.[1];
+    if (!statut) return;
+    // Deux par page, pour vérifier que le site va chercher la suite.
+    const liste = etat.buffer.posts.filter((p) => (p.sentAt ? "sent" : "scheduled") === statut);
+    const debut = Number(variables.after ?? 0);
+    return [200, { data: { posts: { edges: liste.slice(debut, debut + 2).map((node) => ({ node })), pageInfo: { hasNextPage: debut + 2 < liste.length, endCursor: String(debut + 2) } } } }];
   }
 
   async function openai(corps) {
@@ -144,6 +175,7 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
       let rep;
       if (u.pathname.startsWith("/v1/checkout/")) rep = stripe(req, u.pathname, corps);
       else if (u.pathname.startsWith("/rest/v1/")) rep = supabase(req, u.pathname, u.searchParams, corps);
+      else if (u.pathname === "/buffer") rep = buffer(req, corps);
       else if (u.pathname === "/openai/responses") rep = await openai(corps);
       else if (u.pathname === "/resend/emails") {
         etat.emails.push(JSON.parse(corps));

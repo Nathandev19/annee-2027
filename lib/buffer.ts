@@ -1,0 +1,135 @@
+import { db } from "@/lib/clients";
+import { jourParis } from "@/lib/dates";
+
+// Lecture seule de Buffer. Il ne rafraîchit ses chiffres qu'une fois par jour et cesse de suivre un post
+// après 30 jours : on recopie donc ses compteurs dans notre base à chaque lecture.
+const ADRESSE = () => process.env.BUFFER_API_URL ?? "https://api.buffer.com";
+export const bufferBranche = () => !!process.env.BUFFER_API_KEY;
+
+type Post = {
+  id: string;
+  text: string | null;
+  dueAt: string | null;
+  sentAt: string | null;
+  channelId: string;
+  channelService: string;
+  assets: { thumbnail: string | null; source: string | null }[];
+  metrics: { type: string; value: number }[] | null;
+  metricsUpdatedAt: string | null;
+};
+
+async function demander<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const r = await fetch(ADRESSE(), {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.BUFFER_API_KEY}` },
+    body: JSON.stringify({ query, variables }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(20000),
+  });
+  const corps = await r.json().catch(() => null);
+  if (!r.ok || corps?.errors?.length) throw new Error(corps?.errors?.[0]?.message ?? `Buffer répond ${r.status}`);
+  return corps.data as T;
+}
+
+async function posts(organizationId: string, statut: "sent" | "scheduled"): Promise<Post[]> {
+  const liste: Post[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < 5; page++) {
+    const d: { posts: { edges: { node: Post }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } = await demander(
+      `query Posts($after: String, $organizationId: OrganizationId!) {
+        posts(first: 100, after: $after, input: {
+          organizationId: $organizationId
+          filter: { status: [${statut}] }
+          sort: [{ field: dueAt, direction: ${statut === "sent" ? "desc" : "asc"} }]
+        }) {
+          edges { node {
+            id text dueAt sentAt channelId channelService metricsUpdatedAt
+            assets { thumbnail source }
+            metrics { type value }
+          } }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`,
+      { after, organizationId },
+    );
+    liste.push(...d.posts.edges.map((e) => e.node));
+    after = d.posts.pageInfo.endCursor;
+    if (!d.posts.pageInfo.hasNextPage) break;
+  }
+  return liste;
+}
+
+async function lireEtEnregistrer() {
+  const { account } = await demander<{ account: { organizations: { id: string }[] } }>("{ account { organizations { id } } }");
+  const maintenant = new Date().toISOString();
+  const publications = [];
+  const releves = [];
+  for (const { id } of account.organizations) {
+    const { channels } = await demander<{ channels: { id: string; name: string }[] }>(
+      "query Canaux($organizationId: OrganizationId!) { channels(input: { organizationId: $organizationId }) { id name } }",
+      { organizationId: id },
+    );
+    const noms = new Map(channels.map((c) => [c.id, c.name]));
+    for (const statut of ["sent", "scheduled"] as const) {
+      for (const p of await posts(id, statut)) {
+        const date = p.sentAt ?? p.dueAt;
+        if (!date) continue;
+        const media = p.assets[0];
+        publications.push({
+          id: p.id,
+          canal: noms.get(p.channelId) ?? p.channelId,
+          reseau: p.channelService,
+          texte: p.text ?? "",
+          vignette: media?.thumbnail ?? null,
+          lien: media?.source?.startsWith("https://www.tiktok.com/") ? media.source : null,
+          statut,
+          date,
+          maj_le: maintenant,
+        });
+        if (!p.metrics?.length || !p.metricsUpdatedAt) continue;
+        const m = Object.fromEntries(p.metrics.map((x) => [x.type, Math.round(x.value)]));
+        releves.push({
+          publication_id: p.id,
+          jour: jourParis(new Date(p.metricsUpdatedAt)),
+          vues: m.views ?? m.impressions ?? 0, // Facebook ne donne que des affichages pour une image
+          jaime: m.reactions ?? 0,
+          commentaires: m.comments ?? 0,
+          partages: m.shares ?? 0,
+        });
+      }
+    }
+  }
+  const base = db();
+  if (publications.length) {
+    const { error } = await base.from("publications").upsert(publications, { onConflict: "id" });
+    if (error) throw new Error(error.message);
+  }
+  if (releves.length) {
+    const { error } = await base.from("releves").upsert(releves, { onConflict: "publication_id,jour" });
+    if (error) throw new Error(error.message);
+  }
+}
+
+// Lancée par la tâche du matin et par l'ouverture du tableau. Une lecture au plus toutes les 3 heures,
+// réussie ou non : Buffer limite le nombre d'appels et ses chiffres ne bougent qu'une fois par jour.
+// Répond vrai si une lecture a eu lieu.
+export async function relever(): Promise<boolean> {
+  if (!bufferBranche()) return false;
+  const base = db();
+  const { data: recentes, error } = await base
+    .from("lectures")
+    .select("id")
+    .gte("cree_le", new Date(Date.now() - 3 * 3600000).toISOString())
+    .limit(1);
+  if (error || recentes.length) return false;
+  const { data: lecture } = await base.from("lectures").insert({ ok: null, message: null }).select().single();
+  if (!lecture) return false;
+  try {
+    await lireEtEnregistrer();
+    await base.from("lectures").update({ ok: true }).eq("id", lecture.id);
+  } catch (e) {
+    console.error("Lecture de Buffer", e);
+    await base.from("lectures").update({ ok: false, message: String(e).slice(0, 300) }).eq("id", lecture.id);
+  }
+  return true;
+}

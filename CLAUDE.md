@@ -43,6 +43,8 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 | Prix, nom, infos légales | `lib/config.ts` |
 | Création du paiement / confirmation par Stripe | `app/api/checkout/` / `app/api/stripe-webhook/` |
 | Trafic et ventes | `app/admin/`, `app/api/suivi/`, `lib/suivi-client.ts` |
+| Tableau de bord privé de tous les projets (vues, visiteurs, ventes) | `app/admin/tableau/`, calculs dans `lib/tableau.ts`, liste des projets dans `lib/projets.ts` |
+| Relevé quotidien des vues dans Buffer | `lib/buffer.ts`, `app/api/releve/`, horaire dans `vercel.json` |
 | Tables de la base | `supabase/schema.sql` |
 | Vérification avant livraison | `verification/` |
 | Images et vidéos TikTok | `tiktok/` (indépendant du site) |
@@ -65,7 +67,7 @@ npm ci
 npm run verifier
 ```
 
-Lance les règles de code, le build, puis de vrais parcours client sur le site avec de faux Stripe, Supabase, OpenAI et Resend. Aucune clé nécessaire, aucun service réel touché, moins d'une minute.
+Lance les règles de code, le build, puis de vrais parcours client sur le site avec de faux Stripe, Supabase, OpenAI, Resend et Buffer. Aucune clé nécessaire, aucun service réel touché, moins d'une minute.
 
 - Obligatoire avant toute pull request qui touche au site. Écris le résultat dans la description.
 - Pour un changement visible, regarde aussi les captures dans `verification/captures/`.
@@ -93,6 +95,7 @@ Elles vivent dans Vercel et c'est Nathan qui saisit les secrets. Ne jamais deman
 | `OPENAI_MODEL`, `OPENAI_EFFORT` | Facultatifs : modèle et niveau de réflexion (valeurs par défaut dans `lib/report.ts`) |
 | `ANTHROPIC_API_KEY` | Utilisée seulement si `OPENAI_API_KEY` est absente |
 | `RESEND_API_KEY`, `EMAIL_EXPEDITEUR` | Emails |
+| `BUFFER_API_KEY` | Facultative : lecture des vues pour le tableau de bord. Sans elle, il montre seulement visiteurs et ventes |
 | `PRIX_CENTIMES` | Facultatif, 699 par défaut |
 | `ADMIN_MOT_DE_PASSE` | Accès à `/admin` |
 | `LEGAL_NOM`, `LEGAL_SIRET`, `LEGAL_ADRESSE`, `LEGAL_EMAIL` | Mentions légales et CGV |
