@@ -6,7 +6,7 @@ import { titreVideo } from "@/lib/titres";
 
 export const NB_JOURS = 90;
 
-export type Jour = { vues: number; visiteurs: number; ventes: number; ca: number }; // ca en centimes
+export type Jour = { vues: number; sorties: number; visiteurs: number; ventes: number; ca: number }; // vues : gagnées ce jour-là ; sorties : vues à ce jour des vidéos publiées ce jour-là ; ca en centimes
 export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; film: string | null; lien: string | null; vues: number };
 export type Fait = { projet: string; vente: boolean; texte: string; quand: string };
 export type Donnees = {
@@ -18,6 +18,7 @@ export type Donnees = {
   buffer: "absent" | "attente" | "erreur" | "ok";
   dernierReleve: string | null; // jour des derniers chiffres de Buffer
   debutVues: string | null; // premier jour où l'on connaît les vues gagnées
+  parSortie: boolean; // pas encore une semaine de relevés : on montre les vues selon le jour de sortie
 };
 
 type Releve = { publication_id: string; jour: string; vues: number };
@@ -42,13 +43,13 @@ async function toutLire<T>(table: string, colonnes: string, ordre: string[], dep
 
 // Buffer donne des compteurs cumulés. Les vues d'un jour sont l'écart avec le relevé d'avant, réparti
 // sur les jours sans relevé. Pour une vidéo déjà ancienne au premier relevé, on ignore le cumul de départ :
-// on ne sait pas quels jours il a été fait.
-export function vuesGagnees(releves: Releve[], publieLe: string): Map<string, number> {
+// on ne sait pas quels jours il a été fait. Même chose pour tout ce que contient le premier relevé du compte.
+export function vuesGagnees(releves: Releve[], publieLe: string, premierDuCompte: string): Map<string, number> {
   const gains = new Map<string, number>();
   const tries = [...releves].sort((a, b) => a.jour.localeCompare(b.jour));
   tries.forEach((r, i) => {
     if (!i) {
-      if (ecartJours(publieLe, r.jour) <= 1) gains.set(r.jour, r.vues);
+      if (r.jour > premierDuCompte && ecartJours(publieLe, r.jour) <= 1) gains.set(r.jour, r.vues);
       return;
     }
     const avant = tries[i - 1];
@@ -74,7 +75,7 @@ export async function chargerTableau(): Promise<Donnees> {
   const debut = ajouterJours(aujourdhui, 1 - NB_JOURS);
   const jours = Array.from({ length: NB_JOURS }, (_, i) => ajouterJours(debut, i));
   const rang = new Map(jours.map((j, i) => [j, i]));
-  const vide = (): Jour[] => jours.map(() => ({ vues: 0, visiteurs: 0, ventes: 0, ca: 0 }));
+  const vide = (): Jour[] => jours.map(() => ({ vues: 0, sorties: 0, visiteurs: 0, ventes: 0, ca: 0 }));
   const series: Record<string, Jour[]> = Object.fromEntries(PROJETS.map((p) => [p.cle, vide()]));
 
   // Un jour de marge : minuit à Paris tombe la veille en UTC.
@@ -100,7 +101,7 @@ export async function chargerTableau(): Promise<Donnees> {
     if (e.etape === "paiement") fil.push({ projet: site, vente: false, texte: "Quelqu'un a cliqué sur payer", quand: e.cree_le });
   }
 
-  const d: Donnees = { jours, series, videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null };
+  const d: Donnees = { jours, series, videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null, parSortie: true };
   try {
     const [publications, releves, { data: lectures, error }] = await Promise.all([
       toutLire<Publication>("publications", "id,canal,reseau,texte,vignette,lien,statut,date,maj_le", ["id"]),
@@ -111,7 +112,19 @@ export async function chargerTableau(): Promise<Donnees> {
     if (d.buffer !== "absent" && lectures.length) d.buffer = lectures[0].ok === false ? "erreur" : "ok";
     const parPublication = new Map<string, Releve[]>();
     for (const r of releves) parPublication.set(r.publication_id, [...(parPublication.get(r.publication_id) ?? []), r]);
-    d.dernierReleve = releves.at(-1)?.jour ?? null;
+    // Buffer rafraîchit les comptes à des heures différentes : un jour où seuls quelques posts sont relus ne compte pas.
+    const parJour = new Map<string, number>();
+    for (const r of releves) parJour.set(r.jour, (parJour.get(r.jour) ?? 0) + 1);
+    const recents = [...parJour].slice(-7);
+    const plein = Math.max(...recents.map(([, n]) => n)) / 2;
+    d.dernierReleve = recents.findLast(([, n]) => n >= plein)?.[0] ?? null;
+    d.parSortie = !d.dernierReleve || ecartJours(releves[0].jour, d.dernierReleve) < 7;
+    const canal = new Map(publications.map((p) => [p.id, p.canal]));
+    const premier = new Map<string, string>();
+    for (const r of releves) {
+      const c = canal.get(r.publication_id) ?? "";
+      if (!premier.has(c)) premier.set(c, r.jour); // relevés lus du plus ancien au plus récent
+    }
     // Une publication programmée puis supprimée dans Buffer reste dans la table avec une vieille date de lecture.
     const derniereLecture = publications.reduce((m, p) => (p.maj_le > m ? p.maj_le : m), "");
     for (const p of publications) {
@@ -127,7 +140,9 @@ export async function chargerTableau(): Promise<Donnees> {
       d.videos.push(v);
       if (projet && p.date >= recent) fil.push({ projet, vente: false, texte: `Vidéo publiée : ${v.titre}`, quand: p.date });
       if (!projet) continue;
-      for (const [j, n] of vuesGagnees(siens, jour)) {
+      const sortie = series[projet][rang.get(jour) ?? -1];
+      if (sortie) sortie.sorties += v.vues;
+      for (const [j, n] of vuesGagnees(siens, jour, premier.get(p.canal) ?? "")) {
         if (!d.debutVues || j < d.debutVues) d.debutVues = j;
         const c = series[projet][rang.get(j) ?? -1];
         if (c) c.vues += n;
