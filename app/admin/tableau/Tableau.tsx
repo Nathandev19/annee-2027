@@ -29,6 +29,11 @@ function ilYa(iso: string) {
 
 function Vignette({ v }: { v: Video }) {
   const [cassee, setCassee] = useState(false);
+  const [filmCasse, setFilmCasse] = useState(false);
+  if (v.film && !filmCasse) {
+    // #t=2 : le titre est écrit à l'écran au bout de deux secondes. On ne télécharge que de quoi montrer cette image.
+    return <video src={`${v.film}#t=2`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" onError={() => setFilmCasse(true)} />;
+  }
   return v.vignette && !cassee ? <img src={v.vignette} alt="" referrerPolicy="no-referrer" onError={() => setCassee(true)} /> : <span className="sans-image">{v.titre}</span>;
 }
 

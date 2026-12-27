@@ -2,11 +2,12 @@ import { bufferBranche } from "@/lib/buffer";
 import { db } from "@/lib/clients";
 import { ajouterJours, ecartJours, jourParis } from "@/lib/dates";
 import { PROJETS, projetDuCanal } from "@/lib/projets";
+import { titreVideo } from "@/lib/titres";
 
 export const NB_JOURS = 90;
 
 export type Jour = { vues: number; visiteurs: number; ventes: number; ca: number }; // ca en centimes
-export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; lien: string | null; vues: number };
+export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; film: string | null; lien: string | null; vues: number };
 export type Fait = { projet: string; vente: boolean; texte: string; quand: string };
 export type Donnees = {
   jours: string[]; // du plus ancien à aujourd'hui
@@ -60,10 +61,13 @@ export function vuesGagnees(releves: Releve[], publieLe: string): Map<string, nu
   return gains;
 }
 
-const titre = (texte: string) => {
-  const t = texte.replace(/#\S+/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
-  return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t || "Sans texte";
-};
+// Buffer prend la toute première image comme couverture : un fond vide sur nos vidéos animées. Son adresse
+// contient celle du fichier vidéo, dont on montre alors une image un peu plus loin.
+function filmDe(vignette: string | null): string | null {
+  if (!vignette?.startsWith("https://images.buffer.com/")) return null;
+  const film = new URL(vignette).searchParams.get("url");
+  return film?.startsWith("https://buffer-media-uploads.s3.amazonaws.com/") ? film : null;
+}
 
 export async function chargerTableau(): Promise<Donnees> {
   const aujourdhui = jourParis(new Date());
@@ -114,7 +118,7 @@ export async function chargerTableau(): Promise<Donnees> {
       const projet = projetDuCanal(p.canal)?.cle ?? null;
       const jour = jourParis(new Date(p.date));
       const siens = parPublication.get(p.id) ?? [];
-      const v: Video = { id: p.id, projet, reseau: p.reseau, titre: titre(p.texte), date: p.date, jour, vignette: p.vignette, lien: p.lien, vues: Math.max(0, ...siens.map((r) => r.vues)) };
+      const v: Video = { id: p.id, projet, reseau: p.reseau, titre: titreVideo(p.texte), date: p.date, jour, vignette: p.vignette, film: filmDe(p.vignette), lien: p.lien, vues: Math.max(0, ...siens.map((r) => r.vues)) };
       if (p.statut === "scheduled") {
         if (p.maj_le === derniereLecture && Date.parse(p.date) > Date.now()) d.avenir.push(v);
         continue;

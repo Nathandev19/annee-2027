@@ -408,8 +408,10 @@ async function tableau(navigateur, { etat }) {
     post("vieille", "La vieille vidéo #astro", 10500, -20),
     post("neuve", "La vidéo neuve 👀 #astro", 1200, -2),
     post("inconnue", "Pas à moi", 77, -5, "c2"),
-    post("bientot", "Celle de demain", 0, 1),
+    post("bientot", "Tu es dans le top 3 ? Et les Poissons, on en parle en commentaire. #amour", 0, 1),
   ];
+  const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
+  etat.buffer.posts[3].assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
   // Déjà relevées avant : la vieille à 10 000 vues il y a deux jours, la neuve à 200 hier.
   etat.tables.releves.push(
     { publication_id: "vieille", jour: jour(-2), vues: 10000 },
@@ -423,6 +425,10 @@ async function tableau(navigateur, { etat }) {
   ];
 
   const { contexte, page, erreurs } = await ouvrir(navigateur);
+  let rendreFilm;
+  const attente = new Promise((r) => (rendreFilm = r));
+  await page.route("https://buffer-media-uploads.s3.amazonaws.com/**", async (r) => { await attente; await r.fulfill({ status: 200, contentType: "video/mp4", body: "" }); });
+  await page.route("https://images.buffer.com/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 16"/>' }));
   await page.goto(`${SITE}/admin/tableau`);
   assert.equal(await page.getByRole("heading", { name: "Tes vidéos" }).count(), 0, "le tableau s'ouvre sans mot de passe");
   await page.getByPlaceholder("Mot de passe").fill(MDP_ADMIN);
@@ -438,6 +444,10 @@ async function tableau(navigateur, { etat }) {
   const titres = await page.locator(".couv p").allInnerTexts();
   assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "Pas à moi"], "titres nettoyés, les plus vues d'abord");
   assert.equal(await page.locator(".semaine .c").count(), 1, "la vidéo programmée manque au calendrier");
+  // Couverture prise dans la vidéo, et celle de Buffer si le fichier n'est plus là.
+  assert.equal(await page.locator(".semaine video").getAttribute("src"), `${film}#t=2`);
+  rendreFilm();
+  await page.locator(".semaine .c img").waitFor();
   assert.match(await page.locator(".fil").innerText(), /Nouvelle vente, 6,99 €/);
   const trace = await page.locator(".graphe path").last().boundingBox();
   assert.ok(trace.width > 300 && trace.height > 100, "la courbe est écrasée");
