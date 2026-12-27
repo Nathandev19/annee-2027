@@ -42,14 +42,13 @@ export default async function Accueil({
         </div>
 
         <section className="hero centre">
-          {avant2027 > 0 && (
-            <p className="compte">{avant2027 === 1 ? "2027 commence demain" : `2027 commence dans ${avant2027} jours`}</p>
-          )}
+          <p className="offert">Ton portrait 2027 offert</p>
           <h1>{signe ? <><span className="accent-or">{signe}</span>, que te réserve 2027&nbsp;?</> : <>Que te réserve <span className="accent-or">2027</span>&nbsp;?</>}</h1>
-          <p>Ton chiffre de l'année, tes mois forts et ton <span className="accent-or">mois clé</span>, calculés avec ta date de naissance.</p>
+          <p>{signe ? "Lis-le tout de suite, sans payer ni laisser d'email." : "Touche ton signe : ton portrait s'affiche tout de suite, sans payer ni laisser d'email."}</p>
         </section>
 
-        <Parcours prix={PRIX_AFFICHE} erreur={erreur} annule={!!annule} signeInitial={signe} />
+        <Parcours prix={PRIX_AFFICHE} erreur={erreur} annule={!!annule} signeInitial={signe}
+          compte={avant2027 > 1 ? `2027 commence dans ${avant2027} jours` : avant2027 === 1 ? "2027 commence demain" : undefined} />
 
         <section className="bloc decouvrir">
           <h2>Ce que tu découvres</h2>
@@ -60,6 +59,7 @@ export default async function Accueil({
             <div>
               <p className="etiquette">Gratuit, tout de suite</p>
               <ul className="inclus">
+                <li>Le portrait 2027 de ton signe</li>
                 <li>Ta carte 2027 à capturer</li>
                 <li>Ton chiffre de l'année et ce qu'il annonce</li>
                 <li>Ta courbe d'énergie sur 12 mois</li>
@@ -93,7 +93,7 @@ export default async function Accueil({
           <p>
             Ton signe vient de ton jour de naissance. Ton chemin de vie et ton année personnelle se calculent en additionnant les
             chiffres de ta date de naissance, selon la numérologie classique. Chaque mois de 2027 a ensuite son propre chiffre, qui
-            donne sa couleur et ton niveau d'énergie. Le rapport est écrit à partir de tout ça, pour toi.
+            donne sa couleur et ton niveau d'énergie. Dans le portrait offert, les dates viennent du passage réel des planètes en 2027. Le rapport est écrit à partir de tout ça, pour toi.
           </p>
         </section>
 

@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Titre; font-weight: 900; src: url(polices/fraunces-latin-900-normal.woff2); }
+@font-face { font-family: Titre; font-weight: 900; font-style: italic; src: url(polices/fraunces-latin-900-italic.woff2); }
+@font-face { font-family: Rond; font-weight: 800; src: url(polices/nunito-latin-800-normal.woff2); }
+@font-face { font-family: Rond; font-weight: 900; src: url(polices/nunito-latin-900-normal.woff2); }
+html,body { margin:0; background:#000; } #v { position:relative; width:1080px; height:1920px; overflow:hidden; }
+svg { position:absolute; inset:0; } text { font-family:Rond; font-weight:900; }
+.t { font-family:Titre; } .i { font-family:Titre; font-style:italic; }
+</style></head><body><div id="v"></div>
+<script src="../constellations.js"></script><script src="perso.js"></script><script src="scenes.js"></script>
+<script>
+let M;
+window.charger = async (p) => { M = await (await fetch('file://' + p)).json(); await Promise.all(['900 40px Titre', 'italic 900 40px Titre', '900 40px Rond', '800 40px Rond'].map(f => document.fonts.load(f))); return M.duree; };
+function sousTitres(t) {
+  let i = -1; M.mots.forEach((m, j) => { if (t >= m.a - 0.04) i = j; });
+  if (i < 0 || t > M.mots[i].b + 0.5) return '';
+  const m = M.mots[i], ph = M.mots.filter(x => x.s === m.s);
+  // Groupes de trois mots au plus, coupés aussi à la ponctuation.
+  const gr = [[]]; ph.forEach(x => { let g = gr[gr.length - 1]; if (g.length && (g.map(y => y.mot).join(' ') + ' ' + x.mot).length > 20) gr.push(g = []); g.push(x); if (g.length === 3 || /[,.…?!]$/.test(x.mot)) gr.push([]); });
+  if (gr.at(-1).length === 0) gr.pop();
+  const g = gr.find(g => g.includes(m)), k = saute((t - g[0].a + 0.06) * 1.6);
+  return `<div style="position:absolute;left:80px;right:130px;top:1425px;text-align:center;font:900 82px/1.1 Rond;transform:scale(${0.85 + 0.15 * k})">` + g.map(x => `<span style="color:${x === m ? '#ffd23f' : '#fff'};-webkit-text-stroke:16px #1a1033;paint-order:stroke fill">${x.mot}</span>`).join(' ') + '</div>';
+}
+window.rendre = (t) => {
+  N = 0; let si = M.scenes.findIndex(s => t >= s.a && t < s.b); if (si < 0) si = M.scenes.length - 1;
+  const sc = M.scenes[si], lt = t - sc.a, ms = M.mots.filter(m => m.s === si);
+  const T = (mot, n = 0) => { const r = ms.filter(m => m.mot.toLowerCase().startsWith(mot.toLowerCase()))[n]; if (!r) throw Error(sc.id + ' : mot absent ' + mot); return r.a; };
+  // Petite secousse d'entrée : la scène arrive un peu trop grande et se pose.
+  const z = (si ? 1 + 0.07 * (1 - ease(lt / 0.3)) : 1) + 0.035 * lt / (sc.b - sc.a);
+  document.getElementById('v').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${DEFS}<g transform="translate(540 900) scale(${z}) translate(-540 -900)">${SCENES[sc.id](t, lt, T, sc)}</g></svg>`
+    + (sc.id === 'site' ? '' : `<div style="position:absolute;left:0;right:0;top:1640px;text-align:center;font:800 32px Rond;color:#fff;opacity:.75;text-shadow:0 2px 8px #0008">ton2027.app</div>`) + sousTitres(t);
+};
+</script></body></html>

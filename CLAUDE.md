@@ -8,7 +8,7 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 
 - Un rapport personnel sur l'année 2027 (signe solaire + numérologie), vendu **6,99 €, une seule fois, sans abonnement**. Livré à l'écran et par email, avec un PDF, en 2 minutes environ.
 - Le public vient surtout de TikTok, sur téléphone. Tout se conçoit et se vérifie d'abord sur un écran de téléphone.
-- Parcours : choix du signe, prénom, date de naissance, signe révélé, envie, situation amoureuse, calcul, aperçu gratuit, paiement Stripe, rapport. Sous l'offre, un aperçu gratuit par email pour ceux qui n'achètent pas.
+- Parcours : choix du signe, portrait 2027 du signe offert tout de suite (sans email), prénom, date de naissance, signe révélé, envie, situation amoureuse, calcul, aperçu gratuit, paiement Stripe, rapport. Sous l'offre, un aperçu gratuit par email pour ceux qui n'achètent pas.
 - On juge un changement à ce qui fait acheter, chiffres de `/admin` à l'appui, pas au goût. Pas de conclusion sur une poignée de visiteurs.
 
 ## Limites à ne jamais franchir
@@ -36,6 +36,7 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 | Carte 2027, courbe, constellations | `app/Composants.tsx` |
 | Page du rapport et attente | `app/rapport/[sessionId]/`, `app/VueRapport.tsx` |
 | PDF | `lib/pdf.tsx`, polices dans `polices/` |
+| Portraits 2027 offerts des 12 signes (écrits à l'avance) | `lib/portraits.ts` |
 | Calculs du signe et de la numérologie (sans IA) | `lib/astro.ts` |
 | Consigne donnée à l'IA et format du rapport | `lib/report.ts` |
 | Commande : génération, email, reprise après erreur | `lib/commande.ts` |

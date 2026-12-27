@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const TZ = "Europe/Paris";
 const TUNNEL: [string, string][] = [
   ["accueil", "Arrivée sur le site"],
+  ["portrait", "Lit le portrait de son signe"],
   ["prenom", "Commence le quiz (prénom)"],
   ["date", "Date de naissance"],
   ["signe", "Voit son signe"],
