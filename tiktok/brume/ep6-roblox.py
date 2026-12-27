@@ -104,15 +104,15 @@ S0 = (0.0, -50.0)
 def soulier0(c, **k): return dict({"type": "chaussure", "pos": [S0[0] * M, S0[1] * M, 0.24], "cap": 158, "taille": 1.5, "couleur": ORANGE, "caillou": c}, **k)
 fond0 = lambda d=1.2: [marche(lea, -1.1, -57.0, "sourire", d=d), marche(remy, 1.4, -59.0, "sourire", d=d), papi(pos=st(2.6, -54.5), cap=110, expr="curieux")]
 # 0 : première image : une basket au milieu de la rue, un caillou dedans qui bouge déjà
-PL(0, 0, J, J, C((0.62, -52.55, 4.5), (-0.08, -50.2, 0.95), (0.5, -52.15, 4.1), f=27), [ben(pos=st(-1.6, -45.4), cap=170, expr="inquiet"), dex(pos=st(1.7, -44.4), cap=190, expr="surpris")], props=[soulier0(K((0, 0.28), (0.5, 0.42), (1, 0.46)))])
+PL(0, 0, J, J, C((0.6, -53.5, 4.0), (0.0, -50.1, 1.35), (0.5, -53.0, 3.8), f=27), [ben(pos=st(0.1, -47.3), cap=178, expr=[[0, "curieux"], [0.3, "surpris-bas"]], tete=[-14, 0, 0], sans_cartable=True), marche(lea, -1.9, -42.5, "sourire"), marche(dex, 1.7, -41.0, "curieux")], props=[soulier0(K((0, 0.5), (0.35, 0.72), (0.5, 0.62), (0.8, 0.8), (1, 0.7)))])
 # 1 : deux copains qui se tournent le dos : l'un boude, l'autre sait qu'il a tort
 PL(0, 1, J, J, cam(0.0, -46.0, 180, d=5.2, az=8, h=4.8, vh=3.3, f=26, fs=0, d2=4.8),
    [ben(pos=st(-0.62, -46.0), cap=150, expr=[[0, "gene"], [0.5, "triste-bas"]], tete=K((0, [0, 0, 0]), (0.6, [-16, 0, 10])), souliers=ORANGE, grosses={"Left Leg": 1.2}, bosse=0.5),
     dex(pos=st(0.62, -46.0), cap=205, expr=[[0, "colere"], [0.6, "furieux"]], bras=CROISE, tete=[6, 0, -16]), marche(malo, -1.9, -41.5, "sourire", d=-1.2), marche(lea, 1.9, -40.5, "curieux", d=-1.2)])
 # 2 : le caillou gonfle d'un coup, les lacets s'écartent
 f2 = fr(BORNES[0][2], T(0, "pousse"))
-PL(0, 2, J, J, C((0.5, -52.3, 4.2), (-0.08, -50.2, 1.15), (0.42, -52.05, 4.0), f=27), [ben(pos=st(-1.4, -45.6), cap=175, expr=[[0, "inquiet"], [f2, "choc"]], saut=[0.2, 1.4]), dex(pos=st(1.5, -44.8), cap=190, expr="choc")],
-   props=[soulier0(K((0, 0.46), (f2, 0.5), (f2 + 0.14, 1.15), (f2 + 0.3, 0.98), (1, 1.1))), eclat([1.6, S0[1] * M - 1.6, 3.2], f2 + 0.05, 1.0), poussiere([0, S0[1] * M, 0.4], f2 + 0.02, 12, 0.5)])
+PL(0, 2, J, J, C((0.55, -53.1, 3.9), (0.0, -50.1, 1.5), (0.45, -52.7, 3.8), f=27), [ben(pos=st(0.1, -47.3), cap=178, expr=[[0, "inquiet"], [f2, "choc"]], tete=[-12, 0, 0], sans_cartable=True, saut=[f2 + 0.04, 1.6]), marche(dex, 1.6, -42.0, "surpris")],
+   props=[soulier0(K((0, 0.6), (f2, 0.66), (f2 + 0.14, 1.15), (f2 + 0.3, 0.98), (1, 1.1))), eclat([1.6, S0[1] * M - 1.6, 3.2], f2 + 0.05, 1.0), poussiere([0, S0[1] * M, 0.4], f2 + 0.02, 12, 0.5)])
 
 # ================= 1 « Chaque jour, il grossit. Et si tu attends trop, la chaussure ne s'enlève plus. Jamais. »
 scene(1, "Et", "la", "Jamais")
@@ -123,15 +123,15 @@ PL(1, 0, J, J, C10, [dame(pos=va(0.3, -44.6, 0.3, -46.3), lineaire=True, boite="
    props=[etiq(C10, "JOUR 1", 0.0, fin=0.33, px=130, k=0.5), etiq(C10, "JOUR 20", 0.35, fin=0.66, px=130, k=0.5), etiq(C10, "JOUR 90", 0.68, px=130, k=0.5)])
 # 4 : assise sur le banc de la rue, elle tire sur sa chaussure énorme
 BR = (-3.75, -44.0)     # banc de la Grand-Rue, contre les façades de gauche (on s'y assoit vers la droite)
-def dame_banc(**k): return dame(**dict(dict(pos=st(-3.55, -44.0), cap=-90, assis=True, z=0.1, grosses={"Right Leg": 2.5}), **k))
+def dame_banc(**k): return dame(**dict(dict(pos=st(-3.55, -44.0), cap=-90, assis=True, z=0.1, jambes={"Right Leg": [64, 0, 0]}, grosses={"Right Leg": 2.2}), **k))
 PL(1, 1, J, J, C((0.6, -45.2, 5.0), (-2.7, -44.0, 3.0), (0.2, -45.0, 4.8), f=28), [dame_banc(expr=[[0, "concentre"], [0.6, "colere"]], bras={"Left Arm": K((0, [70, 0, -6]), (0.5, [50, 0, -6]), (1, [74, 0, -6])), "Right Arm": K((0, [70, 0, 6]), (0.5, [50, 0, 6]), (1, [74, 0, 6]))}, penche=K((0, 14), (0.5, -4), (1, 14)))],
    props=[eclat([-6.0, -44.6 * M, 3.4], 0.45, 0.8)])
 # 5 : le livreur et le papi tirent aussi : rien ne vient
-PL(1, 2, J, J, C((0.9, -49.0, 6.2), (-2.15, -44.0, 2.7), (0.7, -48.6, 6.0), f=26),
+PL(1, 2, J, J, C((1.5, -48.2, 7.8), (-2.0, -44.0, 2.7), (1.3, -47.8, 7.5), f=25),
    [dame_banc(expr="choc", bras={"Left Arm": [-10, 0, 40], "Right Arm": [-10, 0, -40]}, penche=-6), livreur(pos=va(-1.9, -44.1, -1.75, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 6), (0.4, -14), (0.7, 0), (1, -16))),
     papi(pos=va(-0.85, -44.1, -0.62, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 4), (0.45, -14), (0.75, 0), (1, -18)))], props=[poussiere([-1.9 * M, -44.1 * M, 0.3], 0.35, 10, 0.4)])
 # 6 : « Jamais. » : elle s'est résignée, un pigeon s'est posé sur la chaussure
-PL(1, 3, J, J, C((0.7, -48.5, 5.9), (-2.6, -44.0, 2.9), (0.4, -48.0, 5.7), f=27), [dame_banc(expr=[[0, "soupir"], [0.5, "triste"]], bras=CROISE, tete=[-6, 0, 12])], props=[{"type": "pigeon", "pos": [-7.6, -44.12 * M, 4.2], "cap": -150, "taille": 0.8}])
+PL(1, 3, J, J, C((0.5, -47.9, 7.2), (-2.7, -44.0, 2.8), (0.3, -47.5, 7.0), f=27), [dame_banc(expr=[[0, "soupir"], [0.5, "triste"]], bras=CROISE, tete=[-6, 0, 12])], props=[{"type": "pigeon", "pos": [-7.6, -44.12 * M, 4.2], "cap": -150, "taille": 0.8}])
 
 # ================= 2 « Alors ici, on regarde les pieds avant de dire bonjour. »
 scene(2, "avant")
@@ -157,7 +157,7 @@ PL(3, 1, J, J, C((2.6, -40.6, 4.8), (0.2, -49.0, 3.4), (1.5, -39.6, 4.4), (-0.4,
    props=[feuilles(0.2, -46.0, dims=(12.0, 20.0, 6.0), n=10)])
 # 11 : de près, très fier : « C'est pour la planète ! »
 C11 = cam(0.0, -46.0, 200, d=4.3, az=26, h=5.6, vh=4.5, f=27, fs=0, d2=4.0, dr=-0.15)
-PL(3, 2, J, J, C11, [maire(pos=st(0.0, -46.0), cap=200, parle=True, expr=[[0, "fier"], [0.55, "sourire"]], tete=[0, 0, 14], **TROT)], props=[dit(C11, "Pour la planète !", 0.32, sy=0.78, D=10.0, px=100)])
+PL(3, 2, J, J, C11, [maire(pos=st(0.0, -46.0), cap=200, parle=True, expr=[[0, "fier"], [0.55, "sourire"]], tete=[0, 0, 14], **TROT)], props=[dit(C11, "Pour la planète !", 0.32, sy=0.76, D=10.0, px=88, larg=0.8)])
 
 # ================= 4 « Les deux sœurs de la mercerie sont fâchées depuis 1994. Elles n'ont pas passé la porte depuis. »
 scene(4, "fâchées", "Elles")
@@ -276,7 +276,7 @@ C38 = cam(-0.4, -29.2, 180, d=4.5, az=4, h=4.5, vh=3.5, f=27, fs=0, d2=4.2)
 PL(11, 2, J, MATIN, C38, [tom(pos=st(*GT), cap=-145, expr=[[0, "espoir"], [0.6, "timide-g"]], tete=[0, 0, -18]), lou(pos={"cles": [[0, st(1.9, -30.6)], [0.7, st(*GL)], [1, st(*GL)]]}, cap=145, expr=[[0, "joie"], [0.65, "surpris"]])], props=[GRILLE])
 # 39 : de près : « T'as rien à me dire ? »
 C39 = cam(*GT, 215, d=2.9, az=-6, h=4.7, vh=3.9, f=30, fs=3.2, d2=2.6)
-PL(11, 3, J, MATIN, C39, [tom(pos=st(*GT), cap=215, parle=True, expr=[[0, "espoir"], [0.6, "inquiet"]], tete=[0, 0, 4])], props=[GRILLE, dit(C39, "T'as rien à me dire ?", 0.04, sy=0.78, D=6.6, px=92)])
+PL(11, 3, J, MATIN, C39, [tom(pos=st(*GT), cap=215, parle=True, expr=[[0, "espoir"], [0.6, "inquiet"]], tete=[0, 0, 4])], props=[GRILLE, dit(C39, "T'as rien à me dire ?", 0.04, sy=0.76, D=6.6, px=84, larg=0.82)])
 
 # ================= 12 « Moi, je réponds : Si. T'es en retard. »
 scene(12, "T'es")
@@ -319,7 +319,7 @@ PUB = lambda: clones([("lea", XC - 2.6, -5.0, -90), ("ben", XC - 2.5, -6.2, -90)
 C47 = C((XC + 0.2, -17.6, 5.6), (XC, -7.5, 3.9), (XC + 0.1, -16.2, 4.9), f=24)
 # 47 : la course : trois équipes, Lou en tête
 PL(15, 0, J, J, C47, [lou(pos=va(XC, -3.4, XC, -7.4), lineaire=True, court=True, expr="determine", main_d="temoin", **SP), dex(pos=va(XC - 1.2, -3.2, XC - 1.2, -6.6), lineaire=True, court=True, expr="concentre", **SP), malo(pos=va(XC + 1.2, -3.0, XC + 1.2, -6.4), lineaire=True, court=True, expr="concentre", **SP), sport(pos=st(XC + 2.6, -10.0), cap=100, expr="joie", bras=JOIE), lea(pos=st(XC - 2.6, -9.0), cap=-90, expr="joie", saut=[0.3, 2.2], bras=JOIE), ben(pos=st(XC + 2.6, -9.0), cap=90, expr="joie", saut=[0.3, 1.9])],
-   props=PISTE + PUB() + [ARR, etiq(C47, "LUNDI", 0.05, px=120, k=0.4, sy=0.28)])
+   props=PISTE + PUB() + [ARR, etiq(C47, "LUNDI", 0.05, px=120, k=0.36, sy=0.17)])
 # 48 : Lou tend le témoin à Tom
 f48 = 0.62
 PL(15, 1, J, J, C((XC + 2.7, -13.0, 4.6), (XC, -9.3, 3.3), (XC + 2.5, -12.6, 4.5), f=27), [tom(pos=st(XC, -10.0), cap=205, expr=[[0, "inquiet-g"], [0.6, "determine"]], tete=[0, 0, 10], bras={"Right Arm": K((0, [-20, 0, 0]), (f48, [-56, 0, 0]))}, penche=6, **SP), lou(pos=va(XC + 0.15, -7.4, XC + 0.1, -8.8), cap=180, court=True, main_d="temoin", expr=[[0, "determine"], [0.6, "joie"]], bras={"Right Arm": K((0, [40, 0, 0]), (f48, [82, 0, 0]))}, **SP), dex(pos=va(XC - 1.2, -7.6, XC - 1.2, -9.4), lineaire=True, court=True, expr="concentre", **SP)], props=PISTE + PUB())
@@ -477,13 +477,13 @@ PL(29, 1, J, J, C((1.7, -38.6, 4.4), (0.1, -44.0, 3.0), (1.4, -37.6, 4.3), (0.1,
    [lou(pos=va(0.0, -44.6, 0.2, -42.6), lineaire=True, boite="Left Leg", grosses=GG(), bosse=0.6, sans_cartable=True, expr=[[0, "determine"], [0.35, "choc"], [0.6, "triste"]])])
 # 94 : clonc : la chaussure s'écrase sur les pavés
 def tombe(f0=0.3, h=0.8): return K((0, h), (f0, 0.0), (1, 0.0))
-def clonc(x, y, az, texte, sx, h=2.2, d=1.9):
-    c = cam(x, y, 180, d=d, az=az, h=h, vh=0.7, f=28, fs=0, d2=d - 0.15)
-    return c, [lou(pos=st(x, y), cap=180, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(), jambes={"Left Leg": K((0, [22, 0, 0]), (0.3, [0, 0, 0]))})], [dit(c, texte, 0.28, sx=sx, sy=0.7, D=4.6, px=140), poussiere([x * M + 1.2, y * M - 1.0, 0.3], 0.28, 16, 0.55)]
-c, p, q = clonc(0.0, -44.5, -34, "CLONC !", 0.0); PL(29, 2, J, J, c, p, props=q)
+def clonc(x, y, az, texte, sx, h=3.2, d=3.7):
+    c = cam(x + 0.28, y, 180, d=d, az=az, h=h, vh=1.9, f=28, fs=0, d2=d - 0.3)
+    return c, [lou(pos=st(x, y), cap=180, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(), jambes={"Left Leg": K((0, [22, 0, 0]), (0.3, [0, 0, 0]))})], [dit(c, texte, 0.28, sx=sx, sy=0.72, D=4.6, px=130, larg=0.44), poussiere([x * M + 1.2, y * M - 1.0, 0.3], 0.28, 16, 0.55)]
+c, p, q = clonc(0.0, -44.5, -26, "CLONC !", 0.5); PL(29, 2, J, J, c, p, props=q)
 # 95 : clonc : les volets s'ouvrent, la dame chic et le livreur sursautent
 PL(29, 3, J, J, C((1.4, -41.0, 6.4), (0.0, -47.0, 2.4), (1.2, -41.4, 6.2), f=25), [lou(pos=st(0.0, -46.6), cap=0, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(0.25), jambes={"Left Leg": K((0, [22, 0, 0]), (0.25, [0, 0, 0]))}), dame(pos=st(-1.7, -47.6), cap=-60, grosses={"Right Leg": 2.4}, expr=[[0, "curieux"], [0.25, "choc"]], saut=[0.35, 1.5]), livreur(pos=st(1.7, -48.0), cap=60, expr=[[0, "sourire"], [0.25, "choc"]], saut=[0.35, 1.5])], props=[bulle("CLONC !", [0.3 * M, -46.8 * M, 8.2], 4.0, -1, 0.24, px=140), poussiere([-1.0, -46.4 * M, 0.3], 0.25, 14, 0.5)])
-c, p, q = clonc(0.0, -50.0, 30, "CLONC !", 0.0, h=1.5, d=1.75); PL(29, 4, J, J, c, p, props=q)
+c, p, q = clonc(0.0, -50.0, 22, "CLONC !", 0.5, h=2.4, d=3.4); PL(29, 4, J, J, c, p, props=q)
 # 97 : toute la rue, immobile, lui regarde les pieds
 PL(29, 5, J, J, CK((0, (0.5, -40.0, 8.0), (0.0, -48.0, 1.8)), (1, (0.4, -41.6, 6.6), (0.0, -48.4, 1.6)), f=24), [lou(pos=va(0.0, -48.2, 0.0, -47.4), lineaire=True, boite="Left Leg", grosses=GG(), bosse=0.7, sans_cartable=True, expr=[[0, "gene"], [0.5, "triste-bas"]]), maire(pos=st(-1.7, -46.4), cap=-120, expr="surpris-bas", **{k: v for k, v in TROT.items()}), dame(pos=st(1.6, -46.8), cap=110, grosses={"Right Leg": 2.4}, expr="triste-bas", tete=BAS), livreur(pos=st(2.0, -49.0), cap=80, expr="surpris", tete=BAS), facteur(pos=st(-1.9, -49.6), cap=-70, expr="inquiet", tete=BAS), papi(pos=st(-1.2, -52.0), cap=-30, expr="inquiet", tete=BAS), marchand(pos=st(1.2, -52.2), cap=30, expr="surpris", tete=BAS)])
 
@@ -518,7 +518,7 @@ PL(31, 2, MAISON, J, C103, [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], 
 scene(32, ("J'ai", 1), ("J'ai", 2), "Et", "Pardon")
 PL(32, 0, MAISON, J, camS(LD[0], LD[1], 170, d=3.5, az=14, h=6.0, vh=4.2, f=32, fs=0, d2=3.2), [louG(cap=170, expr=[[0, "gene"], [0.4, "triste"], [0.8, "determine"]], tete=K((0, [-20, 0, 0]), (0.7, [2, 0, 0])), bras={"Left Arm": [6, 0, 4], "Right Arm": [6, 0, -4]})], porte=100)
 # 105 : la basket bleue, encore une fois, vers la fontaine
-PL(32, 1, J, S, CK((0, (1.7, -11.0, 4.6), (-0.6, -6.8, 5.2)), (1, (1.4, -10.4, 5.0), (-0.2, -5.8, 3.4)), f=27), [lou1(pos=st(-1.7, -9.0), cap=-35, expr="rire", bras={"Right Arm": [70, 0, 0]}, penche=12), tom0(pos=st(0.75, -9.0), cap=30, nus=["Right Leg"], expr="choc", bras={"Right Arm": [120, 0, 0], "Left Arm": [120, 0, 0]})],
+PL(32, 1, J, S, CK((0, (0.3, -13.0, 5.4), (-0.35, -7.0, 4.9)), (1, (0.3, -12.4, 5.8), (-0.1, -6.0, 3.6)), f=25), [lou1(pos=st(-1.7, -9.0), cap=-35, expr="rire", bras={"Right Arm": [70, 0, 0]}, penche=12), tom0(pos=st(1.0, -8.4), cap=60, nus=["Right Leg"], expr="choc", tete=[0, 0, 0], bras={"Right Arm": [120, 0, 0], "Left Arm": [120, 0, 0]})],
    props=[FONT, {"type": "chaussure", "pos": [-1.0 * M, -8.0 * M, 7.0], "couleur": BLEU, "taille": 0.95, "trajet": {"cles": [[0, [-1.15 * M, -8.2 * M, 7.2]], [0.4, [-0.75 * M, -7.3 * M, 8.5]], [0.8, [-0.33 * M, -5.98 * M, 1.9]], [1, [-0.33 * M, -5.98 * M, 0.6]]]}, "tourne": K((0, [0, 0, 0]), (0.8, [320, 90, 60]))}, {"type": "gerbe", "pos": [-0.33 * M, -5.98 * M, 1.7], "apparait": 0.8, "n": 26, "force": 1.1}])
 # 106 : la cour qui rit, Tom au milieu
 PL(32, 2, J, S, C((0.2, -13.4, 4.6), (0.0, -8.6, 3.3), (0.1, -12.6, 4.6), f=27), [tom0(pos=st(0.0, -9.6), cap=180, nus=["Right Leg"], expr=[[0, "gene"], [0.5, "triste"]], tete=K((0, [0, 0, 20]), (0.4, [0, 0, -20]), (0.8, [-10, 0, 0]))), lou1(pos=st(-1.2, -8.2), cap=-155, expr="rire", bras=JOIE, saut=[0.3, 2.0])] + RIEURS(), props=[FONT] + FOULE13)
@@ -569,7 +569,7 @@ scene(35, "j'en", "Toutes", "Elles", "Maintenant")
 PL(35, 0, MAISON, MATIN, CC((1.6, -22.0, 5.6), (-0.4, -5.6, 3.7), (1.4, -20.8, 5.4), f=27), [lou1(pos=[[-6.0, -8.0], [-1.6, -6.2]], cap=-125, sans_cartable=True, boites=2, expr="joie", bras={"Left Arm": [64, 0, 0], "Right Arm": [64, 0, 0]}), tom(pos=[2.0, -4.6], cap=110, expr=[[0, "curieux-d"], [0.5, "surpris"]], sans_cartable=True, boite=None)], porte=100)
 # 118 : trois paires, bien rangées
 SH = lambda k, c, ap: [{"type": "chaussure", "pos": [-2.5 + k * 2.5 + s * 0.56, -7.0, 0.26], "cap": 180 + s * 4, "taille": 0.82, "couleur": c, "apparait": ap} for s in (-1, 1)]
-PL(35, 1, MAISON, MATIN, CC((0.0, -22.4, 7.0), (0.0, -6.0, 1.3), (0.0, -21.0, 6.6), f=26), [lou1(pos=[-2.0, -2.9], cap=172, sans_cartable=True, expr="fier", bras=HANCHES), tom(pos=[2.0, -2.9], cap=188, sans_cartable=True, boite=None, expr=[[0, "surpris-bas"], [0.6, "emerveille-bas"]])], porte=100, props=SH(0, "#e2574c", 0.06) + SH(1, ORANGE, 0.28) + SH(2, "#57a773", 0.5))
+PL(35, 1, MAISON, MATIN, CC((0.0, -22.4, 7.0), (0.0, -6.0, 1.3), (0.0, -21.0, 6.6), f=25), [lou1(pos=[-2.0, -2.9], cap=172, sans_cartable=True, expr="fier", bras=HANCHES), tom(pos=[2.0, -2.9], cap=188, sans_cartable=True, boite=None, expr=[[0, "surpris-bas"], [0.6, "emerveille-bas"]])], porte=100, props=SH(0, "#e2574c", 0.06) + SH(1, ORANGE, 0.28) + SH(2, "#57a773", 0.5))
 # 119 : toutes neuves : ça brille
 PL(35, 2, MAISON, MATIN, CC((2.6, -12.0, 2.6), (0.1, -7.0, 0.9), (2.3, -11.5, 2.5), f=29), [], porte=100, props=SH(1, ORANGE, 0.0) + SH(2, "#57a773", 0.0) + SH(0, "#e2574c", 0.0) + [eclat([0.5, -8.6, 2.2], 0.1, 0.7, 0.4), eclat([1.6, -8.4, 1.5], 0.4, 0.5, 0.4)])
 # 120 : elles lui vont pile
@@ -589,49 +589,49 @@ PL(37, 0, J, MATIN, C((1.4, -28.0, 5.4), (0.1, -37.5, 2.8), (1.2, -28.8, 5.1), f
 
 # ================= 38 « Je l'ai attendu à la grille. T'as rien à me dire ? »
 scene(38, "T'as")
-PL(38, 0, J, MATIN, C((1.5, -37.6, 5.4), (-0.9, -28.4, 3.6), (1.1, -36.0, 4.8), f=26), [lou1(pos=st(*PIL), cap=178, expr=[[0, "sourire"], [0.5, "malicieux-g"]], bras=CROISE, tete=K((0, [0, 0, 0]), (0.5, [0, 0, 24]))), tom2(pos=va(1.5, -33.4, 0.9, -31.6), lineaire=True, boite="Left Leg", expr="gene")], props=[GRILLE, feuilles(-0.4, -30.0, dims=(14.0, 8.0, 10.0), n=8)])
+PL(38, 0, J, MATIN, C((1.3, -38.4, 5.4), (-0.55, -28.4, 3.6), (0.9, -36.8, 4.8), f=25), [lou1(pos=st(*PIL), cap=178, expr=[[0, "sourire"], [0.5, "malicieux-g"]], bras=CROISE, tete=K((0, [0, 0, 0]), (0.5, [0, 0, 24]))), tom2(pos=va(1.5, -33.4, 0.9, -31.6), lineaire=True, boite="Left Leg", expr="gene")], props=[GRILLE, feuilles(-0.4, -30.0, dims=(14.0, 8.0, 10.0), n=8)])
 C126 = cam(*PIL, 196, d=3.1, az=6, h=4.6, vh=3.8, f=29, fs=0, d2=2.6)
-PL(38, 1, J, MATIN, C126, [lou1(pos=st(*PIL), cap=196, parle=True, expr=[[0, "malicieux"], [0.6, "clin"]], bras=CROISE, tete=K((0, [0, 0, 8]), (0.6, [4, 6, 0])))], props=[GRILLE, dit(C126, "T'as rien à me dire ?", 0.03, sy=0.8, D=7.0, px=92)])
+PL(38, 1, J, MATIN, C126, [lou1(pos=st(*PIL), cap=196, parle=True, expr=[[0, "malicieux"], [0.6, "clin"]], bras=CROISE, tete=K((0, [0, 0, 8]), (0.6, [4, 6, 0])))], props=[GRILLE, dit(C126, "T'as rien à me dire ?", 0.03, sy=0.75, D=7.0, px=80, larg=0.8)])
 
-# ---- bande-son : même recette que l'ép. 5 (un son par action visible, niveaux en LUFS, aucune ambiance en boucle) ; S(plan, fraction du plan, son, niveau, ton)
+# ---- bande-son : même recette que l'ép. 5 (un son par action visible, niveaux en LUFS, aucune ambiance en boucle) ; SO(plan, fraction du plan, son, niveau, ton)
 AVANCE = {"bulle": 0.12, "bulle2": 0.05}   # sons dont le sommet arrive après le début : ils partent un peu plus tôt
-def S(i, frac, son, niveau=-27, ton=0):
+def SO(i, frac, son, niveau=-27, ton=0):
     d = dict(plan=i, frac=frac, son=son, niveau=niveau)
     if ton: d["ton"] = ton
     if son in AVANCE: d["avance"] = AVANCE[son]
     return d
-SONS = [S(0, 0.08, "bloop", -28), S(1, 0.3, "question2", -29), S(2, 0.42, "bulle2", -27), S(2, 0.62, "rebond", -28.5),              # le caillou bouge, les copains fâchés, il gonfle
-        S(3, 0.02, "etiquette", -28), S(3, 0.35, "etiquette", -28, 2), S(3, 0.68, "etiquette", -27, 4),                                # JOUR 1, 20, 90
-        S(4, 0.45, "froisse", -29.5), S(5, 0.35, "oups2", -28),                                                                       # on tire ; « Jamais »
-        S(7, 0.55, "bulle", -29), S(8, 0.55, "rebond", -28, -3), S(9, 0.25, "souffle3", -29.5), S(10, 0.32, "bulle", -29), S(10, 0.6, "clin2", -28.5),   # « Bonjour ! », le maire
-        S(11, 0.5, "etiquette", -27), S(12, 0.4, "question2", -29, -3), S(13, 0.45, "bong", -28.5),                                   # « 1994 », les deux sœurs coincées
-        S(14, 0.3, "bulle", -29.5), S(15, 0.3, "bulle", -29.5, 3), S(16, 0.6, "tinte2", -28),                                           # « Pardon ! », « Pardon. », rien dans la chaussure
-        S(17, 0.35, "etiquette", -27), S(18, 0.3, "coeur2", -28.5), S(19, 0.2, "souffle3", -29.5),                                      # « LOU, 10 ANS »
-        S(21, 0.24, "note", -28), S(21, 0.5, "note", -28, 4), S(21, 0.75, "note", -27, 7), S(22, 0.3, "oups2", -29), S(23, 0.55, "bulle", -29.5), S(23, 0.75, "clin2", -29),   # +1, +2, +3 !
-        S(24, 0.35, "bong", -26.5, -5), S(25, 0.4, "bulle2", -30),                                                                    # « clonc »
-        S(27, 0.1, "etiquette", -27, -2), S(28, 0.2, "rebond", -29, -4), S(29, 0.3, "oups2", -29),                                     # DEPUIS SEPTEMBRE, un pas, une grimace
-        S(30, 0.2, "rires", -30), S(31, 0.5, "question2", -29), S(34, 0.04, "bulle", -29), S(36, 0.05, "bulle", -29.5, 2),              # Tom se moque ; « T'as rien à me dire ? »
-        S(37, 0.05, "etiquette", -27.5, 2), S(37, 0.5, "rires", -30), S(38, 0.05, "etiquette", -28), S(39, 0.1, "souffle4", -29.5), S(39, 0.72, "bloop", -26.5, -5), S(40, 0.1, "rires", -28.5),   # AVANT, la fontaine
-        S(42, 0.05, "etiquette", -27), S(42, 0.35, "hourra", -30.5), S(43, 0.5, "tinte2", -29), S(45, 0.5, "rebond", -27, -6),            # LUNDI, le relais, la chute
-        S(46, 0.15, "hourra", -29), S(47, 0.35, "rires", -30, 2), S(49, 0.1, "bulle", -27, -5), S(50, 0.35, "oups2", -28, -3),           # derniers ; « DEMANDE PARDON ! »
-        S(52, 0.4, "note", -30, -3), S(53, 0.4, "note", -30, -5),                                                                     # ses chaussures, les miennes
-        S(55, 0.05, "etiquette", -27, -2), S(56, 0.5, "question2", -29.5, -4),                                                        # MARDI, personne
-        S(57, 0.05, "etiquette", -27), S(58, 0.55, "tinte2", -28.5), S(59, 0.5, "question2", -29),                                      # MERCREDI, la toise
-        S(60, 0.3, "etiquette", -27, 2), S(61, 0.12, "etiquette", -26.5, -3),                                                          # 1 m 34, comme en septembre
-        S(62, 0.42, "bulle", -28), S(65, 0.25, "bulle", -29.5), S(66, 0.5, "bloop", -28.5), S(67, 0.4, "rebond", -30, -3), S(68, 0.35, "froisse", -29.5), S(69, 0.6, "oups2", -28.5),   # Impossible ! ; la droite, la gauche
-        S(71, 0.25, "lueur2", -26.5, -5),                                                                                             # c'était le caillou
-        S(72, 0.02, "etiquette", -28.5), S(72, 0.37, "etiquette", -28.5, 2), S(72, 0.72, "etiquette", -28, 4), S(73, 0.02, "etiquette", -28, 5), S(73, 0.5, "etiquette", -27.5, 7),
-        S(75, 0.22, "etiquette", -28, -3), S(76, 0.3, "bloop", -28, -5), S(78, 0.4, "bulle2", -29, -5),                                  # SEPTEMBRE, la fontaine, elle coule
-        S(79, 0.4, "froisse", -30), S(81, 0.12, "etiquette", -28, -2), S(81, 0.4, "etiquette", -27.5, -4),                              # 2 TAILLES EN DESSOUS
-        S(82, 0.5, "note", -30, -3), S(84, 0.2, "souffle3", -30),                                                                     # rien ne tombe
-        S(86, 0.3, "bong", -27, -5), S(87, 0.3, "bong", -26.5, -5), S(88, 0.3, "bong", -26, -5), S(89, 0.4, "question2", -30, -3),        # clonc, clonc, clonc
-        S(92, 0.05, "bulle", -29.5), S(93, 0.35, "bulle2", -26.5), S(95, 0.3, "etiquette", -27, -5),                                     # si ; il grossit ; « SI »
-        S(97, 0.55, "bloop", -28.5, -5), S(98, 0.2, "rires", -30.5), S(100, 0.05, "lueur_douce", -28),                                  # tout est dit ; « Pardon, Tom. »
-        S(102, 0.4, "froisse", -29.5), S(103, 0.35, "bloop", -25, -3), S(103, 0.45, "eclosion2", -27.5),                                 # il tire ; pop !
-        S(104, 0.2, "rebond", -28, -5), S(104, 0.65, "rebond", -30, -5), S(105, 0.3, "oh", -30), S(106, 0.6, "bong", -29, -7),            # il roule, il cale la porte
-        S(107, 0.4, "bulle", -30), S(108, 0.3, "scintille2", -28), S(109, 0.35, "coeur2", -27.5), S(110, 0.25, "souffle3", -29.5),        # les trois paires
-        S(112, 0.03, "bulle", -28.5), S(112, 0.4, "rires", -29.5), S(113, 0.5, "question2", -28.5),                                     # « Avance, patate ! » ; il boite
-        S(115, 0.03, "bulle", -29), S(115, 0.6, "clin2", -26.5)]                                                                      # le clin d'œil
+SONS = [SO(0, 0.08, "bloop", -28), SO(1, 0.3, "question2", -29), SO(2, 0.42, "bulle2", -27), SO(2, 0.62, "rebond", -28.5),              # le caillou bouge, les copains fâchés, il gonfle
+        SO(3, 0.02, "etiquette", -28), SO(3, 0.35, "etiquette", -28, 2), SO(3, 0.68, "etiquette", -27, 4),                                # JOUR 1, 20, 90
+        SO(4, 0.45, "froisse", -29.5), SO(5, 0.35, "oups2", -28),                                                                       # on tire ; « Jamais »
+        SO(7, 0.55, "bulle", -29), SO(8, 0.55, "rebond", -28, -3), SO(9, 0.25, "souffle3", -29.5), SO(10, 0.32, "bulle", -29), SO(10, 0.6, "clin2", -28.5),   # « Bonjour ! », le maire
+        SO(11, 0.5, "etiquette", -27), SO(12, 0.4, "question2", -29, -3), SO(13, 0.45, "bong", -28.5),                                   # « 1994 », les deux sœurs coincées
+        SO(14, 0.3, "bulle", -29.5), SO(15, 0.3, "bulle", -29.5, 3), SO(16, 0.6, "tinte2", -28),                                           # « Pardon ! », « Pardon. », rien dans la chaussure
+        SO(17, 0.35, "etiquette", -27), SO(18, 0.3, "coeur2", -28.5), SO(19, 0.2, "souffle3", -29.5),                                      # « LOU, 10 ANS »
+        SO(21, 0.24, "note", -28), SO(21, 0.5, "note", -28, 4), SO(21, 0.75, "note", -27, 7), SO(22, 0.3, "oups2", -29), SO(23, 0.55, "bulle", -29.5), SO(23, 0.75, "clin2", -29),   # +1, +2, +3 !
+        SO(24, 0.35, "bong", -26.5, -5), SO(25, 0.4, "bulle2", -30),                                                                    # « clonc »
+        SO(27, 0.1, "etiquette", -27, -2), SO(28, 0.2, "rebond", -29, -4), SO(29, 0.3, "oups2", -29),                                     # DEPUIS SEPTEMBRE, un pas, une grimace
+        SO(30, 0.2, "rires", -30), SO(31, 0.5, "question2", -29), SO(34, 0.04, "bulle", -29), SO(36, 0.05, "bulle", -29.5, 2),              # Tom se moque ; « T'as rien à me dire ? »
+        SO(37, 0.05, "etiquette", -27.5, 2), SO(37, 0.5, "rires", -30), SO(38, 0.05, "etiquette", -28), SO(39, 0.1, "souffle4", -29.5), SO(39, 0.72, "bloop", -26.5, -5), SO(40, 0.1, "rires", -28.5),   # AVANT, la fontaine
+        SO(42, 0.05, "etiquette", -27), SO(42, 0.35, "hourra", -30.5), SO(43, 0.5, "tinte2", -29), SO(45, 0.5, "rebond", -27, -6),            # LUNDI, le relais, la chute
+        SO(46, 0.15, "hourra", -29), SO(47, 0.35, "rires", -30, 2), SO(49, 0.1, "bulle", -27, -5), SO(50, 0.35, "oups2", -28, -3),           # derniers ; « DEMANDE PARDON ! »
+        SO(52, 0.4, "note", -30, -3), SO(53, 0.4, "note", -30, -5),                                                                     # ses chaussures, les miennes
+        SO(55, 0.05, "etiquette", -27, -2), SO(56, 0.5, "question2", -29.5, -4),                                                        # MARDI, personne
+        SO(57, 0.05, "etiquette", -27), SO(58, 0.55, "tinte2", -28.5), SO(59, 0.5, "question2", -29),                                      # MERCREDI, la toise
+        SO(60, 0.3, "etiquette", -27, 2), SO(61, 0.12, "etiquette", -26.5, -3),                                                          # 1 m 34, comme en septembre
+        SO(62, 0.42, "bulle", -28), SO(65, 0.25, "bulle", -29.5), SO(66, 0.5, "bloop", -28.5), SO(67, 0.4, "rebond", -30, -3), SO(68, 0.35, "froisse", -29.5), SO(69, 0.6, "oups2", -28.5),   # Impossible ! ; la droite, la gauche
+        SO(71, 0.25, "lueur2", -26.5, -5),                                                                                             # c'était le caillou
+        SO(72, 0.02, "etiquette", -28.5), SO(72, 0.37, "etiquette", -28.5, 2), SO(72, 0.72, "etiquette", -28, 4), SO(73, 0.02, "etiquette", -28, 5), SO(73, 0.5, "etiquette", -27.5, 7),
+        SO(75, 0.22, "etiquette", -28, -3), SO(76, 0.3, "bloop", -28, -5), SO(78, 0.4, "bulle2", -29, -5),                                  # SEPTEMBRE, la fontaine, elle coule
+        SO(79, 0.4, "froisse", -30), SO(81, 0.12, "etiquette", -28, -2), SO(81, 0.4, "etiquette", -27.5, -4),                              # 2 TAILLES EN DESSOUS
+        SO(82, 0.5, "note", -30, -3), SO(84, 0.2, "souffle3", -30),                                                                     # rien ne tombe
+        SO(86, 0.3, "bong", -27, -5), SO(87, 0.3, "bong", -26.5, -5), SO(88, 0.3, "bong", -26, -5), SO(89, 0.4, "question2", -30, -3),        # clonc, clonc, clonc
+        SO(92, 0.05, "bulle", -29.5), SO(93, 0.35, "bulle2", -26.5), SO(95, 0.3, "etiquette", -27, -5),                                     # si ; il grossit ; « SI »
+        SO(97, 0.55, "bloop", -28.5, -5), SO(98, 0.2, "rires", -30.5), SO(100, 0.05, "lueur_douce", -28),                                  # tout est dit ; « Pardon, Tom. »
+        SO(102, 0.4, "froisse", -29.5), SO(103, 0.35, "bloop", -25, -3), SO(103, 0.45, "eclosion2", -27.5),                                 # il tire ; pop !
+        SO(104, 0.2, "rebond", -28, -5), SO(104, 0.65, "rebond", -30, -5), SO(105, 0.3, "oh", -30), SO(106, 0.6, "bong", -29, -7),            # il roule, il cale la porte
+        SO(107, 0.4, "bulle", -30), SO(108, 0.3, "scintille2", -28), SO(109, 0.35, "coeur2", -27.5), SO(110, 0.25, "souffle3", -29.5),        # les trois paires
+        SO(112, 0.03, "bulle", -28.5), SO(112, 0.4, "rires", -29.5), SO(113, 0.5, "question2", -28.5),                                     # « Avance, patate ! » ; il boite
+        SO(115, 0.03, "bulle", -29), SO(115, 0.6, "clin2", -26.5)]                                                                      # le clin d'œil
 TRANSITIONS = [dict(scene=s, son="souffle3" if k % 2 == 0 else "souffle4", niveau=-29.5) for k, s in enumerate((4, 7, 9, 13, 15, 19, 20, 25, 27, 30, 33, 37))]
 assert len(plans) == 116, "les sons sont posés par numéro de plan : les revoir si le découpage change"
 
