@@ -2,6 +2,7 @@
 # volets, balcons, corniches, toits mansardés, lucarnes, tourelle), boutiques à store, lanternes, pavés, accessoires.
 # Unités : studs Roblox (M studs = 1 mètre). Les persos font ~5 studs.
 import bpy, math, random, os
+import formes
 from mathutils import Vector
 
 M = 3.4  # studs par mètre
@@ -250,7 +251,7 @@ def boite(nom, dims, pos, m, rot=(0, 0, 0), biseau=0.0, parent=None, lisse=False
 
 
 def cylindre(nom, r, h, pos, m, verts=20, rot=(0, 0, 0), r2=None, parent=None):
-    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r if r2 is None else r2, depth=h, location=pos, rotation=rot)
+    formes.cone(vertices=verts, radius1=r, radius2=r if r2 is None else r2, depth=h, location=pos, rotation=rot)
     o = bpy.context.object; o.name = nom; o.data.materials.append(m)
     for p in o.data.polygons: p.use_smooth = True
     if parent: o.parent = parent
@@ -371,7 +372,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     boite(nom + '_toitar', (larg + 0.4 * M, lp + 0.3 * M, 0.22 * M), (0, prof * 0.75, zt + 1.3 * M), zinc, rot=(-pente, 0, 0), parent=R)
     boite(nom + '_faite', (larg + 0.5 * M, 0.3 * M, 0.2 * M), (0, prof * 0.5, zt + 2.65 * M), mat('faitage', hexc('#5a3e34'), 0.7), parent=R)
     for sx in (-1, 1):  # pignons
-        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=prof * 0.58, depth=0.2 * M, location=(0, 0, 0)); g = bpy.context.object; g.name = nom + f'_pignon{sx}'
+        formes.cone(vertices=3, radius1=prof * 0.58, depth=0.2 * M, location=(0, 0, 0)); g = bpy.context.object; g.name = nom + f'_pignon{sx}'
         g.scale = (1, 2.6 * M / (prof * 0.5), 1); g.rotation_euler = (0, math.pi / 2, 0); g.location = (sx * (larg / 2 - 0.1 * M), prof * 0.5, zt); g.data.materials.append(enduit); g.parent = R
     for i in range(n_f):
         fx = -larg / 2 + pas * (i + 0.5)
@@ -457,7 +458,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
     for k in range(rnd.choice([0, 1, 1, 2]) if pots else 0):
         px_ = -larg / 2 + 1.0 * M + rnd.random() * (larg - 2.0 * M)
         cylindre(nom + f'_pot{k}', 0.3 * M, 0.5 * M, (px_, -0.9 * M, 0.25 * M), mat('terre_cuite', hexc('#c0613f'), 0.8), 12, r2=0.24 * M, parent=R)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.42 * M, location=(px_, -0.9 * M, 0.95 * M)); o = bpy.context.object
+        formes.ico_sphere(subdivisions=1, radius=0.42 * M, location=(px_, -0.9 * M, 0.95 * M)); o = bpy.context.object
         o.data.materials.append(mat('buis', hexc('#3f7a36'), 0.8, grain=0.1)); o.name = nom + f'_buis{k}'; o.parent = R
     if horloge:
         hz = h_rdc + (etages - 1) * h_et + 1.5 * M
@@ -475,7 +476,7 @@ def facade(nom, x, y, larg, etages=4, couleur='#e8c170', cap=0, rnd=None, boutiq
         cylindre(nom + '_tourtoit', 2.15 * M, 4.2 * M, (tx, ty, ht + 2.1 * M), mat('ardoise', hexc('#3f4a5a'), 0.55, 0.2, grain=0.06), 24, r2=0.04 * M, parent=R)
         cylindre(nom + '_tourpic', 0.08 * M, 1.4 * M, (tx, ty, ht + 4.8 * M), fonte, 8, parent=R)
         boule_m = mat('laiton', hexc('#c9a24a'), 0.35, 0.9)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.2 * M, location=(tx, ty, ht + 5.5 * M), segments=12, ring_count=8); o = bpy.context.object; o.data.materials.append(boule_m); o.parent = R
+        formes.uv_sphere(radius=0.2 * M, location=(tx, ty, ht + 5.5 * M), segments=12, ring_count=8); o = bpy.context.object; o.data.materials.append(boule_m); o.parent = R
         for e in range(etages):
             z = h_rdc + e * h_et + 1.3 * M
             for a in (-0.55, 0.35):
@@ -549,8 +550,8 @@ def jardiniere(nom, parent, x, y, z, larg, rnd):
     fleur = mat('fleur_' + col, hexc(col), 0.6)
     for i in range(int(larg / (0.18 * M))):
         fx = x - larg / 2 + 0.09 * M + i * 0.18 * M
-        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.11 * M, location=(fx, y, z + 0.3 * M), subdivisions=1); o = bpy.context.object; o.data.materials.append(vert); o.parent = parent
-        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.05 * M, location=(fx + rnd.uniform(-0.04, 0.04) * M, y - 0.06 * M, z + 0.38 * M), subdivisions=1); o = bpy.context.object; o.data.materials.append(fleur); o.parent = parent
+        formes.ico_sphere(radius=0.11 * M, location=(fx, y, z + 0.3 * M), subdivisions=1); o = bpy.context.object; o.data.materials.append(vert); o.parent = parent
+        formes.ico_sphere(radius=0.05 * M, location=(fx + rnd.uniform(-0.04, 0.04) * M, y - 0.06 * M, z + 0.38 * M), subdivisions=1); o = bpy.context.object; o.data.materials.append(fleur); o.parent = parent
 
 
 # ------------------------------------------------------------------ rue et accessoires
@@ -632,7 +633,7 @@ def guirlande(nom, y, x0, x1, z, n=16, rnd=None):
     for i in range(n):
         u = (i + 0.5) / n; x = x0 + (x1 - x0) * u; zz = z - 1.2 * M * math.sin(math.pi * u)
         m = mat('fanion_' + cols[i % 6], hexc(cols[i % 6]), 0.8)
-        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.11 * M, depth=0.01 * M, location=(x, y, zz - 0.12 * M), rotation=(math.pi / 2, 0, 0))
+        formes.cone(vertices=3, radius1=0.11 * M, depth=0.01 * M, location=(x, y, zz - 0.12 * M), rotation=(math.pi / 2, 0, 0))
         o = bpy.context.object; o.scale = (1, 1.5, 1); o.data.materials.append(m)
     bpy.ops.curve.primitive_bezier_curve_add(location=(0, 0, 0)); c = bpy.context.object; c.name = nom
     sp = c.data.splines[0]; p0, p1 = sp.bezier_points

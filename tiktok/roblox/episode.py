@@ -182,6 +182,14 @@ def _options(i, p, a, o, face=True):
     if 'disparait' in a: PROPS_ANIM.setdefault(i, []).append(('fin', o, a['disparait']))   # s'efface à ce moment du plan (après « apparait »)
 
 
+MAITRES = {}
+def instance(cle, nom, faire):
+    """Gros accessoire qui revient dans beaucoup de plans (grille, fontaine, piste) : construit une seule fois hors de la scène, puis montré par copie."""
+    if cle not in MAITRES:
+        avant = {o.name for o in sc.collection.objects}; faire(); col = dans_collection('maitre_' + str(len(MAITRES)), avant); sc.collection.children.unlink(col); MAITRES[cle] = col
+    o = bpy.data.objects.new(nom, None); sc.collection.objects.link(o); o.instance_type = 'COLLECTION'; o.instance_collection = MAITRES[cle]; return o
+
+
 def construire_props(i, p):
     """Accessoires propres à un plan : props = [{"type": calendrier|panneau|bulle|texte|lanterne, ...}], montrés seulement pendant ce plan."""
     if not p.get('props'): return
@@ -234,7 +242,7 @@ def construire_props(i, p):
         elif typ == 'clone':   # figurant : copie d'un perso du plan (même pose, même visage) ailleurs dans la foule : "de": id, "pos": [x, y], "cap", "echelle"
             o = bpy.data.objects.new(nom, None); sc.collection.objects.link(o); o.instance_type = 'COLLECTION'; o.instance_collection = PERSOS[a['de']]['col']
             PROPS_ANIM.setdefault(i, []).append(('clone', o, a))
-        elif typ == 'grille': A.grille_ecole(nom, a['pos'], a.get('cap', 0), a.get('ouverture', 17.0), a.get('demi_rue', 15.3), a.get('texte', 'ÉCOLE DE BRUMEVILLE'))
+        elif typ == 'grille': instance(json.dumps(a), nom, lambda: A.grille_ecole(nom, a['pos'], a.get('cap', 0), a.get('ouverture', 17.0), a.get('demi_rue', 15.3), a.get('texte', 'ÉCOLE DE BRUMEVILLE')))
         elif typ == 'reverbere':
             import jouet as J; J.reverbere(nom, a['pos'][0], a['pos'][1], allume=a.get('allume', 1.5))
         elif typ in ('jambon', 'baluchon', 'sac'):   # cachettes de la lanterne rose : "lueur": valeur ou clés, "clignote": true
@@ -253,9 +261,9 @@ def construire_props(i, p):
             if isinstance(a.get('taille'), dict): PROPS_ANIM.setdefault(i, []).append(('taille', S['root'], a['taille']))
             if 'roule' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', S['bille'], a['roule']))
         elif typ == 'gerbe': PROPS_ANIM.setdefault(i, []).append(('gerbe', SO.gerbe(nom, a['pos'], a.get('couleur', '#bfe6f7'), a.get('n', 18), a.get('force', 1.0), graine=k + 2), a.get('apparait', 0.0)))
-        elif typ == 'fontaine': X2.fontaine(nom, a['pos'], a.get('taille', 1.0))
-        elif typ == 'arrivee': X2.arrivee(nom, a['pos'], a.get('cap', 0), a.get('larg', 9.0), a.get('texte', 'ARRIVÉE'))
-        elif typ == 'couloirs': X2.couloirs(nom, a['y0'], a['y1'], a['xs'])
+        elif typ == 'fontaine': instance(json.dumps(a), nom, lambda: X2.fontaine(nom, a['pos'], a.get('taille', 1.0)))
+        elif typ == 'arrivee': instance(json.dumps(a), nom, lambda: X2.arrivee(nom, a['pos'], a.get('cap', 0), a.get('larg', 9.0), a.get('texte', 'ARRIVÉE')))
+        elif typ == 'couloirs': instance(json.dumps(a), nom, lambda: X2.couloirs(nom, a['y0'], a['y1'], a['xs']))
         elif typ == 'boite_lettres':
             o = A.boite_lettres(nom, a['pos'], a.get('cap', 180)); 
             if a.get('pied'): A.cylindre(nom + '_pied', 0.14, a['pos'][2] - 1.0, (0, 0.4, -(a['pos'][2] + 1.0) / 2), A.mat('reverbere_#1f4f47', P.hexc('#1f4f47'), 0.35, 0.3), 12, parent=o)
@@ -524,7 +532,9 @@ if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une 
         if SEUL_LIEU and plans[n_p]['lieu'] not in SEUL_LIEU: continue
         for k, fr in enumerate(fracs):
             p = plans[n_p]; t = p['t0'] + (p['t1'] - p['t0']) * fr
-            poser_plan(p, t); sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}{'_' + 'abcdefgh'[k] if len(fracs) > 1 else ''}.png"
+            try: poser_plan(p, t)
+            except Exception as err: print('PLAN EN ERREUR', n_p, fr, repr(err), flush=True); continue   # contrôle : les autres plans sortent quand même
+            sc.render.filepath = f"{dossier}/controle_plan{n_p:02d}{os.environ.get('SUFFIXE', '')}{'_' + 'abcdefgh'[k] if len(fracs) > 1 else ''}.png"
             if os.environ.get('RAYON'):   # RAYON=0.2,0.13[;x,y] : nomme l'objet visible à cet endroit du cadre (fractions depuis le coin haut gauche)
                 bpy.context.view_layer.update(); cm = sc.camera; tr, br, bl, tl = cm.data.view_frame(scene=sc); o = cm.matrix_world.translation
                 for q in os.environ['RAYON'].split(';'):

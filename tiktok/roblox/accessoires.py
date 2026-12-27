@@ -5,6 +5,7 @@
 # Conventions : unités en studs ; un objet « plat » montre sa face vers -Y local (comme bulle_pensee), sauf affiche() (face vers +Y local,
 # cap 180 = regarde vers -Y, comme le calendrier).
 import bpy, math, os, random
+import formes
 from mathutils import Vector
 from paris import mat, hexc, boite, cylindre, M
 
@@ -31,7 +32,7 @@ def _maillage(nom, verts, faces, m, parent=None, lisse=False, ombre=True):
 
 
 def _sphere(nom, r, pos, m, ech=(1, 1, 1), parent=None, seg=16):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=seg, ring_count=max(6, seg // 2), location=pos); o = bpy.context.object; o.name = nom; o.scale = ech
+    formes.uv_sphere(radius=r, segments=seg, ring_count=max(6, seg // 2), location=pos); o = bpy.context.object; o.name = nom; o.scale = ech
     o.data.materials.append(m)
     for p in o.data.polygons: p.use_smooth = True
     if parent: o.parent = parent
@@ -103,7 +104,7 @@ def guirlande_lumineuse(nom, p0, p1, fleche=1.0, n=12, r=0.17, force=6.0):
     """Guirlande d'ampoules chaudes (allumées : elles brillent au crépuscule et restent jolies de jour)."""
     pts = _corde(p0, p1, fleche, n + 1); _fil(nom + '_fil', pts, 0.025, '#2a2a30')
     m = mat(f'ampoule_fete_{force}', hexc('#ffe7b0'), 0.3, emission=(hexc('#ffc56a'), force))
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r, location=(0, 0, 0)); src = bpy.context.object; me = src.data; me.materials.append(m)
+    formes.ico_sphere(subdivisions=2, radius=r, location=(0, 0, 0)); src = bpy.context.object; me = src.data; me.materials.append(m)
     for p in me.polygons: p.use_smooth = True
     bpy.data.objects.remove(src, do_unlink=True)
     for k in range(1, n + 1):

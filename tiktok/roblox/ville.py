@@ -3,6 +3,7 @@
 # Repères (studs, M = 3,4) : place de x = -19M à 19M et de y = -27M à 2M (école au nord, face vers -Y) ; rue de 9 m de large
 # centrée sur x = 0, de y = -27M à -89M ; placette de la tour autour de (0, -97M).
 import bpy, math, random
+import formes
 from paris import M, hexc, mat, boite, cylindre
 import paris as P, jouet as J, accessoires as A
 
@@ -66,7 +67,7 @@ def grande_lanterne(x=0.0, y=Y_TOUR):
     cylindre('tour_porte_arc', 2.1, 0.4, (0, yf - 0.05, 9.0), vert, 28, rot=(math.radians(90), 0, 0), parent=T)
     cylindre('tour_porte_cadre', 2.55, 0.3, (0, yf + 0.04, 9.0), trim, 28, rot=(math.radians(90), 0, 0), parent=T)
     boite('tour_porte_cadre2', (5.1, 0.3, 6.0), (0, yf + 0.04, 6.0), trim, parent=T)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.22, segments=12, ring_count=8, location=(1.2, yf - 0.4, 6.0)); o = bpy.context.object; o.name = 'tour_poignee'; o.data.materials.append(laiton); o.parent = T
+    formes.uv_sphere(radius=0.22, segments=12, ring_count=8, location=(1.2, yf - 0.4, 6.0)); o = bpy.context.object; o.name = 'tour_poignee'; o.data.materials.append(laiton); o.parent = T
     boite('tour_marche', (7.0, 2.2, 0.5), (0, yf - 2.6, 0.25), socle, parent=T, biseau=0.08)
     for k, z in enumerate((17.5, 28.0)):
         boite(f'tour_fen_cadre{k}', (3.0, 0.3, 5.2), (0, yf - 0.02, z), trim, parent=T, biseau=0.05); boite(f'tour_fen{k}', (2.2, 0.36, 4.4), (0, yf - 0.06, z), vitre, parent=T)

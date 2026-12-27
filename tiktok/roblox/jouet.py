@@ -2,6 +2,7 @@
 # arches, auvents festonnés, lettres dorées en relief. Tout est en studs (M = 3,4 studs par mètre).
 # Chaque constructeur renvoie un objet (un seul maillage par élément, couleurs par sommet) : rapide à rendre.
 import bpy, bmesh, math, random, os
+import formes
 from mathutils import Vector, Matrix
 from paris import M, mat, hexc, boite, cylindre, ICI
 
@@ -216,7 +217,7 @@ def porte_arche(nom, parent, x0, x1, z1, couleur='#2f5d50', y=0.35, vitree=True,
             boite(f'{nom}_pan2{s}{zz:.1f}', (r - 0.85, 0.1, hh - 0.3), (xm, y - 0.17, zz), bois, parent=parent, biseau=0.04)
         if poignee:
             cylindre(f'{nom}_poignee{s}', 0.09, 0.3, (cx + s * 0.22, y - 0.25, zc * 0.5), laiton, 12, rot=(math.radians(90), 0, 0), parent=parent)
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.14, location=(cx + s * 0.22, y - 0.42, zc * 0.5), segments=12, ring_count=8); k = bpy.context.object
+            formes.uv_sphere(radius=0.14, location=(cx + s * 0.22, y - 0.42, zc * 0.5), segments=12, ring_count=8); k = bpy.context.object
             k.name = f'{nom}_bouton{s}'; k.data.materials.append(laiton); k.parent = parent
             for p in k.data.polygons: p.use_smooth = True
     boite(nom + '_traverse', (2 * r, 0.3, 0.22), (cx, y - 0.02, zc), bois, parent=parent, biseau=0.03)
@@ -289,7 +290,7 @@ def auvent(nom, parent, x0, x1, z, prof=3.2, couleur='#1f6f6b', texte=None, band
     laiton = mat('laiton', hexc('#d8a640'), 0.25, metal=1.0)
     for s in (-1, 1):
         cylindre(nom + f'_hampe{s}', 0.07, z - 0.2, (cx + s * (larg / 2 - 0.25), yf + 0.15, (z - 0.2) / 2), laiton, 10, parent=parent)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.22, location=(cx + s * (larg / 2 - 0.25), yf + 0.15, 0.22), segments=12, ring_count=8); k = bpy.context.object
+        formes.uv_sphere(radius=0.22, location=(cx + s * (larg / 2 - 0.25), yf + 0.15, 0.22), segments=12, ring_count=8); k = bpy.context.object
         k.name = nom + f'_pied{s}'; k.data.materials.append(laiton); k.parent = parent
 
 
@@ -322,7 +323,7 @@ def reverbere(nom, x, y, h=3.3 * M, couleur='#1f4f47', allume=1.5, parent=None):
     cylindre(nom + '_coupe', 0.07 * M, 0.12 * M, (0, 0, h - 0.28 * M), vert, 6, r2=0.17 * M, parent=R)
     cylindre(nom + '_verre', 0.15 * M, 0.42 * M, (0, 0, h - 0.01 * M), verre, 6, r2=0.2 * M, parent=R)
     cylindre(nom + '_chapeau', 0.27 * M, 0.2 * M, (0, 0, h + 0.3 * M), vert, 6, r2=0.05 * M, parent=R)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06 * M, segments=12, ring_count=8, location=(0, 0, h + 0.44 * M)); o = bpy.context.object; o.name = nom + '_boule'; o.data.materials.append(or_); o.parent = R
+    formes.uv_sphere(radius=0.06 * M, segments=12, ring_count=8, location=(0, 0, h + 0.44 * M)); o = bpy.context.object; o.name = nom + '_boule'; o.data.materials.append(or_); o.parent = R
     for p in o.data.polygons: p.use_smooth = True
     return R
 
@@ -340,6 +341,6 @@ def banc(nom, x, y, cap=0, larg=1.9 * M, couleur='#1f4f47', parent=None):
         boite(nom + f'_pb{sx}', (0.09 * M, 0.09 * M, 1.0 * M), (xx, 0.3 * M, 0.5 * M), vert, parent=R, biseau=0.015 * M)
         boite(nom + f'_acc{sx}', (0.11 * M, 0.66 * M, 0.07 * M), (xx, 0.02 * M, 0.64 * M), vert, parent=R, biseau=0.02 * M)
         boite(nom + f'_tr{sx}', (0.07 * M, 0.5 * M, 0.07 * M), (xx, 0.02 * M, 0.2 * M), vert, parent=R, biseau=0.015 * M)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055 * M, segments=12, ring_count=8, location=(xx, 0.3 * M, 1.03 * M)); o = bpy.context.object; o.name = nom + f'_b{sx}'; o.data.materials.append(or_); o.parent = R
+        formes.uv_sphere(radius=0.055 * M, segments=12, ring_count=8, location=(xx, 0.3 * M, 1.03 * M)); o = bpy.context.object; o.name = nom + f'_b{sx}'; o.data.materials.append(or_); o.parent = R
         for p in o.data.polygons: p.use_smooth = True
     return R

@@ -248,8 +248,8 @@ def pantalon(P, couleur=(0.08, 0.09, 0.14), nom=None, revers=True):
     m = mat_tissu(nom + '_mat', couleur, grain=0.05); fonce = mat_tissu(nom + '_fonce', tuple(c * 0.7 for c in couleur))
     for part in ('Left Leg', 'Right Leg'):
         j = P['parts'][part]
-        _rond(PA.boite(nom + '_' + part[0], (0.985, 1.06, 1.7), (0, 0, 0.13), m, biseau=0.1), 3).parent = j
-        if revers: PA.boite(nom + '_revers_' + part[0], (1.0, 1.1, 0.16), (0, 0, -0.66), fonce, biseau=0.04).parent = j
+        _rond(PA.boite(nom + '_' + part[0], (1.02, 1.06, 1.7), (0, 0, 0.13), m, biseau=0.1), 3).parent = j
+        if revers: PA.boite(nom + '_revers_' + part[0], (1.035, 1.1, 0.16), (0, 0, -0.66), fonce, biseau=0.04).parent = j
     return m
 
 

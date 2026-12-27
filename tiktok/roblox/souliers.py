@@ -5,6 +5,7 @@
 #   gerbe()          : éclaboussures ou poussière qui retombent.
 # Repère d'une basket de taille 1 : semelle en z = 0, talon en y = -0,75, pointe en y = +1,45, largeur 1,3 (elle enveloppe une jambe de 1 x 1).
 import bpy, math, random
+import formes
 from paris import mat, hexc, boite, cylindre
 from accessoires import _vide, _maillage, _sphere, _fil, _fonce
 
@@ -78,7 +79,7 @@ def _hex(c):
 def caillou(nom, pos=(0, 0, 0), t=1.0, parent=None, graine=3, couleur='#7d879c'):
     """Pierre à facettes de rayon 1 x t, posée : le point d'appui est l'origine du vide renvoyé (la pierre tourne autour de son centre : « _bille »)."""
     R = _vide(nom, pos, parent=parent); R.scale = (t, t, t); B = _vide(nom + '_bille', (0, 0, 0.86), parent=R); rnd = random.Random(graine)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0); o = bpy.context.object; o.name = nom + '_p'; o.parent = B
+    formes.ico_sphere(subdivisions=2, radius=1.0); o = bpy.context.object; o.name = nom + '_p'; o.parent = B
     for v in o.data.vertices:
         d = v.co.normalized(); k = 0.93 + 0.10 * math.sin(3.1 * d.x + graine) * math.cos(2.3 * d.y - graine) + rnd.uniform(-0.05, 0.05); v.co = (d.x * k * 1.06, d.y * k, d.z * k * 0.9)
     o.data.materials.append(mat('caillou_' + couleur, hexc(couleur), 0.72, spec=0.35, grain=0.10, noise_scale=3.0)); b = o.modifiers.new('bis', 'BEVEL'); b.width = 0.05; b.segments = 2
@@ -106,7 +107,7 @@ def porter(Pj, couleur, jambes=('Left Leg', 'Right Leg')):
         s = -1 if part[0] == 'L' else 1; n = f"{Pj['nom']}_soul_{part[0]}"
         S = basket(n, couleur, Pj['parts'][part]); S['root'].location = (0, 0, -1.0); S['cote'] = s; S['caillou'] = caillou(n + '_c', parent=S['root']); S['cy'] = 0.62; regler(S, 0.0)
         Cz = _vide(n + '_chaussette', (0, 0, 0), parent=Pj['parts'][part]); bl = mat('chaussette_blanche', hexc('#f7f3ea'), 0.92, grain=0.05, noise_scale=6); rg = mat('chaussette_rouge', hexc('#d8453a'), 0.92)
-        boite(n + '_cz1', (1.05, 1.3, 0.5), (0, 0.14, -0.77), bl, parent=Cz, biseau=0.2); boite(n + '_cz2', (1.06, 1.06, 0.5), (0, 0, -0.42), bl, parent=Cz, biseau=0.08)
+        boite(n + '_cz1', (1.06, 1.3, 0.54), (0, 0.14, -0.79), bl, parent=Cz, biseau=0.2); boite(n + '_cz2', (1.06, 1.06, 0.5), (0, 0, -0.42), bl, parent=Cz, biseau=0.08)
         for k in range(2): boite(f'{n}_cz3{k}', (1.09, 1.09, 0.11), (0, 0, -0.33 + 0.2 * k), rg, parent=Cz, biseau=0.03)
         boite(n + '_cz4', (0.86, 0.4, 0.4), (0, 0.66, -0.79), rg, parent=Cz, biseau=0.16)
         out[part] = dict(S=S, sock=Cz)
@@ -118,11 +119,13 @@ def regler_portees(Pj, tailles, bosse=0.0, nus=()):
     for part, d in Pj['souliers'].items():
         t = tailles.get(part, 0) or 0; nu = part in nus; S = d['S']
         for o in [S['root']] + list(S['root'].children_recursive): o.hide_render = t <= 0 or nu
+        for o in S['lacets'].children:
+            if t < 0.9 and any(x in o.name for x in ('_boucle', '_noeud', '_bout', '_langue', '_lac0', '_lac1')): o.hide_render = True   # trop petite : le nœud passerait dans la jambe
         for o in d['sock'].children: o.hide_render = not nu
         for o in Pj['parts'][part].children:
             if any(x in o.name for x in ('_ch_', '_sem_', '_bout_')): o.hide_render = t > 0 or nu
         if t > 0:
-            S['root'].scale = (t, t, t); S['root'].location = (S['cote'] * max(0.0, 0.62 * t - 0.48), -0.02, -1.0)
+            S['root'].scale = (t, t, t); S['root'].location = (S['cote'] * max(0.0, 0.62 * t - 0.48), -0.02, -1.05)
             regler(S, bosse if part == 'Left Leg' else 0.0)
 
 

@@ -42,7 +42,9 @@ def CC(de, vise, a=None, vise2=None, f=28, fs=0):   # caméra en studs
 def camS(x, y, cap, d, **k): return cam(x / M, y / M, cap, d, **k)   # comme cam(), perso placé en studs
 def eclat(pos, ap, taille=1.0, duree=0.25): return {"type": "eclat", "pos": list(pos), "taille": taille, "apparait": ap, "duree": duree}
 def poussiere(pos, ap, n=14, force=0.55): return {"type": "gerbe", "pos": list(pos), "couleur": "#e9d9b8", "n": n, "force": force, "apparait": ap}
-def dit(c, texte, ap, sx=0.0, sy=0.66, D=8.0, larg=None, queue=1, px=110, **k): return bulle(texte, devant(c, sx, sy, D), larg or min(0.95 * 2 * D * 12 / c["focale"] * 9 / 16, 1.1 + 0.30 * len(texte)), queue, ap, px=px, **k)
+def dit(c, texte, ap, sx=0.0, sy=0.66, D=8.0, larg=None, queue=-1, px=110, **k):   # bulle collée en haut du cadre, toujours devant le personnage
+    de, vi = c["de"]; D = min(D, 0.5 * math.dist(de, vi)); part = larg or min(0.84, 0.20 + 0.045 * len(texte))
+    return bulle(texte, devant(c, sx, sy, D), part * 2 * D * 12 / c["focale"] * 9 / 16, queue, ap, px=px, **k)
 
 ORANGE, BLEU, ROUGE = "#f2a93b", "#3aa0e0", "#d8453a"
 MAISON, MERC, CHAUS, ESC, INF = "maison_tom", "mercerie", "chausseur", "escalier", "infirmerie"
@@ -71,14 +73,14 @@ def dame(**k): return dict(dict(id="dame", avatar="zoe", echelle=1.2, souliers="
 def maire(**k): return dict(dict(id="maire", avatar="mayor", echelle=1.22, souliers="#5b3a24", tenue=dict(chaussures="#5b3a24", mains=False)), **k)
 def soeur1(**k): return dict(dict(id="soeur1", avatar="grandma", echelle=1.15, souliers="#8e4a7a", tenue=dict(chaussures="#8e4a7a", mains=False)), **k)
 def soeur2(**k): return dict(dict(id="soeur2", avatar="grandma", echelle=1.15, souliers="#3f8fa6", tenue=dict(veste="#7a5ab0", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", chaussures="#3f8fa6")), **k)
-def facteur(**k): return dict(dict(id="facteur", avatar="dad", echelle=1.2, coiffe="facteur", cartable="#f2b90f", souliers="#2b2b33", tenue=dict(veste="#2456a8", capuche=False, poche=False, bandes=True, col="#f2b90f", pantalon="#22345a", chaussures="#2b2b33")), **k)
+def facteur(**k): return dict(dict(id="facteur", avatar="principal", echelle=1.2, coiffe="facteur", cartable="#f2b90f", souliers="#2b2b33", tenue=dict(veste="#2456a8", capuche=False, poche=False, bandes=True, col="#f2b90f", pantalon="#22345a", chaussures="#2b2b33")), **k)
 def marchand(**k): return dict(dict(id="marchand", avatar="gary", echelle=1.2, tenue=dict(chaussures="#6b3f26", mains=False)), **k)
 def maman(**k): return dict(dict(id="maman", avatar="mom", echelle=1.2, tenue=dict(chaussures="#7a2f22", mains=False)), **k)
 def mere(**k): return dict(dict(id="mere", avatar="theo", echelle=1.2, tenue=dict(veste="#c98a3a", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", pantalon="#4a3f5a", chaussures="#7a2f22")), **k)
 def infirmiere(**k): return dict(dict(id="infirmiere", avatar="nora", echelle=1.2, coiffe="infirmiere", tenue=dict(veste="#ffffff", capuche=False, poche=False, bandes=False, boutons=True, pantalon="#dfe9f2", chaussures="#ffffff")), **k)
 def livreur(**k): return dict(dict(id="livreur", avatar="pizza_guy", echelle=1.2, souliers="#57a773", tenue=dict(chaussures="#2b2b33", mains=False)), **k)
 def papi(**k): return dict(dict(id="papi", avatar="teacher", echelle=1.2, tenue=dict(chaussures="#6b3f26", mains=False)), **k)
-def sport(**k): return dict(dict(id="sport", avatar="principal", echelle=1.22, tenue=dict(veste="#2456c9", capuche=False, poche=False, bandes=True, pantalon="#2456c9", chaussures="#f1ede4")), **k)
+def sport(**k): return dict(dict(id="sport", avatar="dad", echelle=1.22, tenue=dict(veste="#2456c9", capuche=False, poche=False, bandes=True, pantalon="#2456c9", chaussures="#f1ede4")), **k)
 
 # ---------------------------------------------------------------- gestes
 CROISE = {"Left Arm": [66, 0, -48], "Right Arm": [74, 0, 48]}
@@ -102,14 +104,14 @@ S0 = (0.0, -50.0)
 def soulier0(c, **k): return dict({"type": "chaussure", "pos": [S0[0] * M, S0[1] * M, 0.24], "cap": 158, "taille": 1.5, "couleur": ORANGE, "caillou": c}, **k)
 fond0 = lambda d=1.2: [marche(lea, -1.1, -57.0, "sourire", d=d), marche(remy, 1.4, -59.0, "sourire", d=d), papi(pos=st(2.6, -54.5), cap=110, expr="curieux")]
 # 0 : première image : une basket au milieu de la rue, un caillou dedans qui bouge déjà
-PL(0, 0, J, J, C((0.62, -51.9, 3.1), (0.02, -50.05, 0.75), (0.45, -51.55, 2.7), f=26), [ben(pos=st(-1.6, -45.4), cap=170, expr="inquiet"), dex(pos=st(1.7, -44.4), cap=190, expr="surpris")], props=[soulier0(K((0, 0.28), (0.5, 0.42), (1, 0.46)))])
+PL(0, 0, J, J, C((0.62, -52.55, 4.5), (-0.08, -50.2, 0.95), (0.5, -52.15, 4.1), f=27), [ben(pos=st(-1.6, -45.4), cap=170, expr="inquiet"), dex(pos=st(1.7, -44.4), cap=190, expr="surpris")], props=[soulier0(K((0, 0.28), (0.5, 0.42), (1, 0.46)))])
 # 1 : deux copains qui se tournent le dos : l'un boude, l'autre sait qu'il a tort
-PL(0, 1, J, J, cam(0.0, -46.0, 180, d=4.6, az=8, h=4.6, vh=3.3, f=27, fs=0, d2=4.2),
+PL(0, 1, J, J, cam(0.0, -46.0, 180, d=5.2, az=8, h=4.8, vh=3.3, f=26, fs=0, d2=4.8),
    [ben(pos=st(-0.62, -46.0), cap=150, expr=[[0, "gene"], [0.5, "triste-bas"]], tete=K((0, [0, 0, 0]), (0.6, [-16, 0, 10])), souliers=ORANGE, grosses={"Left Leg": 1.2}, bosse=0.5),
     dex(pos=st(0.62, -46.0), cap=205, expr=[[0, "colere"], [0.6, "furieux"]], bras=CROISE, tete=[6, 0, -16]), marche(malo, -1.9, -41.5, "sourire", d=-1.2), marche(lea, 1.9, -40.5, "curieux", d=-1.2)])
 # 2 : le caillou gonfle d'un coup, les lacets s'écartent
 f2 = fr(BORNES[0][2], T(0, "pousse"))
-PL(0, 2, J, J, C((0.5, -51.6, 2.7), (0.02, -50.05, 0.85), (0.4, -51.35, 2.5), f=27), [ben(pos=st(-1.4, -45.6), cap=175, expr=[[0, "inquiet"], [f2, "choc"]], saut=[0.2, 1.4]), dex(pos=st(1.5, -44.8), cap=190, expr="choc")],
+PL(0, 2, J, J, C((0.5, -52.3, 4.2), (-0.08, -50.2, 1.15), (0.42, -52.05, 4.0), f=27), [ben(pos=st(-1.4, -45.6), cap=175, expr=[[0, "inquiet"], [f2, "choc"]], saut=[0.2, 1.4]), dex(pos=st(1.5, -44.8), cap=190, expr="choc")],
    props=[soulier0(K((0, 0.46), (f2, 0.5), (f2 + 0.14, 1.15), (f2 + 0.3, 0.98), (1, 1.1))), eclat([1.6, S0[1] * M - 1.6, 3.2], f2 + 0.05, 1.0), poussiere([0, S0[1] * M, 0.4], f2 + 0.02, 12, 0.5)])
 
 # ================= 1 « Chaque jour, il grossit. Et si tu attends trop, la chaussure ne s'enlève plus. Jamais. »
@@ -125,7 +127,7 @@ def dame_banc(**k): return dame(**dict(dict(pos=st(-3.55, -44.0), cap=-90, assis
 PL(1, 1, J, J, C((0.6, -45.2, 5.0), (-2.7, -44.0, 3.0), (0.2, -45.0, 4.8), f=28), [dame_banc(expr=[[0, "concentre"], [0.6, "colere"]], bras={"Left Arm": K((0, [70, 0, -6]), (0.5, [50, 0, -6]), (1, [74, 0, -6])), "Right Arm": K((0, [70, 0, 6]), (0.5, [50, 0, 6]), (1, [74, 0, 6]))}, penche=K((0, 14), (0.5, -4), (1, 14)))],
    props=[eclat([-6.0, -44.6 * M, 3.4], 0.45, 0.8)])
 # 5 : le livreur et le papi tirent aussi : rien ne vient
-PL(1, 2, J, J, C((-0.6, -48.4, 6.0), (-2.0, -44.0, 2.4), (-0.7, -48.0, 5.8), f=26),
+PL(1, 2, J, J, C((0.9, -49.0, 6.2), (-2.15, -44.0, 2.7), (0.7, -48.6, 6.0), f=26),
    [dame_banc(expr="choc", bras={"Left Arm": [-10, 0, 40], "Right Arm": [-10, 0, -40]}, penche=-6), livreur(pos=va(-1.9, -44.1, -1.75, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 6), (0.4, -14), (0.7, 0), (1, -16))),
     papi(pos=va(-0.85, -44.1, -0.62, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 4), (0.45, -14), (0.75, 0), (1, -18)))], props=[poussiere([-1.9 * M, -44.1 * M, 0.3], 0.35, 10, 0.4)])
 # 6 : « Jamais. » : elle s'est résignée, un pigeon s'est posé sur la chaussure
@@ -164,7 +166,7 @@ def soeurs(y=0.7, **k): return [soeur1(pos=[-1.35, y], cap=150, z=0.45, grosses=
 # 12 : la boutique, les deux sœurs dos à dos dans la porte, chacune sa chaussure géante
 PL(4, 0, MERC, J, CC((5.0, -31.0, 9.0), (0, 0, 6.8), (3.0, -25.0, 8.0), (0, 0, 6.0), f=26), soeurs(a=dict(expr="colere", bras=CROISE), b=dict(expr="colere", bras=CROISE)) + [livreur(pos=[[-9, -6], [-5.0, -6]], lineaire=True, expr="curieux", tete=[-10, 0, 30])], porte=100)
 # 13 : elles se jettent un regard noir, puis se retournent
-C13 = CC((0.2, -13.5, 6.0), (0, 0.5, 4.9), (0.1, -12.6, 5.9), f=30)
+C13 = CC((0.2, -16.0, 6.0), (0, 0.5, 4.9), (0.1, -14.8, 5.9), f=29)
 f13 = fr(BORNES[4][1], T(4, "1994"))
 PL(4, 1, MERC, J, C13, soeurs(a=dict(expr=[[0, "furieux-g"], [f13, "colere"]], tete=K((0, [0, 0, 26]), (f13, [0, 0, 26]), (f13 + 0.15, [4, 0, -16])), bras=CROISE), b=dict(expr=[[0, "colere-d"], [f13, "furieux"]], tete=K((0, [0, 0, -26]), (f13, [0, 0, -26]), (f13 + 0.15, [4, 0, 16])), bras=CROISE)), props=[etiq(C13, "1994", f13, px=170, k=0.5, sy=0.8)], porte=100)
 # 14 : elles veulent sortir en même temps : les chaussures se coincent
@@ -172,7 +174,7 @@ fC = fr(BORNES[4][2], T(4, "porte"))
 PL(4, 2, MERC, J, CC((-4.6, -17.0, 4.2), (0, 0, 4.2), (-4.0, -15.5, 4.0), f=27),
    [soeur1(pos={"cles": [[0, [-1.2, 4.0]], [fC, [-1.2, 0.9]], [1, [-1.2, 0.9]]]}, cap=180, z=0.45, grosses=G1, expr=[[0, "determine"], [fC, "choc"], [fC + 0.25, "furieux"]], penche=K((0, 4), (fC, 14), (fC + 0.1, -6), (1, 0))),
     soeur2(pos={"cles": [[0, [1.2, 4.0]], [fC, [1.2, 0.9]], [1, [1.2, 0.9]]]}, cap=180, z=0.45, grosses=G2, expr=[[0, "determine"], [fC, "choc"], [fC + 0.25, "colere"]], penche=K((0, 4), (fC, 14), (fC + 0.1, -6), (1, 0)))],
-   props=[poussiere([-2.4, -0.4, 1.2], fC, 12, 0.6), poussiere([2.4, -0.4, 1.2], fC, 12, 0.6), eclat([0, -1.0, 3.4], fC, 1.3), bulle("CLONC !", [0, -2.4, 8.6], 4.2, 1, fC, px=130)], porte=100)
+   props=[poussiere([-2.4, -0.4, 1.2], fC, 12, 0.6), poussiere([2.4, -0.4, 1.2], fC, 12, 0.6), eclat([0, -1.0, 3.4], fC, 1.3), bulle("CLONC !", [0.3, -5.2, 7.0], 3.4, 1, fC, px=130)], porte=100)
 
 # ================= 5 « Et le facteur, lui, dit pardon à tout le monde. Même aux boîtes aux lettres. Au cas où. »
 scene(5, ("à", 0), "Même", "Au")
@@ -181,11 +183,11 @@ C15 = cam(0.1, -46.0, 180, d=4.7, az=-10, h=4.8, vh=3.9, f=27, fs=0, d2=4.4)
 PL(5, 0, J, MATIN, C15, [facteur(pos=st(-0.7, -46.0), cap=-150, parle=True, expr="gene", penche=K((0, 0), (0.45, 26), (1, 8)), bras=COEUR), lea(pos=st(0.95, -46.0), cap=130, expr=[[0, "surpris"], [0.6, "sourire"]], tete=[10, 0, 0]), marche(dex, 1.9, -41.5, "sourire", d=-1.4)], props=[dit(C15, "Pardon !", 0.3, sx=-0.1, sy=0.78, D=11.0, px=120)])
 # 16 : et au livreur, au papi, au pigeon
 C16 = C((1.4, -39.6, 6.6), (0.0, -46.0, 2.6), (1.0, -40.2, 6.2), f=25)
-PL(5, 1, J, MATIN, C16, [facteur(pos=va(0.0, -47.6, 0.0, -45.4), lineaire=True, expr="gene", parle=True, bras=salue(2)), livreur(pos=st(-1.5, -45.6), cap=-60, expr="surpris"), papi(pos=st(1.5, -46.4), cap=60, expr="sourire"), marche(malo, -1.0, -50.5, "curieux", d=1.2), marche(remy, 1.2, -51.5, "rire", d=1.2)],
+PL(5, 1, J, MATIN, C16, [facteur(pos=va(0.0, -47.6, 0.0, -45.4), lineaire=True, expr="gene", parle=True, bras={"Right Arm": salue(2)}), livreur(pos=st(-1.5, -45.6), cap=-60, expr="surpris"), papi(pos=st(1.5, -46.4), cap=60, expr="sourire"), marche(malo, -1.0, -50.5, "curieux", d=1.2), marche(remy, 1.2, -51.5, "rire", d=1.2)],
    props=[bulle("Pardon !", [-0.9 * M, -46.0 * M, 9.4], 3.2, 1, 0.05, px=110), bulle("Pardon !", [0.95 * M, -46.0 * M, 8.0], 3.2, -1, 0.5, px=110)])
 # 17 : il s'excuse auprès d'une boîte aux lettres
 BL = [2.2, -5.2, 4.2]
-C17 = CC((-2.6, -14.4, 5.2), (0.7, -5.2, 3.6), (-2.2, -13.6, 5.0), f=28)
+C17 = CC((3.6, -16.2, 5.0), (0.5, -5.2, 3.7), (3.3, -15.4, 4.9), f=28)
 PL(5, 2, MAISON, MATIN, C17, [facteur(pos=[-1.1, -5.4], cap=-115, parle=True, expr=[[0, "gene"], [0.6, "timide"]], bras={"Right Arm": K((0, [20, 0, 0]), (0.5, [78, 0, 0]))}, penche=K((0, 4), (0.5, 18), (1, 10)))], props=[{"type": "boite_lettres", "pos": BL, "cap": 150, "pied": True}, dit(C17, "Pardon.", 0.3, sx=-0.25, sy=0.76, D=8.5, px=130)])
 # 18 : il vérifie son pied : rien. Ouf.
 PL(5, 3, MAISON, MATIN, camS(-1.1, -5.4, 180, d=3.6, az=-16, h=4.2, vh=3.6, f=26, fs=0, d2=3.4), [facteur(pos=[-1.1, -5.4], cap=180, expr=[[0, "inquiet-bas"], [0.55, "soupir"]], tete=K((0, [-28, 0, 0]), (0.5, [-28, 0, 0]), (0.75, [2, 0, 0])), jambes={"Right Leg": K((0, [34, 0, 0]), (0.6, [30, 0, 0]), (0.85, [0, 0, 0]))})])
@@ -372,9 +374,9 @@ XT, YT = -3.2, 5.9
 def lou_toise(**k): return lou(**dict(dict(pos=[XT, YT], cap=180, z=0.26, sans_cartable=True), **k))
 C62 = CC((2.6, -12.0, 6.6), (-0.8, 6.0, 4.6), (1.8, -10.4, 6.2), f=24)
 # 62 : l'infirmerie
-PL(20, 0, INF, INT, C62, [lou(pos=[[4.6, -1.0], [1.2, 2.2]], sans_cartable=True, expr="sourire"), infirmiere(pos=[-0.6, 5.2], cap=-160, expr="sourire", bras=salue(2))], props=[etiq(C62, "MERCREDI", 0.05, px=100, k=0.6, sy=0.82)], toise=9.0)
+PL(20, 0, INF, INT, C62, [lou(pos=[[4.6, -1.0], [1.2, 2.2]], sans_cartable=True, expr="sourire"), infirmiere(pos=[-0.6, 5.2], cap=-160, expr="sourire", bras={"Right Arm": salue(2)})], props=[etiq(C62, "MERCREDI", 0.05, px=100, k=0.6, sy=0.82)], toise=9.0)
 # 63 : elle le plaque contre la toise, le curseur descend sur sa tête
-PL(20, 1, INF, INT, CC((-1.0, -7.4, 5.4), (-2.0, 6.0, 4.3), (-1.2, -6.4, 5.3), f=26), [lou_toise(expr=[[0, "sourire"], [0.55, "surpris-h"], [0.8, "sourire"]], tete=K((0, [0, 0, 0]), (0.6, [6, 0, 0]))), infirmiere(pos=[0.3, 4.8], cap=115, expr="concentre", bras={"Left Arm": K((0, [90, 0, 0]), (0.5, [140, 0, 0]))}, tete=[0, 0, 20])], toise=K((0, 9.0), (0.35, 9.0), (0.62, 6.62), (1, 6.62)))
+PL(20, 1, INF, INT, CC((-1.0, -7.4, 5.4), (-2.0, 6.0, 4.3), (-1.2, -6.4, 5.3), f=26), [lou_toise(expr=[[0, "sourire"], [0.55, "surpris-h"], [0.8, "sourire"]], tete=K((0, [0, 0, 0]), (0.6, [6, 0, 0]))), infirmiere(pos=[0.3, 4.8], cap=115, expr="concentre", bras={"Right Arm": K((0, [90, 0, 0]), (0.5, [146, 0, 0]))}, tete=[0, 0, 24])], toise=K((0, 9.0), (0.35, 9.0), (0.62, 6.62), (1, 6.62)))
 # 64 : elle regarde
 PL(20, 2, INF, INT, CC((-4.4, -3.6, 6.0), (-0.6, 5.2, 5.2), (-4.2, -3.2, 6.0), f=30), [lou_toise(expr="sourire-g", tete=[0, 0, 18]), infirmiere(pos=[-0.1, 4.4], cap=120, expr=[[0, "sourire"], [0.4, "curieux"]], penche=K((0, 0), (0.7, 8)), tete=[4, 0, 16])], toise=6.62)
 # 65 : elle regarde encore, le nez sur les chiffres
@@ -385,7 +387,7 @@ scene(21, "Comme")
 C66 = CC((-1.6, -0.6, 7.6), (-3.1, 6.6, 6.3), (-2.0, 0.6, 7.4), f=34)
 PL(21, 0, INF, INT, C66, [lou_toise(expr="surpris-h", tete=[8, 0, 0])], props=[etiq(C66, "1 m 34", 0.3, px=150, k=0.56, sy=0.78)], toise=6.62)
 C67 = camS(XT, YT, 180, d=2.7, az=-8, h=5.0, vh=4.2, f=30, fs=0, d2=2.45)
-PL(21, 1, INF, INT, C67, [lou_toise(expr=[[0, "surpris"], [0.5, "inquiet"]], cligne=False)], props=[etiq(C67, "SEPTEMBRE : 1 m 34", 0.12, px=74, k=0.86, sy=0.8, ratio=0.2, fond="#c98a2a")], toise=6.62)
+PL(21, 1, INF, INT, C67, [lou_toise(expr=[[0, "surpris"], [0.5, "inquiet"]], cligne=False)], props=[etiq(C67, "SEPTEMBRE : 1 m 34", 0.12, px=60, k=0.86, sy=0.8, ratio=0.2, fond="#c98a2a")], toise=6.62)
 
 # ================= 22 « J'ai dit : Impossible. J'ai pris trois pointures. Elle a baissé les yeux. Des deux pieds ? »
 scene(22, ("J'ai", 1), "Elle", "Des")
@@ -398,39 +400,43 @@ PL(22, 3, INF, INT, C71, [lou(pos=[XT, 4.0], cap=180, sans_cartable=True, expr="
 
 # ================= 23 « J'ai enlevé la droite. Mon pied nageait dedans. J'ai tiré sur la gauche. Elle n'est pas venue. »
 scene(23, "Mon", ("J'ai", 1), "Elle")
-LIT = [7.6, 1.4]     # assis au bord du lit d'examen, face à -X
-def lou_lit6(**k): return lou(**dict(dict(pos=LIT, cap=90, assis=True, z=1.5, sans_cartable=True), **k))
+LIT = [8.2, 0.2]; CLIT = 128     # assis au bord du lit d'examen, de trois quarts ; la chaussure gauche (celle du caillou) est du côté de la caméra
+def lou_lit6(**k): return lou(**dict(dict(pos=LIT, cap=CLIT, assis=True, z=1.25, sans_cartable=True), **k))
+def CLt(dx, dy, h, vx=0.0, vz=4.0, f=28, r=0.94):   # caméra autour de Lou assis : (dx, dy) = place par rapport à lui
+    v = [LIT[0] - 1.0 + vx, LIT[1] - 0.7, vz]; d = [LIT[0] + dx, LIT[1] + dy, h]; return CC(d, v, [v[i] + (d[i] - v[i]) * r for i in range(3)], v, f=f)
+VERS_CAM = 34     # il tourne la tête vers la caméra
 f72 = 0.62
 # 72 : assis sur le lit, il enlève la chaussure droite
-PL(23, 0, INF, INT, CC((-3.6, -5.0, 5.6), (6.2, 1.2, 4.1), (-3.0, -4.6, 5.5), f=28), [lou_lit6(grosses={"Left Leg": 1.35, "Right Leg": 1.35}, expr=[[0, "concentre"], [f72, "surpris"]], bras={"Left Arm": [50, 0, 0], "Right Arm": K((0, [70, 0, 6]), (f72, [58, 0, 4]), (0.9, [96, 0, 0]))}, penche=K((0, 16), (f72, 8)))])
+PL(23, 0, INF, INT, CLt(1.6, -12.2, 5.4, vz=4.0), [lou_lit6(nus=["Right Leg"], main_d="basket" + ORANGE, expr=[[0, "concentre"], [0.4, "surpris"]], tete=[-4, 0, VERS_CAM], bras={"Left Arm": [36, 0, 0], "Right Arm": K((0, [70, 0, 0]), (0.45, [112, 0, 6]), (1, [104, 0, 10]))}, penche=K((0, 14), (0.5, 2)))])
 # 73 : le petit pied en chaussette dans la chaussure immense
-C73 = CC((0.4, -1.9, 4.9), (4.0, 1.5, 1.0), (0.8, -1.5, 4.7), f=28)
-PL(23, 1, INF, INT, C73, [lou_lit6(nus=["Right Leg"], expr="surpris-bas", tete=[-20, 0, 0], z=1.5, jambes={"Right Leg": K((0, [40, 0, 0]), (0.3, [28, 0, 0]), (0.5, [40, 0, 6]), (0.7, [28, 0, -4]), (1, [36, 0, 4]))})], props=[{"type": "chaussure", "pos": [4.6, 2.5, 0.05], "cap": 90, "taille": 1.75, "couleur": ORANGE}])
+fx, fy = -math.sin(math.radians(CLIT)), math.cos(math.radians(CLIT)); PR = [LIT[0] + 1.15 * fx - 0.5 * -math.cos(math.radians(CLIT)), LIT[1] + 1.15 * fy + 0.5 * math.sin(math.radians(CLIT))]
+PL(23, 1, INF, INT, CC((PR[0] - 5.6, PR[1] - 5.2, 5.0), (PR[0] - 0.2, PR[1], 1.45), (PR[0] - 5.0, PR[1] - 4.7, 4.7), f=28), [lou_lit6(nus=["Right Leg"], expr="surpris-bas", tete=[-20, 0, 0], z=K((0, 0.75), (0.25, 0.35), (0.5, 0.7), (0.75, 0.35), (1, 0.6)), jambes={"Right Leg": K((0, [36, 0, 0]), (0.3, [24, 0, -5]), (0.5, [34, 0, 6]), (0.7, [24, 0, -5]), (1, [32, 0, 4])), "Left Leg": [96, 0, -24]})], props=[{"type": "chaussure", "pos": [PR[0], PR[1], 0.05], "cap": CLIT, "taille": 1.7, "couleur": ORANGE}])
 # 74 : il tire sur la gauche, de toutes ses forces
-PL(23, 2, INF, INT, CC((-2.8, 5.0, 4.6), (5.8, 1.2, 3.7), (-2.2, 4.8, 4.5), f=29), [lou_lit6(nus=["Right Leg"], bosse=0.35, expr=[[0, "concentre"], [0.4, "colere"], [0.75, "furieux"]], jambes={"Right Leg": [30, 0, 0]}, bras={"Left Arm": K((0, [72, 0, 0]), (0.35, [56, 0, 0]), (0.55, [74, 0, 0]), (1, [52, 0, 0])), "Right Arm": K((0, [70, 0, 24]), (0.35, [54, 0, 24]), (0.55, [72, 0, 24]), (1, [50, 0, 24]))}, penche=K((0, 18), (0.35, -8), (0.55, 16), (1, -14)))])
+PL(23, 2, INF, INT, CLt(-1.6, -11.0, 4.8, vz=3.7, f=29), [lou_lit6(nus=["Right Leg"], bosse=0.35, tete=[-2, 0, VERS_CAM - 10], expr=[[0, "concentre"], [0.4, "colere"], [0.75, "furieux"]], jambes={"Right Leg": [40, 0, 0], "Left Leg": K((0, [92, 0, 0]), (0.35, [104, 0, 0]), (0.55, [92, 0, 0]), (1, [108, 0, 0]))}, bras={"Left Arm": K((0, [72, 0, 0]), (0.35, [56, 0, 0]), (0.55, [74, 0, 0]), (1, [52, 0, 0])), "Right Arm": K((0, [70, 0, 24]), (0.35, [54, 0, 24]), (0.55, [72, 0, 24]), (1, [50, 0, 24]))}, penche=K((0, 18), (0.35, -8), (0.55, 16), (1, -14)))])
 # 75 : l'infirmière tire aussi : rien
-PL(23, 3, INF, INT, CC((-0.6, -11.0, 5.0), (4.0, 1.2, 3.8), (-0.4, -10.2, 4.9), f=28), [lou_lit6(nus=["Right Leg"], bosse=0.4, expr=[[0, "choc"], [0.6, "peur"]], jambes={"Right Leg": [20, 0, 0]}, bras={"Left Arm": [-40, 0, 20], "Right Arm": [-40, 0, -20]}), infirmiere(pos=va(2.7 / M, 1.3 / M, 2.3 / M, 1.3 / M), cap=-90, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 4), (0.4, -18), (0.6, -4), (1, -20)))])
+IX, IY = LIT[0] + 4.4 * fx, LIT[1] + 4.4 * fy
+PL(23, 3, INF, INT, CC((LIT[0] + 1.0, LIT[1] - 14.2, 5.6), (LIT[0] - 2.2, LIT[1] - 1.4, 3.8), (LIT[0] + 0.7, LIT[1] - 13.4, 5.5), f=26), [lou_lit6(nus=["Right Leg"], bosse=0.4, tete=[0, 0, VERS_CAM], expr=[[0, "choc"], [0.6, "peur"]], jambes={"Right Leg": [30, 0, 0]}, bras={"Left Arm": [-40, 0, 20], "Right Arm": [-40, 0, -20]}), infirmiere(pos=[[IX, IY], [IX + 0.5 * fx, IY + 0.5 * fy]], cap=CLIT - 180, glisse=True, expr="concentre", tete=[0, 0, -30], bras=TIRE, penche=K((0, 4), (0.4, -18), (0.6, -4), (1, -20)))])
 
 # ================= 24 « Je n'avais pas grandi. C'était le caillou. »
 scene(24, "C'était")
-PL(24, 0, INF, INT, CC((0.6, -0.6, 5.6), (7.2, 1.4, 5.0), (1.2, -0.4, 5.6), f=33), [lou_lit6(nus=["Right Leg"], bosse=0.4, expr=[[0, "surpris"], [0.5, "peur-bas"]], cligne=False, bras={"Left Arm": [30, 0, 0], "Right Arm": [30, 0, 0]}, tete=K((0, [0, 0, 0]), (0.8, [-16, 0, 0])))])
+PL(24, 0, INF, INT, CLt(-1.4, -7.4, 5.6, vx=0.9, vz=4.9, f=31), [lou_lit6(nus=["Right Leg"], bosse=0.4, expr=[[0, "surpris"], [0.5, "peur-bas"]], cligne=False, bras={"Left Arm": [30, 0, 0], "Right Arm": [30, 0, 0]}, tete=K((0, [0, 0, 24]), (0.8, [-16, 0, 10])))])
 f77 = fr(BORNES[24][1], T(24, "caillou"))
-PL(24, 1, INF, INT, CC((0.6, 3.6, 4.6), (4.6, 0.9, 2.3), (1.0, 3.4, 4.4), f=30), [lou_lit6(nus=["Right Leg"], bosse=K((0, 0.4), (f77, 0.45), (f77 + 0.3, 1.0), (1, 0.95)), expr="choc")], props=[eclat([3.6, 0.4, 4.0], f77 + 0.05, 0.9, 0.35)])
+PL(24, 1, INF, INT, CC((LIT[0] - 1.4, LIT[1] - 8.6, 6.4), (LIT[0] - 1.6, LIT[1] - 1.0, 3.3), (LIT[0] - 1.4, LIT[1] - 7.8, 6.1), f=30), [lou_lit6(nus=["Right Leg"], bosse=K((0, 0.4), (f77, 0.45), (f77 + 0.3, 1.0), (1, 0.95)), jambes={"Left Leg": [50, 0, 0], "Right Leg": [40, 0, 0]}, tete=[-14, 0, 20], expr="choc")], props=[eclat([LIT[0] - 1.6, LIT[1] - 2.6, 4.2], f77 + 0.05, 0.9, 0.35)])
 
 # ================= 25 « Quand il pousse un tout petit peu chaque jour, tu ne le sens pas. Tu crois que c'est toi. »
 scene(25, "tu", ("Tu", 1))
 SB = [3.2, -7.0, 0.26]
 def soulier25(c, **k): return dict({"type": "chaussure", "pos": SB, "cap": 158, "taille": 1.5, "couleur": ORANGE, "caillou": c}, **k)
-C78 = CC((5.4, -13.6, 3.4), (3.3, -7.1, 0.7), (5.0, -12.6, 3.1), f=28); C79 = CC((5.0, -12.6, 3.1), (3.3, -7.1, 0.8), (4.6, -11.6, 2.8), f=28)
+C78 = CC((5.0, -14.6, 4.8), (3.0, -7.5, 1.0), (4.8, -13.8, 4.6), f=28); C79 = CC((4.8, -13.8, 4.6), (3.0, -7.5, 1.1), (4.6, -13.0, 4.5), f=28)
 PL(25, 0, CHAUS, J, C78, [], props=[soulier25(K((0, 0.04), (0.3, 0.1), (0.6, 0.18), (1, 0.28))), etiq(C78, "JOUR 1", 0.02, fin=0.35, px=130, k=0.5), etiq(C78, "JOUR 12", 0.37, fin=0.7, px=130, k=0.5), etiq(C78, "JOUR 30", 0.72, px=130, k=0.5)])
-PL(25, 1, CHAUS, S, C79, [], props=[soulier25(K((0, 0.3), (0.5, 0.6), (1, 0.95))), etiq(C79, "JOUR 60", 0.02, fin=0.48, px=130, k=0.5), etiq(C79, "JOUR 100", 0.5, px=130, k=0.54)])
+PL(25, 1, CHAUS, J, C79, [], props=[soulier25(K((0, 0.3), (0.5, 0.6), (1, 0.95))), etiq(C79, "JOUR 60", 0.02, fin=0.48, px=130, k=0.5), etiq(C79, "JOUR 100", 0.5, px=130, k=0.54)])
 # 80 : Lou devant la vitrine, tout fier, à la rentrée : c'était pas lui
 PL(25, 2, CHAUS, J, camS(-1.8, -7.0, 185, d=4.4, az=-12, h=3.6, vh=3.4, f=27, fs=0, d2=4.0), [lou(pos=[-1.8, -7.0], cap=185, sans_cartable=True, bosse=K((0, 0), (0.6, 0.0), (0.8, 0.6)), expr=[[0, "fier"], [0.55, "surpris-bas"]], bras=HANCHES, tete=K((0, [6, 0, 0]), (0.5, [6, 0, 0]), (0.75, [-26, 0, 0])))])
 
 # ================= 26 « Depuis septembre. La fontaine. »
 scene(26, "La")
-C81 = CC((-3.6, 1.0, 5.4), (6.6, 1.3, 4.9), (-2.0, 1.1, 5.4), f=32)
-PL(26, 0, INF, INT, C81, [lou_lit6(nus=["Right Leg"], bosse=0.95, expr=[[0, "pensif-bas"], [0.45, "pensif"], [0.75, "choc"]], cligne=False, bras={"Left Arm": [40, 0, 0], "Right Arm": [40, 0, 0]}, tete=K((0, [-14, 0, 0]), (0.6, [-10, 0, 0]), (0.8, [2, 0, 0])))], props=[etiq(C81, "SEPTEMBRE", 0.22, px=104, k=0.62, sy=0.84, fond="#c98a2a")])
+C81 = CLt(-2.0, -9.4, 5.5, vx=0.7, vz=4.7, f=30, r=0.86)
+PL(26, 0, INF, INT, C81, [lou_lit6(nus=["Right Leg"], bosse=0.95, expr=[[0, "pensif-bas"], [0.45, "pensif"], [0.75, "choc"]], cligne=False, bras={"Left Arm": [40, 0, 0], "Right Arm": [40, 0, 0]}, tete=K((0, [-14, 0, 14]), (0.6, [-10, 0, 14]), (0.8, [2, 0, 26])))], props=[etiq(C81, "SEPTEMBRE", 0.22, px=104, k=0.62, sy=0.84, fond="#c98a2a")])
 # 82 : la fontaine, vide, froide
 PL(26, 1, J, S, C((0.7, -12.6, 6.4), (0.0, -5.6, 3.0), (0.5, -11.2, 6.0), f=26), [], props=[FONT, feuilles(0.0, -7.0, dims=(14.0, 8.0, 9.0), n=10)])
 
@@ -463,7 +469,7 @@ PL(28, 3, J, MATIN, cam(-0.9, -28.8, 180, d=4.8, az=8, h=4.4, vh=3.4, f=27, fs=0
 
 # ================= 29 « J'ai couru chez lui. Enfin, j'ai boité. Clonc. Clonc. Clonc. Toute la rue m'a regardé les pieds. »
 scene(29, "Enfin", "Clonc", ("Clonc", 1), ("Clonc", 2), "Toute")
-GG = lambda a=1.35, b=2.2: {"Right Leg": 1.0, "Left Leg": b}
+GG = lambda a=1.35, b=1.75: {"Right Leg": 1.0, "Left Leg": b}
 # 92 : il jaillit par la grille de l'école
 PL(29, 0, J, J, C((0.9, -37.2, 3.6), (0.1, -29.5, 3.4), (0.7, -36.4, 3.4), f=25), [lou(pos=va(0.2, -26.5, 0.1, -31.6), lineaire=True, court=True, grosses=GG(b=1.7), bosse=0.5, sans_cartable=True, expr="determine"), infirmiere(pos=st(1.3, -25.4), cap=170, expr="surpris")], props=[GRILLE])
 # 93 : …enfin, il boite
@@ -490,27 +496,27 @@ def tomD(**k): return tom(**dict(dict(pos=TD, cap=172, sans_cartable=True, z=0.7
 # 98 : la porte s'ouvre
 PL(30, 0, MAISON, J, CC((3.6, -21.0, 7.0), (0.0, -1.0, 4.9), (3.0, -18.8, 6.4), f=26), [louD(expr="inquiet"), tomD(expr=[[0, "triste"], [0.6, "surpris"]])], porte=K((0, 0), (0.15, 0), (0.7, 100), (1, 100)))
 # 99 : Lou, tout petit devant la porte
-PL(30, 1, MAISON, J, camS(LD[0], LD[1], 180, d=3.3, az=10, h=4.6, vh=3.6, f=28, fs=0, d2=3.1), [louD(cap=172, expr=[[0, "gene"], [0.5, "inquiet"]], tete=K((0, [-10, 0, 0]), (0.6, [2, 0, 0])))], porte=100)
-C100 = CC((5.6, -11.6, 5.2), (-0.4, -3.4, 3.9), (5.2, -11.0, 5.1), f=28)
+PL(30, 1, MAISON, J, camS(LD[0], LD[1], 180, d=3.6, az=14, h=5.8, vh=4.0, f=30, fs=0, d2=3.35), [louD(cap=172, expr=[[0, "gene"], [0.5, "inquiet"]], tete=K((0, [-10, 0, 0]), (0.6, [2, 0, 0])))], porte=100)
+C100 = CC((5.4, -14.2, 5.4), (-0.2, -3.2, 4.0), (5.1, -13.5, 5.3), f=27)
 PL(30, 2, MAISON, J, C100, [louD(cap=-60, parle=True, expr=[[0, "gene"], [0.5, "timide-d"]], tete=[0, 0, -26]), tomD(pos=[0.9, -0.9], z=0.79, cap=150, expr=[[0, "curieux"], [0.6, "colere"]], bras=CROISE)], porte=100, props=[dit(C100, "Pardon… si tu l'as mal pris.", 0.05, sy=0.8, D=11.0, px=84)])
 
 # ================= 31 « Et le caillou a grossi. Ça ne marche pas, les pardons avec un si. »
 scene(31, "Ça", "les")
 f101 = fr(BORNES[31][0], T(31, "grossi"))
-C101 = camS(LD[0], LD[1], 180, d=2.4, az=-24, h=2.6, vh=1.0, f=28, fs=0, d2=2.6)
-gr = K((0, 2.2), (f101, 2.2), (f101 + 0.14, 3.0), (f101 + 0.26, 2.75), (1, 2.8))
-PL(31, 0, MAISON, J, C101, [louD(cap=172, grosses={"Right Leg": 1.0, "Left Leg": gr}, bosse=K((0, 0.7), (f101, 0.7), (f101 + 0.14, 1.3), (1, 1.15)), expr="choc")], porte=100, props=[eclat([LD[0] + 2.4, LD[1] - 3.6, 3.6], f101 + 0.06, 0.9), poussiere([LD[0] + 1.6, LD[1] - 1, 0.3], f101 + 0.02, 16, 0.6)])
-G3 = {"Right Leg": 1.0, "Left Leg": 2.8}
-def louG(**k): return louD(**dict(dict(grosses=G3, bosse=1.1), **k))
+C101 = camS(LD[0] + 0.5, LD[1], 180, d=2.9, az=-20, h=3.4, vh=1.3, f=28, fs=0, d2=3.1)
+gr = K((0, 1.75), (f101, 1.75), (f101 + 0.14, 2.35), (f101 + 0.26, 2.1), (1, 2.15))
+PL(31, 0, MAISON, J, C101, [louD(cap=172, grosses={"Right Leg": 1.0, "Left Leg": gr}, bosse=K((0, 0.7), (f101, 0.7), (f101 + 0.14, 1.15), (1, 0.95)), expr="choc")], porte=100, props=[eclat([LD[0] + 2.4, LD[1] - 3.6, 3.6], f101 + 0.06, 0.9), poussiere([LD[0] + 1.6, LD[1] - 1, 0.3], f101 + 0.02, 16, 0.6)])
+G3 = {"Right Leg": 1.0, "Left Leg": 2.15}
+def louG(**k): return louD(**dict(dict(grosses=G3, bosse=0.95), **k))
 # 102 : ils regardent tous les deux la chaussure
 PL(31, 1, MAISON, J, CC((5.8, -14.4, 4.6), (-0.3, -3.6, 3.3), (5.4, -13.8, 4.5), f=28), [louG(cap=-60, expr=[[0, "choc"], [0.6, "gene"]], tete=[-20, 0, -20]), tomD(pos=[1.0, -0.9], cap=150, expr=[[0, "surpris-bas"], [0.6, "colere"]], bras=CROISE, tete=[-14, 0, 0])], porte=100)
 # 103 : Tom hausse un sourcil : pas de « si »
 C103 = camS(1.0, -0.9, 180, d=2.7, az=-12, h=5.0, vh=4.4, f=30, fs=0, d2=2.5)
-PL(31, 2, MAISON, J, C103, [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], [0.5, "soupir"]], bras=CROISE, tete=K((0, [0, 0, -8]), (0.3, [0, 0, 8]), (0.6, [0, 0, -8]), (0.9, [0, 0, 4])))], porte=100, props=[dict(etiq(C103, "SI", 0.3, px=200, k=0.3, ratio=0.5, sx=0.34, sy=0.82)), {"type": "croix", "pos": devant(C103, 0.34, 0.76, 4.6), "taille": 0.9, "apparait": 0.62}])
+PL(31, 2, MAISON, J, C103, [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], [0.5, "soupir"]], bras=CROISE, tete=K((0, [0, 0, -8]), (0.3, [0, 0, 8]), (0.6, [0, 0, -8]), (0.9, [0, 0, 4])))], porte=100, props=[dict(etiq(C103, "SI", 0.3, px=200, k=0.3, ratio=0.5, sx=0.5, sy=0.86)), {"type": "croix", "pos": devant(C103, 0.5, 0.80, 4.6), "taille": 0.9, "apparait": 0.62}])
 
 # ================= 32 « Alors j'ai recommencé. J'ai lancé ta chaussure. J'ai fait rire tout le monde. Et toi, tu as eu mal pendant trois mois. Pardon, Tom. »
 scene(32, ("J'ai", 1), ("J'ai", 2), "Et", "Pardon")
-PL(32, 0, MAISON, J, camS(LD[0], LD[1], 170, d=3.4, az=8, h=4.5, vh=3.6, f=29, fs=0, d2=3.1), [louG(cap=170, expr=[[0, "gene"], [0.4, "triste"], [0.8, "determine"]], tete=K((0, [-20, 0, 0]), (0.7, [2, 0, 0])), bras={"Left Arm": [6, 0, 4], "Right Arm": [6, 0, -4]})], porte=100)
+PL(32, 0, MAISON, J, camS(LD[0], LD[1], 170, d=3.5, az=14, h=6.0, vh=4.2, f=32, fs=0, d2=3.2), [louG(cap=170, expr=[[0, "gene"], [0.4, "triste"], [0.8, "determine"]], tete=K((0, [-20, 0, 0]), (0.7, [2, 0, 0])), bras={"Left Arm": [6, 0, 4], "Right Arm": [6, 0, -4]})], porte=100)
 # 105 : la basket bleue, encore une fois, vers la fontaine
 PL(32, 1, J, S, CK((0, (1.7, -11.0, 4.6), (-0.6, -6.8, 5.2)), (1, (1.4, -10.4, 5.0), (-0.2, -5.8, 3.4)), f=27), [lou1(pos=st(-1.7, -9.0), cap=-35, expr="rire", bras={"Right Arm": [70, 0, 0]}, penche=12), tom0(pos=st(0.75, -9.0), cap=30, nus=["Right Leg"], expr="choc", bras={"Right Arm": [120, 0, 0], "Left Arm": [120, 0, 0]})],
    props=[FONT, {"type": "chaussure", "pos": [-1.0 * M, -8.0 * M, 7.0], "couleur": BLEU, "taille": 0.95, "trajet": {"cles": [[0, [-1.15 * M, -8.2 * M, 7.2]], [0.4, [-0.75 * M, -7.3 * M, 8.5]], [0.8, [-0.35 * M, -6.35 * M, 1.9]], [1, [-0.35 * M, -6.35 * M, 0.6]]]}, "tourne": K((0, [0, 0, 0]), (0.8, [320, 90, 60]))}, {"type": "gerbe", "pos": [-0.35 * M, -6.35 * M, 1.7], "apparait": 0.8, "n": 26, "force": 1.1}])
@@ -518,7 +524,7 @@ PL(32, 1, J, S, CK((0, (1.7, -11.0, 4.6), (-0.6, -6.8, 5.2)), (1, (1.4, -10.4, 5
 PL(32, 2, J, S, C((0.2, -13.4, 4.6), (0.0, -8.6, 3.3), (0.1, -12.6, 4.6), f=27), [tom0(pos=st(0.0, -9.6), cap=180, nus=["Right Leg"], expr=[[0, "gene"], [0.5, "triste"]], tete=K((0, [0, 0, 20]), (0.4, [0, 0, -20]), (0.8, [-10, 0, 0]))), lou1(pos=st(-1.2, -8.2), cap=-155, expr="rire", bras=JOIE, saut=[0.3, 2.0])] + RIEURS(), props=[FONT] + FOULE13)
 # 107 : Tom écoute ; ses yeux brillent
 PL(32, 3, MAISON, J, camS(1.0, -0.9, 180, d=2.7, az=10, h=5.0, vh=4.4, f=31, fs=0, d2=2.35), [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], [0.3, "surpris"], [0.65, "triste"]], bras=[[0, CROISE], [0.45, {"Left Arm": [4, 0, 0], "Right Arm": [4, 0, 0]}]], cligne=False)], porte=100)
-C108 = camS(LD[0], LD[1], 172, d=2.9, az=-10, h=4.6, vh=3.8, f=30, fs=0, d2=2.6)
+C108 = camS(LD[0], LD[1], 172, d=3.3, az=16, h=6.2, vh=4.4, f=33, fs=0, d2=2.95)
 PL(32, 4, MAISON, J, C108, [louG(cap=172, parle=True, expr=[[0, "triste"], [0.6, "pleure"]], cligne=False)], porte=100, props=[dit(C108, "Pardon, Tom.", 0.02, sy=0.8, D=6.4, px=120)])
 
 # ================= 33 « Il n'a rien dit. Il s'est assis par terre, il a attrapé ma chaussure, et il a tiré. Elle est venue d'un coup. »
@@ -537,7 +543,7 @@ PL(33, 3, MAISON, J, CC((-3.8, -15.8, 4.2), (0.6, -6.8, 2.5), (-3.6, -15.2, 4.1)
 # 113 : pop ! la chaussure vient, le caillou jaillit
 f113 = fr(BORNES[33][4], T(33, "coup")); NU = {"Right Leg": 1.0, "Left Leg": 1.0}
 PL(33, 4, MAISON, J, CC((1.6, -21.0, 5.4), (0.4, -5.0, 4.4), (1.4, -20.0, 5.2), f=26),
-   [louG(expr=[[0, "choc"], [f113 + 0.2, "emerveille"]], grosses={"Right Leg": 1.0, "Left Leg": [[0, 2.8], [f113, 0]]}, bosse=1.1, jambes=jl(K((0, [38, 0, 0]), (f113, [44, 0, 0]), (f113 + 0.2, [0, 0, 0]))), penche=K((0, 8), (f113, 0), (f113 + 0.12, -16), (1, 0)), bras={"Left Arm": K((0, [70, 0, 40]), (f113 + 0.15, [150, 0, 20])), "Right Arm": K((0, [70, 0, -40]), (f113 + 0.15, [150, 0, -20]))}, **LA),
+   [louG(expr=[[0, "choc"], [f113 + 0.2, "emerveille"]], grosses={"Right Leg": 1.0, "Left Leg": [[0, 2.15], [f113, 0]]}, bosse=1.1, jambes=jl(K((0, [38, 0, 0]), (f113, [44, 0, 0]), (f113 + 0.2, [0, 0, 0]))), penche=K((0, 8), (f113, 0), (f113 + 0.12, -16), (1, 0)), bras={"Left Arm": K((0, [70, 0, 40]), (f113 + 0.15, [150, 0, 20])), "Right Arm": K((0, [70, 0, -40]), (f113 + 0.15, [150, 0, -20]))}, **LA),
     tom(expr=[[0, "furieux"], [f113, "surpris"], [f113 + 0.25, "rire"]], z=-1.42, penche=K((0, -12), (f113, -20), (f113 + 0.12, -46), (1, -20)), bras={"Left Arm": [82, 0, -8], "Right Arm": [82, 0, 8]}, **TA)], porte=100,
    props=[{"type": "chaussure", "pos": [0.8, -7.0, 1.6], "couleur": ORANGE, "taille": 1.7, "apparait": f113, "trajet": {"cles": [[0, [0.8, -7.0, 1.4]], [f113, [0.8, -7.0, 1.4]], [min(0.9, f113 + 0.25), [4.6, -8.4, 7.0]], [1, [6.0, -9.0, 5.0]]]}, "tourne": K((0, [0, 0, 90]), (f113, [0, 0, 90]), (1, [260, 80, 120]))},
           {"type": "caillou", "pos": [0.6, -6.6, 1.6], "taille": 1.0, "apparait": f113, "trajet": {"cles": [[0, [0.6, -6.6, 1.4]], [f113, [0.6, -6.6, 1.4]], [min(0.88, f113 + 0.2), [0.3, -4.0, 6.6]], [1, [0.0, -1.6, 4.0]]]}, "roule": K((0, [0, 0, 0]), (1, [-300, 60, 0]))},
@@ -547,23 +553,23 @@ PL(33, 4, MAISON, J, CC((1.6, -21.0, 5.4), (0.4, -5.0, 4.4), (1.4, -20.0, 5.2), 
 scene(34, "Gros", "Sa")
 SZ = 0.45 + 0.2      # le sol de l'entrée
 # 114 : il roule dans l'entrée, vu de l'intérieur ; dehors, Lou et Tom le regardent passer
-PL(34, 0, MAISON, J, CC((1.9, 11.4, 3.6), (0.1, 1.0, 2.5), (1.7, 11.0, 3.3), f=24), [lou1(pos=[-1.2, -2.6], cap=0, nus=["Left Leg"], sans_cartable=True, expr=[[0, "choc"], [0.5, "emerveille-bas"]]), tom(pos=[1.2, -2.4], cap=8, z=0.34, sans_cartable=True, boite=None, expr=[[0, "surpris"], [0.5, "rire"]])], porte=100,
+PL(34, 0, MAISON, J, CC((1.9, 11.8, 4.4), (0.0, 1.0, 1.9), (1.7, 11.4, 4.1), f=23), [lou1(pos=[-1.2, -2.6], cap=0, nus=["Left Leg"], sans_cartable=True, expr=[[0, "choc"], [0.5, "emerveille-bas"]]), tom(pos=[1.2, -2.4], cap=8, z=0.34, sans_cartable=True, boite=None, expr=[[0, "surpris"], [0.5, "rire"]])], porte=100,
    props=[{"type": "caillou", "pos": [0, -0.5, SZ], "taille": 1.0, "trajet": {"cles": [[0, [0.0, -0.6, SZ + 0.6]], [0.2, [0.0, 1.2, SZ]], [0.75, [-0.5, 6.4, SZ]], [1, [-0.6, 7.2, SZ]]]}, "roule": K((0, [0, 0, 0]), (0.8, [-460, 0, 20]), (1, [-500, 0, 20]))}, poussiere([0, 0.8, SZ], 0.2, 10, 0.4)])
 # 115 : gros comme un melon : ils n'en reviennent pas
-C115 = CC((0.3, 13.0 - 0.6, 3.4), (0.0, 4.6, 2.9), (0.2, 11.8, 3.3), f=24)
-PL(34, 1, MAISON, J, C115, [lou1(pos=[-1.5, 3.6], cap=-12, z=SZ, nus=["Left Leg"], sans_cartable=True, expr="emerveille", tete=BAS, penche=14), tom(pos=[1.5, 3.6], cap=12, z=SZ + 0.34, sans_cartable=True, boite=None, expr="surpris", tete=BAS, penche=14)], porte=100, props=[{"type": "caillou", "pos": [0, 5.9, SZ], "taille": 1.0, "roule": K((0, [0, 0, 0]), (1, [-20, 0, 10]))}])
+C115 = CC((0.2, 12.4, 5.6), (0.0, 3.6, 2.3), (0.15, 12.0, 5.3), f=21)
+PL(34, 1, MAISON, J, C115, [lou1(pos=[-1.5, 2.6], cap=-12, z=SZ, nus=["Left Leg"], sans_cartable=True, expr="emerveille", tete=BAS, penche=14), tom(pos=[1.5, 2.6], cap=12, z=SZ + 0.34, sans_cartable=True, boite=None, expr="surpris", tete=BAS, penche=14)], porte=100, props=[{"type": "caillou", "pos": [0, 5.2, SZ], "taille": 1.0, "roule": K((0, [0, 0, 0]), (1, [-20, 0, 10]))}])
 # 116 : sa mère le pousse contre la porte, satisfaite
 f116 = fr(BORNES[34][2], T(34, "caler"))
-PL(34, 2, MAISON, J, CC((5.4, -14.6, 5.0), (-0.6, 0.0, 4.0), (4.9, -13.8, 4.9), f=27), [mere(pos=[0.5, 1.2], cap=165, z=0.55, expr=[[0, "concentre"], [f116, "fier"], [f116 + 0.3, "joie"]], bras=[[0, TIRE], [f116, HANCHES]], penche=K((0, 20), (f116, 14), (f116 + 0.2, 0)))], porte=K((0, 74), (f116, 96), (1, 96)),
+PL(34, 2, MAISON, J, CC((5.4, -14.6, 5.0), (-0.6, 0.0, 4.0), (4.9, -13.8, 4.9), f=27), [mere(pos=[0.5, 1.2], cap=165, z=0.55, expr=[[0, "concentre"], [f116, "fier"], [f116 + 0.3, "joie"]], bras=[[0, TIRE], [f116, HANCHES]], penche=K((0, 20), (f116, 14), (f116 + 0.2, 0)), tete=K((0, [22, 0, 0]), (f116, [16, 0, 0]), (f116 + 0.2, [0, 0, 0])))], porte=K((0, 74), (f116, 96), (1, 96)),
    props=[{"type": "caillou", "pos": [-1.5, 0.5, 0.45], "taille": 0.95, "trajet": {"cles": [[0, [0.0, 0.3, 0.45]], [f116, [-1.5, 0.6, 0.45]], [1, [-1.5, 0.6, 0.45]]]}, "roule": K((0, [0, 0, 0]), (f116, [0, -100, 0]))}])
 
 # ================= 35 « Et mes chaussures trop grandes, j'en avais trois paires. Toutes neuves. Elles lui vont pile. Maintenant, il court plus vite que moi. »
 scene(35, "j'en", "Toutes", "Elles", "Maintenant")
 # 117 : Lou revient avec ses boîtes
-PL(35, 0, MAISON, MATIN, CC((-4.8, -17.6, 5.2), (0.0, -5.0, 3.8), (-4.4, -16.6, 5.0), f=27), [lou1(pos=[[-6.0, -8.0], [-1.6, -6.2]], cap=-70, sans_cartable=True, boites=2, expr="joie", bras={"Left Arm": [64, 0, 0], "Right Arm": [64, 0, 0]}), tom(pos=[2.0, -4.6], cap=110, expr=[[0, "curieux-d"], [0.5, "surpris"]], sans_cartable=True, boite=None)], porte=100)
+PL(35, 0, MAISON, MATIN, CC((1.6, -22.0, 5.6), (-0.4, -5.6, 3.7), (1.4, -20.8, 5.4), f=27), [lou1(pos=[[-6.0, -8.0], [-1.6, -6.2]], cap=-125, sans_cartable=True, boites=2, expr="joie", bras={"Left Arm": [64, 0, 0], "Right Arm": [64, 0, 0]}), tom(pos=[2.0, -4.6], cap=110, expr=[[0, "curieux-d"], [0.5, "surpris"]], sans_cartable=True, boite=None)], porte=100)
 # 118 : trois paires, bien rangées
 SH = lambda k, c, ap: [{"type": "chaussure", "pos": [-3.2 + k * 3.2 + s * 0.72, -7.0, 0.26], "cap": 180 + s * 4, "taille": 0.98, "couleur": c, "apparait": ap} for s in (-1, 1)]
-PL(35, 1, MAISON, MATIN, CC((0.0, -17.4, 5.8), (0.0, -6.2, 1.7), (0.0, -16.6, 5.4), f=26), [lou1(pos=[-2.0, -2.9], cap=172, sans_cartable=True, expr="fier", bras=HANCHES), tom(pos=[2.0, -2.9], cap=188, sans_cartable=True, boite=None, expr=[[0, "surpris-bas"], [0.6, "emerveille-bas"]])], porte=100, props=SH(0, "#e2574c", 0.08) + SH(1, ORANGE, 0.34) + SH(2, "#57a773", 0.6))
+PL(35, 1, MAISON, MATIN, CC((0.0, -22.4, 7.0), (0.0, -6.0, 2.5), (0.0, -21.0, 6.6), f=26), [lou1(pos=[-2.0, -2.9], cap=172, sans_cartable=True, expr="fier", bras=HANCHES), tom(pos=[2.0, -2.9], cap=188, sans_cartable=True, boite=None, expr=[[0, "surpris-bas"], [0.6, "emerveille-bas"]])], porte=100, props=SH(0, "#e2574c", 0.08) + SH(1, ORANGE, 0.34) + SH(2, "#57a773", 0.6))
 # 119 : toutes neuves : ça brille
 PL(35, 2, MAISON, MATIN, CC((2.6, -12.0, 2.6), (0.1, -7.0, 0.9), (2.3, -11.5, 2.5), f=29), [], porte=100, props=SH(1, ORANGE, 0.0) + SH(2, "#57a773", 0.0) + SH(0, "#e2574c", 0.0) + [eclat([0.5, -8.6, 2.2], 0.1, 0.7, 0.4), eclat([1.6, -8.4, 1.5], 0.4, 0.5, 0.4)])
 # 120 : elles lui vont pile

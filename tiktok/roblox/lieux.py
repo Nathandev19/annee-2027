@@ -1,5 +1,6 @@
 # Lieux de Brumeville en plus de la rue : cour d'école, chambre de Lou, arbres, lanterne tenue à la main.
 import bpy, math, random, os
+import formes
 from mathutils import Vector
 import paris as P
 from paris import M, mat, boite, cylindre, hexc, facade, mat_paves, mat_brique, ICI
@@ -12,7 +13,7 @@ def arbre(nom, x, y, h=5.0 * M, rnd=None):
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = (x, y, 0)
     cylindre(nom + '_tronc', 0.22 * M, h * 0.55, (0, 0, h * 0.275), tronc, 10, r2=0.16 * M, parent=R)
     for k, (dx, dy, dz, r) in enumerate(((0, 0, h * 0.72, h * 0.30), (h * 0.18, h * 0.05, h * 0.6, h * 0.22), (-h * 0.17, -h * 0.06, h * 0.63, h * 0.23), (0.02 * h, -0.15 * h, h * 0.85, h * 0.2))):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(dx, dy, dz)); o = bpy.context.object
+        formes.ico_sphere(subdivisions=1, radius=r, location=(dx, dy, dz)); o = bpy.context.object
         o.data.materials.append(feuille); o.name = nom + f'_f{k}'; o.parent = R
     return R
 
@@ -248,7 +249,7 @@ def panneau(nom, lignes, pos, cap=0, larg=1.6 * M, fond='#f4efe4', cadre='#3a2a1
 def lucioles(nom, centre, dims=(8.0, 8.0, 7.0), n=30, taille=0.09, graine=1):
     """Petites lueurs dorées qui montent doucement (la lumière des lanternes « pétille » dans l'air) : n points dans une boîte dims."""
     rnd = random.Random(graine); m = mat('luciole', hexc('#ffe9a8'), 0.4, emission=(hexc('#ffcf78'), 24.0))
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0, location=(0, 0, 0)); src = bpy.context.object; me = src.data; me.materials.append(m)
+    formes.ico_sphere(subdivisions=1, radius=1.0, location=(0, 0, 0)); src = bpy.context.object; me = src.data; me.materials.append(m)
     bpy.data.objects.remove(src, do_unlink=True)
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = centre; pts = []
     for k in range(n):
@@ -296,12 +297,12 @@ def bulle_pensee(nom, pos, image, taille=1.2 * M, cap=0):
     (pos = centre, taille = diamètre du portrait ; face à -Y tournée de cap)."""
     R = bpy.data.objects.new(nom, None); bpy.context.scene.collection.objects.link(R); R.location = pos; R.rotation_euler = (0, 0, math.radians(cap))
     blanc = mat('bulle_blanc2', (0.86, 0.88, 0.92), 0.6, emission=((0.9, 0.92, 1.0), 0.22)); r = taille / 2
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(0, 0, 0), segments=40, ring_count=20); o = bpy.context.object
+    formes.uv_sphere(radius=1.0, location=(0, 0, 0), segments=40, ring_count=20); o = bpy.context.object
     o.name = nom + '_nuage'; o.scale = (r * 1.16, r * 0.3, r * 1.16); o.data.materials.append(blanc); o.parent = R
     for p in o.data.polygons: p.use_smooth = True
     d = _disque_image(nom + '_img', r, _mat_image(nom + '_imgm', image, emission=0.75)); d.parent = R; d.location = (0, -r * 0.3, 0)
     for k, (dx, dz, rr) in enumerate(((0.62, -0.98, 0.2), (0.86, -1.36, 0.13), (1.02, -1.64, 0.08))):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * rr, location=(0, 0, 0), segments=16, ring_count=10); o = bpy.context.object
+        formes.uv_sphere(radius=r * rr, location=(0, 0, 0), segments=16, ring_count=10); o = bpy.context.object
         o.name = nom + f'_b{k}'; o.location = (-dx * r, 0, dz * r); o.data.materials.append(blanc); o.parent = R
         for p in o.data.polygons: p.use_smooth = True
     return R
@@ -348,7 +349,7 @@ def arbre_rond(nom, x, y, h=5.2 * M, rnd=None, bac=True):
     verts = ['#5c9e45', '#6aa84a', '#4f8f3e', '#78b257']
     for k in range(9):
         a = rnd.uniform(0, 6.28); d = rnd.uniform(0, h * 0.2); r = h * rnd.uniform(0.15, 0.24)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=12, radius=r, location=(math.cos(a) * d, math.sin(a) * d, h * rnd.uniform(0.62, 0.9))); o = bpy.context.object
+        formes.uv_sphere(segments=18, ring_count=12, radius=r, location=(math.cos(a) * d, math.sin(a) * d, h * rnd.uniform(0.62, 0.9))); o = bpy.context.object
         for p in o.data.polygons: p.use_smooth = True
         o.data.materials.append(mat('feuillage_' + verts[k % 4], hexc(verts[k % 4]), 0.85)); o.name = nom + f'_f{k}'; o.parent = R
     if bac:
@@ -553,7 +554,7 @@ def grenier(rnd=None):
     for sx in (-1, 1):
         for yy, hh in ((by0 + 0.12, 0.72 * M), (by1 - 0.12, 1.22 * M)):
             boite(f'lit_pied{sx}{yy:.0f}', (0.34, 0.34, hh), (bx + sx * 0.6 * M, yy, hh / 2), bois_c, biseau=0.07)
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.22, segments=14, ring_count=8, location=(bx + sx * 0.6 * M, yy, hh + 0.14)); o = bpy.context.object; o.name = f'lit_boule{sx}{yy:.0f}'; o.data.materials.append(mat('laiton', hexc('#d8a640'), 0.25, metal=1.0))
+            formes.uv_sphere(radius=0.22, segments=14, ring_count=8, location=(bx + sx * 0.6 * M, yy, hh + 0.14)); o = bpy.context.object; o.name = f'lit_boule{sx}{yy:.0f}'; o.data.materials.append(mat('laiton', hexc('#d8a640'), 0.25, metal=1.0))
             for p in o.data.polygons: p.use_smooth = True
     boite('lit_tete', (1.2 * M, 0.22, 0.78 * M), (bx, by1 - 0.1, 0.72 * M), bois_c, biseau=0.08)
     boite('lit_pied_p', (1.2 * M, 0.2, 0.36 * M), (bx, by0 + 0.1, 0.5 * M), bois_c, biseau=0.07)
@@ -598,7 +599,7 @@ def grenier(rnd=None):
     n = 13
     for k in range(n):
         u = k / (n - 1); gx = -LX + 0.5 + u * (2 * LX - 1.0); gz = HG + 0.55 * M + (1 - abs(2 * u - 1)) * (HF - HG - 1.25 * M) - 0.5 * math.sin(math.pi * ((u * 4) % 1))
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13, segments=10, ring_count=6, location=(gx, Y1 - 0.45, gz)); o = bpy.context.object; o.name = f'gr_amp{k}'; o.data.materials.append(amp)
+        formes.uv_sphere(radius=0.13, segments=10, ring_count=6, location=(gx, Y1 - 0.45, gz)); o = bpy.context.object; o.name = f'gr_amp{k}'; o.data.materials.append(amp)
     import accessoires as A; rn, rj = A.habiller_grenier()   # peluche, réveil (du soir et du matin), dessin encadré
     # version « jour » de la chambre (plan avec "jour": true) : ciel clair à la fenêtre, réveil du matin
     dj = _disque('gr_vitre_jour', fr, (fx, Y1 - 0.31, fz), _mat_pil('gr_ciel_jour', _image_ciel_jour(), emission=3.0)); dj.visible_shadow = False; dj.hide_render = True
@@ -693,7 +694,7 @@ def classe(rnd=None, sans_lanterne=((2, 0), (3, 0))):
     globe = mat('cl_globe', hexc('#fff6e0'), 0.4, emission=(hexc('#ffedc4'), 2.6)); tige = mat('cl_tige', hexc('#3a3a40'), 0.5)
     for i, x in enumerate((-7.5, 7.5)):
         for j, y in enumerate((Y0 + 6.5, (Y0 + Y1) / 2, Y1 - 6.5)):
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.85, segments=18, ring_count=10, location=(x, y, H - 2.2)); g = bpy.context.object; g.name = f'cl_globe{i}{j}'; g.data.materials.append(globe); g.visible_shadow = False
+            formes.uv_sphere(radius=0.85, segments=18, ring_count=10, location=(x, y, H - 2.2)); g = bpy.context.object; g.name = f'cl_globe{i}{j}'; g.data.materials.append(globe); g.visible_shadow = False
             for p in g.data.polygons: p.use_smooth = True
             cylindre(f'cl_tige{i}{j}', 0.07, 1.4, (x, y, H - 0.7), tige, 8)
     for k, (x, y, e) in enumerate(((0, Y1 - 9, 1500), (0, Y0 + 11, 1500), (9, (Y0 + Y1) / 2, 1100))):
@@ -723,11 +724,11 @@ def classe(rnd=None, sans_lanterne=((2, 0), (3, 0))):
     bx, by = 9.0, 7.6
     boite('cl_bureau', (5.6, 2.6, 0.3), (bx, by, 3.3), bois, biseau=0.08); boite('cl_bureau_f', (5.4, 0.2, 2.6), (bx, by - 1.1, 1.8), bois, biseau=0.05)
     for dx in (-2.5, 2.5): boite(f'cl_bureau_c{dx}', (0.25, 2.4, 3.1), (bx + dx, by, 1.6), bois, biseau=0.04)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.75, segments=20, ring_count=12, location=(bx + 1.7, by + 0.3, 4.6)); g = bpy.context.object; g.name = 'cl_mappemonde'; g.data.materials.append(mat('cl_mer', hexc('#3f8fc4'), 0.35))
+    formes.uv_sphere(radius=0.75, segments=20, ring_count=12, location=(bx + 1.7, by + 0.3, 4.6)); g = bpy.context.object; g.name = 'cl_mappemonde'; g.data.materials.append(mat('cl_mer', hexc('#3f8fc4'), 0.35))
     for p in g.data.polygons: p.use_smooth = True
     cylindre('cl_mappe_pied', 0.4, 0.14, (bx + 1.7, by + 0.3, 3.52), mat('laiton', hexc('#d8a640'), 0.25, metal=1.0), 16); cylindre('cl_mappe_axe', 0.06, 0.5, (bx + 1.7, by + 0.3, 3.8), mat('laiton', hexc('#d8a640'), 0.25, metal=1.0), 8)
     for k, c in enumerate(('#e76f51', '#e9c46a', '#2a9d8f', '#5b7fbd')): boite(f'cl_pile{k}', (1.3, 1.0, 0.14), (bx - 1.6 + rnd.uniform(-0.08, 0.08), by, 3.52 + k * 0.15), mat('cl_cahier_' + c, hexc(c), 0.6), rot=(0, 0, rnd.uniform(-0.2, 0.2)), biseau=0.02)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.28, segments=12, ring_count=8, location=(bx + 0.2, by - 0.4, 3.72)); g = bpy.context.object; g.name = 'cl_pomme'; g.data.materials.append(mat('cl_pomme_m', hexc('#d63b2f'), 0.3))
+    formes.uv_sphere(radius=0.28, segments=12, ring_count=8, location=(bx + 0.2, by - 0.4, 3.72)); g = bpy.context.object; g.name = 'cl_pomme'; g.data.materials.append(mat('cl_pomme_m', hexc('#d63b2f'), 0.3))
     for p in g.data.polygons: p.use_smooth = True
     # porte (mur droit, près du tableau) : cadre crème, battant vert à hublot, entrouverte vers le couloir clair
     py0, py1 = Y1 - 8.0, Y1 - 3.2; vert = mat('cl_porte', hexc('#2f6f62'), 0.45)
