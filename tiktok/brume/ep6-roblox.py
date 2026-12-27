@@ -101,10 +101,10 @@ PIL = (-1.75, -28.1)      # Tom adossé au pilier gauche de la grille (le pilier
 # ================= 0 « Dans ma ville, quand tu dois un pardon à quelqu'un, un caillou pousse dans ta chaussure. »
 scene(0, "un", ("un", 1))
 S0 = (0.0, -50.0)
-def soulier0(c, **k): return dict({"type": "chaussure", "pos": [S0[0] * M, S0[1] * M, 0.24], "cap": 158, "taille": 1.5, "couleur": ORANGE, "caillou": c}, **k)
+def soulier0(c, **k): return dict({"type": "chaussure", "pos": [S0[0] * M, S0[1] * M, 0.24], "cap": 116, "taille": 1.5, "couleur": ORANGE, "caillou": c}, **k)
 fond0 = lambda d=1.2: [marche(lea, -1.1, -57.0, "sourire", d=d), marche(remy, 1.4, -59.0, "sourire", d=d), papi(pos=st(2.6, -54.5), cap=110, expr="curieux")]
 # 0 : première image : une basket au milieu de la rue, un caillou dedans qui bouge déjà
-PL(0, 0, J, J, C((0.6, -53.5, 4.0), (0.0, -50.1, 1.35), (0.5, -53.0, 3.8), f=27), [ben(pos=st(0.1, -47.3), cap=178, expr=[[0, "curieux"], [0.3, "surpris-bas"]], tete=[-14, 0, 0], sans_cartable=True), marche(lea, -1.9, -42.5, "sourire"), marche(dex, 1.7, -41.0, "curieux")], props=[soulier0(K((0, 0.5), (0.35, 0.72), (0.5, 0.62), (0.8, 0.8), (1, 0.7)))])
+PL(0, 0, J, J, C((0.6, -53.5, 4.0), (0.0, -50.1, 1.35), (0.5, -53.0, 3.8), f=27), [ben(pos=st(0.1, -47.3), cap=178, expr=[[0, "curieux"], [0.3, "surpris-bas"]], tete=[-14, 0, 0], sans_cartable=True), marche(lea, -1.9, -42.5, "sourire"), marche(dex, 1.7, -41.0, "curieux")], props=[soulier0(K((0, 0.72), (0.35, 0.9), (0.5, 0.8), (0.8, 0.95), (1, 0.86)))])
 # 1 : deux copains qui se tournent le dos : l'un boude, l'autre sait qu'il a tort
 PL(0, 1, J, J, cam(0.0, -46.0, 180, d=5.2, az=8, h=4.8, vh=3.3, f=26, fs=0, d2=4.8),
    [ben(pos=st(-0.62, -46.0), cap=150, expr=[[0, "gene"], [0.5, "triste-bas"]], tete=K((0, [0, 0, 0]), (0.6, [-16, 0, 10])), souliers=ORANGE, grosses={"Left Leg": 1.2}, bosse=0.5),
@@ -112,7 +112,7 @@ PL(0, 1, J, J, cam(0.0, -46.0, 180, d=5.2, az=8, h=4.8, vh=3.3, f=26, fs=0, d2=4
 # 2 : le caillou gonfle d'un coup, les lacets s'écartent
 f2 = fr(BORNES[0][2], T(0, "pousse"))
 PL(0, 2, J, J, C((0.55, -53.1, 3.9), (0.0, -50.1, 1.5), (0.45, -52.7, 3.8), f=27), [ben(pos=st(0.1, -47.3), cap=178, expr=[[0, "inquiet"], [f2, "choc"]], tete=[-12, 0, 0], sans_cartable=True, saut=[f2 + 0.04, 1.6]), marche(dex, 1.6, -42.0, "surpris")],
-   props=[soulier0(K((0, 0.6), (f2, 0.66), (f2 + 0.14, 1.15), (f2 + 0.3, 0.98), (1, 1.1))), eclat([1.6, S0[1] * M - 1.6, 3.2], f2 + 0.05, 1.0), poussiere([0, S0[1] * M, 0.4], f2 + 0.02, 12, 0.5)])
+   props=[soulier0(K((0, 0.8), (f2, 0.86), (f2 + 0.14, 1.5), (f2 + 0.3, 1.28), (1, 1.4))), eclat([1.6, S0[1] * M - 1.6, 3.2], f2 + 0.05, 1.0), poussiere([0, S0[1] * M, 0.4], f2 + 0.02, 12, 0.5)])
 
 # ================= 1 « Chaque jour, il grossit. Et si tu attends trop, la chaussure ne s'enlève plus. Jamais. »
 scene(1, "Et", "la", "Jamais")
@@ -127,11 +127,11 @@ def dame_banc(**k): return dame(**dict(dict(pos=st(-3.55, -44.0), cap=-90, assis
 PL(1, 1, J, J, C((0.6, -45.2, 5.0), (-2.7, -44.0, 3.0), (0.2, -45.0, 4.8), f=28), [dame_banc(expr=[[0, "concentre"], [0.6, "colere"]], bras={"Left Arm": K((0, [70, 0, -6]), (0.5, [50, 0, -6]), (1, [74, 0, -6])), "Right Arm": K((0, [70, 0, 6]), (0.5, [50, 0, 6]), (1, [74, 0, 6]))}, penche=K((0, 14), (0.5, -4), (1, 14)))],
    props=[eclat([-6.0, -44.6 * M, 3.4], 0.45, 0.8)])
 # 5 : le livreur et le papi tirent aussi : rien ne vient
-PL(1, 2, J, J, C((1.5, -48.2, 7.8), (-2.0, -44.0, 2.7), (1.3, -47.8, 7.5), f=25),
+PL(1, 2, J, J, C((1.5, -48.2, 7.8), (-2.4, -44.0, 2.7), (1.3, -47.8, 7.5), f=24),
    [dame_banc(expr="choc", bras={"Left Arm": [-10, 0, 40], "Right Arm": [-10, 0, -40]}, penche=-6), livreur(pos=va(-1.9, -44.1, -1.75, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 6), (0.4, -14), (0.7, 0), (1, -16))),
     papi(pos=va(-0.85, -44.1, -0.62, -44.1), cap=88, glisse=True, expr="concentre", bras=TIRE, penche=K((0, 4), (0.45, -14), (0.75, 0), (1, -18)))], props=[poussiere([-1.9 * M, -44.1 * M, 0.3], 0.35, 10, 0.4)])
 # 6 : « Jamais. » : elle s'est résignée, un pigeon s'est posé sur la chaussure
-PL(1, 3, J, J, C((0.5, -47.9, 7.2), (-2.7, -44.0, 2.8), (0.3, -47.5, 7.0), f=27), [dame_banc(expr=[[0, "soupir"], [0.5, "triste"]], bras=CROISE, tete=[-6, 0, 12])], props=[{"type": "pigeon", "pos": [-7.6, -44.12 * M, 4.2], "cap": -150, "taille": 0.8}])
+PL(1, 3, J, J, C((0.5, -47.9, 7.2), (-2.95, -44.0, 2.8), (0.3, -47.5, 7.0), f=27), [dame_banc(expr=[[0, "soupir"], [0.5, "triste"]], bras=CROISE, tete=[-6, 0, 12])], props=[{"type": "pigeon", "pos": [-7.6, -44.12 * M, 4.2], "cap": -150, "taille": 0.8}])
 
 # ================= 2 « Alors ici, on regarde les pieds avant de dire bonjour. »
 scene(2, "avant")
