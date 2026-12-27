@@ -5,7 +5,9 @@ import { COOKIE_ADMIN, empreinte, motDePasseOk } from "@/lib/admin";
 
 export async function connexion(form: FormData) {
   const mdp = String(form.get("mdp") ?? "");
-  if (!motDePasseOk(mdp)) redirect("/admin?refus=1");
+  // Liste fermée : l'adresse vient du formulaire, elle ne doit pas pouvoir mener ailleurs.
+  const vers = form.get("vers") === "/admin/tableau" ? "/admin/tableau" : "/admin";
+  if (!motDePasseOk(mdp)) redirect(`${vers}?refus=1`);
   (await cookies()).set(COOKIE_ADMIN, empreinte(mdp), {
     httpOnly: true,
     secure: true,
@@ -13,7 +15,7 @@ export async function connexion(form: FormData) {
     path: "/admin",
     maxAge: 60 * 60 * 24 * 90,
   });
-  redirect("/admin");
+  redirect(vers);
 }
 
 export async function deconnexion() {

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/clients";
 import { estAdmin } from "@/lib/admin";
-import { connexion, deconnexion } from "./actions";
+import { jourParis, TZ } from "@/lib/dates";
+import { deconnexion } from "./actions";
 import { Contenu, Exclure } from "./Client";
+import { Connexion } from "./Connexion";
 import "./admin.css";
 
 export const metadata: Metadata = { title: "Admin · Ton année 2027", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-const TZ = "Europe/Paris";
 const TUNNEL: [string, string][] = [
   ["accueil", "Arrivée sur le site"],
   ["portrait", "Lit le portrait de son signe"],
@@ -42,7 +44,6 @@ type Ev = {
   cree_le: string;
 };
 
-const jourParis = (d: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: TZ }).format(d); // AAAA-MM-JJ
 const euros = (c: number) => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10} %` : "–");
 
@@ -87,17 +88,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     );
   }
   if (!(await estAdmin())) {
-    return (
-      <main className="admin connexion">
-        <Exclure />
-        <h1>Admin</h1>
-        <form action={connexion}>
-          <input type="password" name="mdp" placeholder="Mot de passe" autoFocus autoComplete="current-password" />
-          <button className="bouton">Entrer</button>
-          {refus && <p className="erreur">Mauvais mot de passe.</p>}
-        </form>
-      </main>
-    );
+    return <Connexion titre="Admin" vers="/admin" refus={!!refus} />;
   }
 
   const periode = p && PERIODES[p] ? p : "7j";
@@ -193,6 +184,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <Exclure />
       <header>
         <h1>Trafic</h1>
+        <Link className="lien" href="/admin/tableau">Tous mes projets</Link>
         <form action={deconnexion}>
           <button className="lien">Sortir</button>
         </form>

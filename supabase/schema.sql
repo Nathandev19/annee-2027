@@ -32,3 +32,40 @@ create table if not exists evenements (
 );
 create index if not exists evenements_cree_le on evenements (cree_le);
 alter table evenements enable row level security;
+
+-- Tableau de bord (page /admin/tableau) : copie des publications lues dans Buffer.
+create table if not exists publications (
+  id text primary key,                  -- id du post dans Buffer
+  canal text not null,                  -- nom du compte dans Buffer, relié à un projet dans lib/projets.ts
+  reseau text not null,                 -- tiktok | instagram | facebook | youtube
+  texte text not null default '',
+  vignette text,
+  lien text,
+  statut text not null,                 -- sent | scheduled
+  date timestamptz not null,            -- publication, ou date prévue
+  maj_le timestamptz not null default now()
+);
+alter table publications enable row level security;
+
+-- Compteurs cumulés d'une publication, un par jour. Buffer les oublie après 30 jours, nous non.
+create table if not exists releves (
+  publication_id text not null references publications (id) on delete cascade,
+  jour date not null,
+  vues integer not null default 0,
+  jaime integer not null default 0,
+  commentaires integer not null default 0,
+  partages integer not null default 0,
+  primary key (publication_id, jour)
+);
+create index if not exists releves_jour on releves (jour);
+alter table releves enable row level security;
+
+-- Journal des lectures de Buffer : évite d'en lancer trop et garde la dernière erreur.
+create table if not exists lectures (
+  id uuid primary key default gen_random_uuid(),
+  ok boolean,                           -- vide tant que la lecture n'est pas finie
+  message text,
+  cree_le timestamptz not null default now()
+);
+create index if not exists lectures_cree_le on lectures (cree_le);
+alter table lectures enable row level security;

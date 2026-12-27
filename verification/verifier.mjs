@@ -1,6 +1,6 @@
 // Vérification complète avant livraison : npm run verifier
 // 1. règles de code + types + build ; 2. le vrai site, lancé en local contre de faux Stripe, Supabase,
-// OpenAI et Resend ; 3. les parcours d'un client, dont un achat entier dans un navigateur de téléphone.
+// OpenAI, Resend et Buffer ; 3. les parcours d'un client, dont un achat entier dans un navigateur de téléphone.
 // Aucune clé nécessaire, aucun service réel touché. Voir README.md dans ce dossier.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -114,6 +114,8 @@ async function principal() {
       RESEND_API_KEY: "re_verification",
       RESEND_BASE_URL: `${faux.url}/resend`,
       EMAIL_EXPEDITEUR: "Test <test@exemple.test>",
+      BUFFER_API_KEY: "verification",
+      BUFFER_API_URL: `${faux.url}/buffer`,
       ADMIN_MOT_DE_PASSE: MDP_ADMIN,
       VERCEL_ENV: "",
     },
@@ -145,6 +147,8 @@ async function principal() {
       controle("Suivi du trafic : seuls les vrais visiteurs comptent", () => suivi(faux)),
       controle("Page admin protégée par mot de passe", () => admin(navigateur)),
     ]);
+    // Après les autres : ce contrôle écrit des visites et des ventes passées.
+    await controle("Tableau de bord : vues, visiteurs, ventes, calendrier", () => tableau(navigateur, faux));
     await controle("Aucun appel à un service non prévu", async () => {
       assert.deepEqual(etat.nonImites, []);
       assert.ok(!journal.includes("sortie réseau bloquée"), "le site a tenté de joindre internet");
@@ -384,6 +388,80 @@ async function admin(navigateur) {
   await mdp.fill(MDP_ADMIN);
   await page.getByRole("button", { name: "Entrer" }).click();
   await page.getByText("Chiffre d'affaires").waitFor();
+  await contexte.close();
+}
+
+// Trois jours de relevés, deux vidéos sorties, une programmée, une visite et une vente.
+async function tableau(navigateur, { etat }) {
+  const H = 3600000;
+  const jour = (n) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + n * 24 * H));
+  const instant = (n) => new Date(Date.now() + n * 24 * H).toISOString();
+  const image = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 16"><rect width="9" height="16" fill="${c}"/></svg>`)}`;
+  const post = (id, texte, vues, quand, channelId = "c1") => ({
+    id, text: texte, dueAt: instant(quand), sentAt: quand < 0 ? instant(quand) : null, channelId, channelService: "tiktok",
+    assets: [{ thumbnail: image("#345"), source: `https://www.tiktok.com/@x/video/${id}` }],
+    metrics: quand < 0 ? [{ type: "views", value: vues }, { type: "reactions", value: 3 }] : [],
+    metricsUpdatedAt: quand < 0 ? instant(0) : null,
+  });
+  etat.buffer.canaux = [{ id: "c1", name: "ton.annee.2027" }, { id: "c2", name: "compte inconnu" }];
+  etat.buffer.posts = [
+    post("vieille", "La vieille vidéo #astro", 10500, -20),
+    post("neuve", "La vidéo neuve 👀 #astro", 1200, -2),
+    post("inconnue", "Pas à moi", 77, -5, "c2"),
+    post("bientot", "Celle de demain", 0, 1),
+  ];
+  // Déjà relevées avant : la vieille à 10 000 vues il y a deux jours, la neuve à 200 hier.
+  etat.tables.releves.push(
+    { publication_id: "vieille", jour: jour(-2), vues: 10000 },
+    { publication_id: "neuve", jour: jour(-1), vues: 200 },
+  );
+  etat.tables.evenements = [
+    { id: 1, visiteur: "a", etape: "accueil", montant: null, cree_le: instant(0) },
+    { id: 2, visiteur: "a", etape: "prenom", montant: null, cree_le: instant(0) },
+    { id: 3, visiteur: "b", etape: "accueil", montant: null, cree_le: instant(0) },
+    { id: 4, visiteur: "a", etape: "achat", montant: PRIX, cree_le: instant(0) },
+  ];
+
+  const { contexte, page, erreurs } = await ouvrir(navigateur);
+  await page.goto(`${SITE}/admin/tableau`);
+  assert.equal(await page.getByRole("heading", { name: "Tes vidéos" }).count(), 0, "le tableau s'ouvre sans mot de passe");
+  await page.getByPlaceholder("Mot de passe").fill(MDP_ADMIN);
+  await page.getByRole("button", { name: "Entrer" }).click();
+  await page.getByRole("heading", { name: "Tes vidéos" }).waitFor();
+  assert.ok(page.url().endsWith("/admin/tableau"));
+
+  // Gagnées aujourd'hui : 1 000 pour la neuve, et la moitié des 500 de la vieille (deux jours d'écart).
+  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "1250");
+  const cases = (await page.locator(".etapes").innerText()).replace(/\s+/g, " ");
+  assert.match(cases, /Vues 1,7 K/); // 1 250 + 250 + 200 : le cumul de départ de la vieille ne compte pas
+  assert.match(cases, /Visiteurs 2 .*Ventes 1 .*Revenu 6,99 €/);
+  const titres = await page.locator(".couv p").allInnerTexts();
+  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "Pas à moi"], "titres nettoyés, les plus vues d'abord");
+  assert.equal(await page.locator(".semaine .c").count(), 1, "la vidéo programmée manque au calendrier");
+  assert.match(await page.locator(".fil").innerText(), /Nouvelle vente, 6,99 €/);
+  const trace = await page.locator(".graphe path").last().boundingBox();
+  assert.ok(trace.width > 300 && trace.height > 100, "la courbe est écrasée");
+  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  assert.equal(await deborde(), false, "la page déborde sur téléphone");
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "Brumeville" }).click();
+  await page.getByText("pas encore relié à Buffer").waitFor();
+  assert.equal(await page.locator(".couv").count(), 0, "un projet montre les vidéos d'un autre");
+
+  // Pas plus d'une lecture toutes les 3 heures, même si on insiste.
+  const appels = etat.buffer.appels;
+  assert.equal((await fetch(`${SITE}/api/releve`)).status, 200);
+  assert.equal(etat.buffer.appels, appels, "Buffer est relu trop souvent");
+
+  // Une panne de Buffer se voit, sans perdre les chiffres d'avant.
+  etat.tables.lectures.length = 0;
+  etat.buffer.panne = true;
+  await fetch(`${SITE}/api/releve`);
+  await page.reload();
+  await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
+  assert.equal(await page.locator(".couv").count(), 3);
+  assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }
 
