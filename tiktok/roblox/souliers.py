@@ -55,6 +55,10 @@ def basket(nom, couleur='#f2a93b', parent=None, lacets='#ffffff', bout='#fbf6ea'
     bord = [verts[i * (NA + 1) + j] for i, j in bord]; _fil(nom + '_bord', bord + [bord[0]], 0.075, _hex(_fonce(couleur, 0.72)), G)
     _semelle(nom + '_fond', 0.15, 0.2, -0.08, md, G)
     _semelle(nom + '_semelle', 0.0, 0.2, 0.05, ms, G); _semelle(nom + '_filet', 0.1, 0.145, 0.062, m, G)
+    # dessous : gomme de couleur et stries claires (les plans où la semelle fait face à la caméra)
+    _semelle(nom + '_gomme', -0.02, 0.02, -0.17, m, G)
+    stries = [(0.62 if abs(v) > 0.6 else 0.84, _y(v)) for v in [-0.72 + 0.24 * k for k in range(7)]]   # un seul maillage pour les sept
+    _maillage(nom + '_stries', [(x * l / 2, y + d, -0.032) for l, y in stries for x, d in ((-1, -0.045), (-1, 0.045), (1, 0.045), (1, -0.045))], [(4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3) for k in range(7)], ms, G)
     # languette, lacets et nœud (à part : ils s'écartent quand le caillou pousse)
     l = boite(nom + '_langue', (0.62, 0.12, 0.62), (0, _y(0.2), 1.12), mb, rot=(math.radians(-24), 0, 0), parent=G, biseau=0.05)
     L = _vide(nom + '_lacets', parent=G)
@@ -106,11 +110,12 @@ def porter(Pj, couleur, jambes=('Left Leg', 'Right Leg')):
     for part in jambes:
         s = -1 if part[0] == 'L' else 1; n = f"{Pj['nom']}_soul_{part[0]}"
         S = basket(n, couleur, Pj['parts'][part]); S['root'].location = (0, 0, -1.0); S['cote'] = s; S['caillou'] = caillou(n + '_c', parent=S['root']); S['cy'] = 0.62; regler(S, 0.0)
+        bas = boite(n + '_bas', (1.03, 1.07, 0.22), (0, 0, -0.93), mat('soulier_bas', hexc('#4a3322'), 0.9), parent=Pj['parts'][part], biseau=0.03); bas.hide_render = True   # chaussure trop petite : cache le dessous de la jambe
         Cz = _vide(n + '_chaussette', (0, 0, 0), parent=Pj['parts'][part]); bl = mat('chaussette_blanche', hexc('#f7f3ea'), 0.92, grain=0.05, noise_scale=6); rg = mat('chaussette_rouge', hexc('#d8453a'), 0.92)
         boite(n + '_cz1', (1.06, 1.3, 0.54), (0, 0.14, -0.79), bl, parent=Cz, biseau=0.2); boite(n + '_cz2', (1.06, 1.06, 0.5), (0, 0, -0.42), bl, parent=Cz, biseau=0.08)
         for k in range(2): boite(f'{n}_cz3{k}', (1.09, 1.09, 0.11), (0, 0, -0.33 + 0.2 * k), rg, parent=Cz, biseau=0.03)
         boite(n + '_cz4', (0.86, 0.4, 0.4), (0, 0.66, -0.79), rg, parent=Cz, biseau=0.16)
-        out[part] = dict(S=S, sock=Cz)
+        out[part] = dict(S=S, sock=Cz, bas=bas)
     return out
 
 
@@ -122,6 +127,7 @@ def regler_portees(Pj, tailles, bosse=0.0, nus=()):
         for o in S['lacets'].children:
             if t < 0.9 and any(x in o.name for x in ('_boucle', '_noeud', '_bout', '_langue', '_lac0', '_lac1')): o.hide_render = True   # trop petite : le nœud passerait dans la jambe
         for o in d['sock'].children: o.hide_render = not nu
+        d['bas'].hide_render = nu or not 0 < t < 0.9
         for o in Pj['parts'][part].children:
             if any(x in o.name for x in ('_ch_', '_sem_', '_bout_')): o.hide_render = t > 0 or nu
         if t > 0:
