@@ -153,7 +153,7 @@ PL(3, 0, J, J, cam(0.2, -45.0, 180, d=5.6, az=10, h=3.0, vh=3.9, f=27, fs=0, d2=
 # 10 : il traverse la rue en trottinette, tout le monde s'écarte
 TROT = dict(trottinette=True, glisse=True, z=0.73, grosses={"Left Leg": 1.7, "Right Leg": 1.7}, bras={"Left Arm": [84, 0, 10], "Right Arm": [84, 0, -10]})
 PL(3, 1, J, J, C((2.6, -40.6, 4.8), (0.2, -49.0, 3.4), (1.5, -39.6, 4.4), (-0.4, -44.5, 3.2), f=25),
-   [maire(pos=va(0.4, -54.5, -0.3, -43.6), lineaire=True, expr="joie", **TROT), dex(pos=va(-0.6, -46.4, -1.7, -46.0), cap=170, expr="choc", bras=JOIE, court=True), lea(pos=va(0.9, -45.2, 1.9, -44.9), cap=190, expr="surpris", court=True), papi(pos=st(2.5, -50.0), cap=100, expr="soupir")],
+   [maire(pos=va(0.4, -54.5, -0.3, -43.6), lineaire=True, expr="joie", **TROT), dex(pos=va(-0.6, -46.4, -1.7, -46.0), cap=170, expr="choc", bras=JOIE, court=True), lea(pos=va(1.5, -50.6, 2.3, -50.2), cap=170, expr="surpris", court=True), papi(pos=st(-2.3, -50.0), cap=-100, expr="soupir")],
    props=[feuilles(0.2, -46.0, dims=(12.0, 20.0, 6.0), n=10)])
 # 11 : de près, très fier : « C'est pour la planète ! »
 C11 = cam(0.0, -46.0, 200, d=4.3, az=26, h=5.6, vh=4.5, f=27, fs=0, d2=4.0, dr=-0.15)

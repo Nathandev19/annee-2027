@@ -488,7 +488,7 @@ def poser_plan(p, t):
         elif typ == 'lueur': A.regler_lueur(o, interp(v['v'], f) * (clignote(t) if v.get('clignote') else 1.0))
         elif typ == 'clone':
             from mathutils import Matrix
-            x0, y0, c0 = PERSOS[v['de']]['_xyc']; e = v.get('echelle', 1.0)
+            Pd = PERSOS[v['de']]; x0, y0, c0 = Pd.get('_xyc') or (*Pd['root'].location[:2], math.degrees(Pd['root'].rotation_euler.z)); e = v.get('echelle', 1.0)   # modèle absent du plan et jamais posé par ce processus (relance en plein plan)
             o.matrix_world = Matrix.Translation((v['pos'][0], v['pos'][1], 0)) @ Matrix.Rotation(math.radians(v.get('cap', 0)), 4, 'Z') @ Matrix.Scale(e, 4) @ Matrix.Rotation(-math.radians(c0), 4, 'Z') @ Matrix.Translation((-x0, -y0, 0))
         elif typ == 'lucioles': X.animer_lucioles(o, t)
         elif typ == 'particules': A.animer_particules(o, t, p['t0'])
