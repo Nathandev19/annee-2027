@@ -226,7 +226,9 @@ def construire_props(i, p):
         elif typ == 'bulle_parole':
             o = A.bulle_parole(nom, a['texte'], a.get('pos', (0, 0, 0)), a.get('larg', 2.6), a.get('queue', 1), a.get('couleur', '#2a2a33'), emission=a.get('emission', 0.4)); _options(i, p, a, o)
             if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), -1))   # bulle collée à l'écran : ne sort plus du cadre quand la caméra avance
-        elif typ == 'croix': _options(i, p, a, A.croix(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
+        elif typ == 'croix':
+            o = A.croix(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)); _options(i, p, a, o)
+            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), -1))
         elif typ == 'enveloppe': _options(i, p, a, A.enveloppe(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
         elif typ == 'eclat':  # étoile qui s'ouvre puis se referme : "apparait": frac, "duree": part du plan
             o = A.eclat(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)); _options(i, p, a, o); PROPS_ANIM.setdefault(i, []).append(('eclat', o, (a.get('apparait', 0.0), a.get('duree', 0.3))))

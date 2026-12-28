@@ -479,11 +479,11 @@ PL(29, 1, J, J, C((1.7, -38.6, 4.4), (0.1, -44.0, 3.0), (1.4, -37.6, 4.3), (0.1,
 def tombe(f0=0.3, h=0.8): return K((0, h), (f0, 0.0), (1, 0.0))
 def clonc(x, y, az, texte, sx, h=3.2, d=3.7):
     c = cam(x + 0.28, y, 180, d=d, az=az, h=h, vh=1.9, f=28, fs=0, d2=d - 0.3)
-    return c, [lou(pos=st(x, y), cap=180, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(), jambes={"Left Leg": K((0, [22, 0, 0]), (0.3, [0, 0, 0]))})], [dit(c, texte, 0.28, sx=sx, sy=0.72, D=4.6, px=130, larg=0.44), poussiere([x * M + 1.2, y * M - 1.0, 0.3], 0.28, 16, 0.55)]
-c, p, q = clonc(0.0, -44.5, -26, "CLONC !", 0.34); PL(29, 2, J, J, c, p, props=q)
+    return c, [lou(pos=st(x, y), cap=180, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(), jambes={"Left Leg": K((0, [22, 0, 0]), (0.3, [0, 0, 0]))})], [dit(c, texte, 0.28, sx=sx, sy=0.8, D=4.6, px=130, larg=0.36, queue=1), poussiere([x * M + 1.2, y * M - 1.0, 0.3], 0.28, 16, 0.55)]
+c, p, q = clonc(0.0, -44.5, -26, "CLONC !", 0.52); PL(29, 2, J, J, c, p, props=q)
 # 95 : clonc : les volets s'ouvrent, la dame chic et le livreur sursautent
 PL(29, 3, J, J, C((1.4, -41.0, 6.4), (0.0, -47.0, 2.4), (1.2, -41.4, 6.2), f=25), [lou(pos=st(0.0, -46.6), cap=0, grosses=GG(), bosse=0.7, sans_cartable=True, expr="triste", z=tombe(0.25), jambes={"Left Leg": K((0, [22, 0, 0]), (0.25, [0, 0, 0]))}), dame(pos=st(-1.7, -47.6), cap=-60, grosses={"Right Leg": 2.4}, expr=[[0, "curieux"], [0.25, "choc"]], saut=[0.35, 1.5]), livreur(pos=st(1.7, -48.0), cap=60, expr=[[0, "sourire"], [0.25, "choc"]], saut=[0.35, 1.5])], props=[bulle("CLONC !", [0.3 * M, -46.8 * M, 8.2], 4.0, -1, 0.24, px=140), poussiere([-1.0, -46.4 * M, 0.3], 0.25, 14, 0.5)])
-c, p, q = clonc(0.0, -50.0, 22, "CLONC !", 0.34, h=2.4, d=3.4); PL(29, 4, J, J, c, p, props=q)
+c, p, q = clonc(0.0, -50.0, 22, "CLONC !", 0.52, h=2.4, d=3.4); PL(29, 4, J, J, c, p, props=q)
 # 97 : toute la rue, immobile, lui regarde les pieds
 PL(29, 5, J, J, CK((0, (0.5, -40.0, 8.0), (0.0, -48.0, 1.8)), (1, (0.4, -41.6, 6.6), (0.0, -48.4, 1.6)), f=24), [lou(pos=va(0.0, -48.2, 0.0, -47.4), lineaire=True, boite="Left Leg", grosses=GG(), bosse=0.7, sans_cartable=True, expr=[[0, "gene"], [0.5, "triste-bas"]]), maire(pos=st(-1.7, -46.4), cap=-120, expr="surpris-bas", **{k: v for k, v in TROT.items()}), dame(pos=st(1.6, -46.8), cap=110, grosses={"Right Leg": 2.4}, expr="triste-bas", tete=BAS), livreur(pos=st(2.0, -49.0), cap=80, expr="surpris", tete=BAS), facteur(pos=st(-1.9, -49.6), cap=-70, expr="inquiet", tete=BAS), papi(pos=st(-1.2, -52.0), cap=-30, expr="inquiet", tete=BAS), marchand(pos=st(1.2, -52.2), cap=30, expr="surpris", tete=BAS)])
 
@@ -512,7 +512,7 @@ def louG(**k): return louD(**dict(dict(grosses=G3, bosse=0.95), **k))
 PL(31, 1, MAISON, J, CC((5.8, -14.4, 4.6), (-0.3, -3.6, 3.3), (5.4, -13.8, 4.5), f=28), [louG(cap=-60, expr=[[0, "choc"], [0.6, "gene"]], tete=[-20, 0, -20]), tomD(pos=[1.0, -0.9], cap=150, expr=[[0, "surpris-bas"], [0.6, "colere"]], bras=CROISE, tete=[-14, 0, 0])], porte=100)
 # 103 : Tom hausse un sourcil : pas de « si »
 C103 = camS(1.0, -0.9, 180, d=2.7, az=-12, h=5.0, vh=4.4, f=30, fs=0, d2=2.5)
-PL(31, 2, MAISON, J, C103, [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], [0.5, "soupir"]], bras=CROISE, tete=K((0, [0, 0, -8]), (0.3, [0, 0, 8]), (0.6, [0, 0, -8]), (0.9, [0, 0, 4])))], porte=100, props=[dict(etiq(C103, "SI", 0.3, px=200, k=0.3, ratio=0.5, sx=0.5, sy=0.86)), {"type": "croix", "pos": devant(C103, 0.5, 0.80, 4.6), "taille": 0.9, "apparait": 0.62}])
+PL(31, 2, MAISON, J, C103, [tomD(pos=[1.0, -0.9], cap=180, expr=[[0, "colere"], [0.5, "soupir"]], bras=CROISE, tete=K((0, [0, 0, -8]), (0.3, [0, 0, 8]), (0.6, [0, 0, -8]), (0.9, [0, 0, 4])))], porte=100, props=[dict(etiq(C103, "SI", 0.3, px=200, k=0.3, ratio=0.5, sx=0.48, sy=0.82)), {"type": "croix", "pos": devant(C103, 0.48, 0.82, 4.4), "taille": 0.33, "hud": [0.48, 0.82, 4.4], "apparait": 0.62}])
 
 # ================= 32 « Alors j'ai recommencé. J'ai lancé ta chaussure. J'ai fait rire tout le monde. Et toi, tu as eu mal pendant trois mois. Pardon, Tom. »
 scene(32, ("J'ai", 1), ("J'ai", 2), "Et", "Pardon")
