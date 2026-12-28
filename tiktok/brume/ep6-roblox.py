@@ -494,7 +494,7 @@ LK = dict(grosses=GG(), sans_cartable=True)
 def louD(**k): return lou(**dict(dict(pos=LD, cap=-18, bosse=0.7, **LK), **k))
 def tomD(**k): return tom(**dict(dict(pos=TD, cap=172, sans_cartable=True, z=0.79), **k))
 # 98 : la porte s'ouvre
-PL(30, 0, MAISON, J, CC((3.6, -21.0, 7.0), (0.0, -1.0, 4.9), (3.0, -18.8, 6.4), f=26), [louD(expr="inquiet"), tomD(expr=[[0, "triste"], [0.6, "surpris"]])], porte=K((0, 0), (0.15, 0), (0.7, 100), (1, 100)))
+PL(30, 0, MAISON, J, CC((3.6, -21.0, 7.0), (0.0, -1.0, 4.9), (3.0, -18.8, 6.4), f=26), [louD(expr="inquiet"), tomD(pos=K((0, [0.9, 5.5]), (0.42, [0.9, 5.5]), (0.95, [0.9, 1.6]), (1, [0.9, 1.6])), expr=[[0, "triste"], [0.7, "surpris"]])], porte=K((0, 0), (0.1, 0), (0.5, 100), (1, 100)))
 # 99 : Lou, tout petit devant la porte
 PL(30, 1, MAISON, J, camS(LD[0], LD[1], 180, d=3.6, az=14, h=5.8, vh=4.0, f=30, fs=0, d2=3.35), [louD(cap=172, expr=[[0, "gene"], [0.5, "inquiet"]], tete=K((0, [-10, 0, 0]), (0.6, [2, 0, 0])))], porte=100)
 C100 = CC((5.4, -14.2, 5.4), (-0.2, -3.2, 4.0), (5.1, -13.5, 5.3), f=27)
@@ -560,7 +560,7 @@ C115 = CC((0.2, 12.4, 5.6), (0.0, 3.6, 2.3), (0.15, 12.0, 5.3), f=21)
 PL(34, 1, MAISON, J, C115, [lou1(pos=[-1.5, 2.6], cap=-12, z=SZ, nus=["Left Leg"], sans_cartable=True, expr="emerveille", tete=BAS, penche=14), tom(pos=[1.5, 2.6], cap=12, z=SZ + 0.34, sans_cartable=True, boite=None, expr="surpris", tete=BAS, penche=14)], porte=100, props=[{"type": "caillou", "pos": [0, 5.2, SZ], "taille": 1.0, "roule": K((0, [0, 0, 0]), (1, [-20, 0, 10]))}])
 # 116 : sa mère le pousse contre la porte, satisfaite
 f116 = fr(BORNES[34][2], T(34, "caler"))
-PL(34, 2, MAISON, J, CC((5.4, -14.6, 5.0), (-0.6, 0.0, 4.0), (4.9, -13.8, 4.9), f=27), [mere(pos=[0.5, 1.2], cap=165, z=0.55, expr=[[0, "concentre"], [f116, "fier"], [f116 + 0.3, "joie"]], bras=[[0, TIRE], [f116, HANCHES]], penche=K((0, 20), (f116, 14), (f116 + 0.2, 0)), tete=K((0, [22, 0, 0]), (f116, [16, 0, 0]), (f116 + 0.2, [0, 0, 0])))], porte=K((0, 74), (f116, 96), (1, 96)),
+PL(34, 2, MAISON, J, CC((5.4, -14.6, 5.0), (-0.6, 0.0, 4.0), (4.9, -13.8, 4.9), f=27), [mere(pos=[0.7, 1.2], cap=165, z=0.55, expr=[[0, "concentre"], [f116, "fier"], [f116 + 0.3, "joie"]], bras=[[0, TIRE], [f116, HANCHES]], penche=K((0, 20), (f116, 14), (f116 + 0.2, 0)), tete=K((0, [22, 0, 0]), (f116, [16, 0, 0]), (f116 + 0.2, [0, 0, 0])))], porte=K((0, 80), (f116, 97), (1, 96)),
    props=[{"type": "caillou", "pos": [-1.5, 0.5, 0.45], "taille": 0.95, "trajet": {"cles": [[0, [0.0, 0.3, 0.45]], [f116, [-1.5, 0.6, 0.45]], [1, [-1.5, 0.6, 0.45]]]}, "roule": K((0, [0, 0, 0]), (f116, [0, -100, 0]))}])
 
 # ================= 35 « Et mes chaussures trop grandes, j'en avais trois paires. Toutes neuves. Elles lui vont pile. Maintenant, il court plus vite que moi. »
