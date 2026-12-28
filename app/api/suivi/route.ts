@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/clients";
 
-const ETAPES = new Set(["accueil", "portrait", "prenom", "date", "signe", "envie", "coeur", "apercu", "paiement", "annule"]);
+const ETAPES = new Set(["accueil", "portrait", "prenom", "date", "signe", "envie", "coeur", "apercu", "offre", "bouton", "incomplet", "paiement", "annule"]);
 const court = (v: unknown, n = 120) => (typeof v === "string" && v ? v.slice(0, n) : null);
 
 export async function POST(req: Request) {

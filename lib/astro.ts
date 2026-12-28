@@ -143,10 +143,10 @@ export function moisDe2027(dateNaissance: string): MoisCalcule[] {
 
 // Ce que la personne veut le plus en 2027 (question du parcours). Sert au teaser et au rapport.
 export const ENVIES = {
-  amour: { label: "L'amour", mots: "l'amour", mois: [2, 6] },
-  argent: { label: "L'argent et le travail", mots: "l'argent et le travail", mois: [8, 4] },
-  confiance: { label: "La confiance en moi", mots: "ta confiance en toi", mois: [1, 3] },
-  changement: { label: "Changer de vie", mots: "changer de vie", mois: [5, 9, 1] },
+  amour: { label: "L'amour", mots: "l'amour", moisDe: "mois de l'amour", mois: [2, 6] },
+  argent: { label: "L'argent et le travail", mots: "l'argent et le travail", moisDe: "mois de l'argent et du travail", mois: [8, 4] },
+  confiance: { label: "La confiance en moi", mots: "ta confiance en toi", moisDe: "mois de la confiance", mois: [1, 3] },
+  changement: { label: "Changer de vie", mots: "changer de vie", moisDe: "mois du changement", mois: [5, 9, 1] },
 } as const;
 export type Envie = keyof typeof ENVIES;
 
@@ -160,13 +160,40 @@ export type Situation = keyof typeof SITUATIONS;
 const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 // Mois clé pour l'envie choisie : mois dont le thème correspond, puis le plus d'énergie.
-export function moisCle(dateNaissance: string, envie: Envie): string {
-  const mois = moisDe2027(dateNaissance);
+// C'est le seul « mois de l'amour » du site : accueil, aperçu, email et rapport passent tous par ici.
+export function moisCleCalcule(dateNaissance: string, envie: Envie): MoisCalcule {
   const cibles: readonly number[] = ENVIES[envie].mois;
-  const candidats = mois.filter((m) => cibles.includes(m.moisPersonnel));
-  const liste = candidats.length ? candidats : mois;
-  const meilleur = liste.reduce((a, b) => (b.energie > a.energie ? b : a));
-  return NOMS_MOIS[meilleur.numero - 1];
+  const candidats = moisDe2027(dateNaissance).filter((m) => cibles.includes(m.moisPersonnel));
+  return candidats.reduce((a, b) => (b.energie > a.energie ? b : a));
+}
+export function moisCle(dateNaissance: string, envie: Envie): string {
+  return NOMS_MOIS[moisCleCalcule(dateNaissance, envie).numero - 1];
+}
+
+export type DateCle = { date: string; mois: number; raison: "cle" | "anniversaire" | "mois" };
+
+// Les 5 dates clés, calculées ici et non par l'IA : le rapport est écrit en plusieurs morceaux,
+// et chaque morceau inventait ses propres dates. Une date = un jour dont le chiffre personnel est celui
+// du chemin de vie (mois clé) ou de l'année personnelle (autres mois).
+export function datesCles(dateNaissance: string, envie: Envie): DateCle[] {
+  const [a, mo, j] = dateNaissance.split("-").map(Number);
+  const mois = moisDe2027(dateNaissance);
+  const cle = moisCleCalcule(dateNaissance, envie);
+  const jourAnniversaire = mo === 2 && j === 29 ? 28 : j; // 2027 n'est pas bissextile
+  // Les 9 chiffres passent en 9 jours. Le départ change selon le mois, sinon tout tomberait en début de mois.
+  const jourPour = (m: MoisCalcule, chiffre: number) => {
+    let jour = 5 + ((m.numero * 7) % 14);
+    while (reduire(m.moisPersonnel + jour, false) !== chiffre || (m.numero === mo && jour === jourAnniversaire)) jour++;
+    return jour <= 28 ? jour : jour - 18;
+  };
+  const choix = [
+    { mois: cle.numero, jour: jourPour(cle, reduire(cheminDeVie(a, mo, j), false)), raison: "cle" as const },
+    { mois: mo, jour: jourAnniversaire, raison: "anniversaire" as const },
+  ];
+  const autres = mois.filter((m) => m.numero !== cle.numero && m.numero !== mo).sort((a, b) => b.energie - a.energie || a.numero - b.numero);
+  return [...choix, ...autres.slice(0, 3).map((m) => ({ mois: m.numero, jour: jourPour(m, anneePersonnelle(mo, j)), raison: "mois" as const }))]
+    .sort((a, b) => a.mois - b.mois || a.jour - b.jour)
+    .map((d) => ({ date: `${d.jour === 1 ? "1er" : d.jour} ${NOMS_MOIS[d.mois - 1]}`, mois: d.mois, raison: d.raison }));
 }
 
 // Constellations simplifiées (coordonnées sur 100 x 100) : étoiles [x, y, éclat] et traits entre étoiles.

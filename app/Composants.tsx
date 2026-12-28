@@ -93,7 +93,8 @@ export function Fiche({ p }: { p: Profil }) {
   );
 }
 
-export function Courbe({ energies }: { energies: number[] }) {
+// cle : rang du mois clé (0 à 11), signalé par un losange sous la courbe même s'il n'est pas le plus intense.
+export function Courbe({ energies, cle }: { energies: number[]; cle?: number }) {
   const max = Math.max(...energies);
   return (
     <div role="img" aria-label="Ton énergie mois par mois en 2027">
@@ -106,7 +107,7 @@ export function Courbe({ energies }: { energies: number[] }) {
       </div>
       <div className="barre-mois">
         {energies.map((e, i) => (
-          <span key={i} className={e === max ? "sommet" : ""}>{COURT[i]}</span>
+          <span key={i} className={`${e === max ? "sommet" : ""}${i === cle ? " mois-cle" : ""}`}>{COURT[i]}</span>
         ))}
       </div>
     </div>
@@ -181,6 +182,20 @@ export function CarteAnnee({ p }: { p: Profil }) {
       <div className="carte-signe">{GLYPHES[p.signe.nom]} {p.signe.nom}</div>
       <div className="carte-chiffre">{p.anneePersonnelle}</div>
       <div className="carte-bas">{SENS_ANNEE[p.anneePersonnelle].split(" : ")[0]}</div>
+    </div>
+  );
+}
+
+// Variante de la carte pour le résultat : le mois clé en grand, c'est la réponse que la personne est venue chercher.
+export function CarteMois({ p, mois, moisDe }: { p: Profil; mois: string; moisDe: string }) {
+  return (
+    <div className="carte-annee carte-mois">
+      <Coins />
+      <div className="carte-haut">{p.prenom} · 2027</div>
+      <Constellation signe={p.signe.nom} taille={104} />
+      <div className="carte-signe">{GLYPHES[p.signe.nom]} {p.signe.nom}</div>
+      <div className="carte-nom-mois">{mois}</div>
+      <div className="carte-bas">Ton {moisDe}</div>
     </div>
   );
 }

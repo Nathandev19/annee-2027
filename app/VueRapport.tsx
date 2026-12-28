@@ -39,6 +39,20 @@ export default function VueRapport({
 
       <section className="lettrine"><Paragraphes texte={contenu.introduction} /></section>
 
+      {contenu.moisCle && (
+        <section className="section">
+          <p className="etiquette">Ton {contenu.moisCle.nom} · {contenu.moisCle.mois}</p>
+          <h2>{contenu.moisCle.titre}</h2>
+          <h3>D'ici là</h3>
+          <Paragraphes texte={contenu.moisCle.avant} />
+          <h3>Pendant ce mois</h3>
+          <p className="encadre">Ta date à retenir : <strong>{contenu.moisCle.date}</strong></p>
+          <Paragraphes texte={contenu.moisCle.pendant} />
+          <h3>Ensuite</h3>
+          <Paragraphes texte={contenu.moisCle.apres} />
+        </section>
+      )}
+
       <section className="section">
         <div className="chiffre-geant">{p.anneePersonnelle}</div>
         <h2>Ton année personnelle {p.anneePersonnelle}</h2>

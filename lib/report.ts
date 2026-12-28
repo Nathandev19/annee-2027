@@ -3,7 +3,7 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { ENVIES, Envie, Profil, SENS_ANNEE, SITUATIONS, Situation, moisDe2027 } from "./astro";
+import { datesCles, ENVIES, Envie, Profil, SENS_ANNEE, SITUATIONS, Situation, moisCle, moisDe2027 } from "./astro";
 
 export type Contexte = { envie?: Envie; situation?: Situation };
 
@@ -28,6 +28,14 @@ export const RapportSchema = z.object({
       }),
     )
     .describe("Exactement 12 entrées, de Janvier à Décembre 2027"),
+  moisCle: z
+    .object({
+      titre: z.string().describe("3 à 7 mots"),
+      avant: z.string().describe("Ce que la personne prépare d'ici là, 50 à 70 mots"),
+      pendant: z.string().describe("Ce qu'elle fait pendant ce mois, avec la date à retenir, 90 à 120 mots"),
+      apres: z.string().describe("Ce qu'elle garde ensuite, 40 à 60 mots"),
+    })
+    .describe("La partie la plus attendue du rapport : le mois clé de la personne"),
   amour: z.string().describe("120 à 160 mots"),
   argent: z.string().describe("Argent et travail, 120 à 160 mots"),
   energie: z.string().describe("Énergie et bien-être, 100 à 140 mots"),
@@ -40,7 +48,9 @@ export const RapportSchema = z.object({
   messageFinal: z.string().describe("Lettre de fin, 80 à 110 mots, sans signature"),
 });
 
-export type Rapport = z.infer<typeof RapportSchema>;
+type Ecrit = z.infer<typeof RapportSchema>;
+// moisCle manque dans les rapports vendus avant son ajout : ils doivent rester lisibles.
+export type Rapport = Omit<Ecrit, "moisCle"> & { moisCle?: Ecrit["moisCle"] & { nom: string; mois: string; date: string } };
 
 const SYSTEM = `Tu écris des rapports d'horoscope annuel personnalisés en français, vendus comme divertissement.
 
@@ -49,6 +59,9 @@ Style :
 - Ton chaleureux, moderne, un peu complice, comme une amie qui connaît l'astrologie. Pas de jargon lourd.
 - Sois concret : des situations de vie réelles (travail, ami·es, couple, argent, projets, fatigue), des conseils actionnables.
 - Le niveau d'énergie et le thème de chaque mois te sont fournis : respecte-les exactement et écris chaque mois en accord avec eux (un mois à 2 est calme ou exigeant, un mois à 5 est un sommet).
+- Ne cite jamais les calculs dans le texte : pas de « mois personnel 8 », pas de note d'énergie comme « 5/5 », pas de nom de thème entre parenthèses.
+- Tu ne connais ni le genre de la personne, ni celui de la personne qu'elle aime. Tourne tes phrases pour éviter les accords (« tu as senti » plutôt que « tu t'es sentie »). Si c'est impossible, utilise le point médian (« toi seul·e »). Vérifie aussi le titre et l'accroche.
+- Les dates précises te sont fournies. Ne cite aucun autre jour du mois, nulle part.
 - Chaque rapport doit sembler écrit pour cette personne : relie tes interprétations à son signe, son élément, sa planète, son chemin de vie et son année personnelle.
 
 Règles strictes :
@@ -63,7 +76,14 @@ Règles strictes :
 - Pas d'énumérations par trois systématiques, pas de tiret cadratin, pas de question rhétorique en ouverture.
 - Préfère les exemples concrets (un message à envoyer, un rendez-vous à poser, un dossier à finir) aux formules abstraites.`;
 
+// Sans envie connue (lien ancien, champ vide), on suit la promesse du site : le mois de l'amour.
+const envieDe = (c: Contexte): Envie => c.envie ?? "amour";
+
 function consigne(p: Profil, c: Contexte = {}): string {
+  const envie = envieDe(c);
+  const cle = moisCle(p.dateNaissance, envie);
+  const dates = datesCles(p.dateNaissance, envie);
+  const raisons = { cle: `la date à retenir de son ${ENVIES[envie].moisDe}`, anniversaire: "son anniversaire", mois: "un temps fort de ce mois" };
   return `Écris le rapport "Ton année 2027" pour cette personne.
 
 Prénom : ${p.prenom}
@@ -71,12 +91,15 @@ Date de naissance : ${p.dateNaissance}
 Signe solaire : ${p.signe.nom} (élément ${p.signe.element}, planète maîtresse ${p.signe.planete})
 Chemin de vie : ${p.cheminDeVie}
 Année personnelle 2027 : ${p.anneePersonnelle} (${SENS_ANNEE[p.anneePersonnelle]})
-Chiffres porte-bonheur : ${p.chiffres.join(", ")}
 
 Mois de 2027 (énergie sur 5 et thème numérologique, à respecter) :
 ${moisDe2027(p.dateNaissance)
   .map((m, i) => `- ${MOIS[i]} : énergie ${m.energie}/5, mois personnel ${m.moisPersonnel} (${m.theme})${m.anniversaire ? ", mois de son anniversaire" : ""}`)
   .join("\n")}
+
+Son ${ENVIES[envie].moisDe} est ${cle}. C'est la promesse principale du rapport : quand tu parles de ${cle}, on doit comprendre que c'est ce mois-là, avec quelque chose de précis à faire. Dans les textes des autres mois, n'en parle pas. Ne cite chaque date clé qu'une fois par partie.
+Dates clés de 2027, déjà calculées :
+${dates.map((d) => `- ${d.date} : ${raisons[d.raison]}`).join("\n")}
 
 ${c.envie ? `Ce que cette personne veut le plus en 2027 : ${ENVIES[c.envie].mots}. Donne à ce thème une place centrale (introduction, mois clés, dates clés).` : ""}
 ${c.situation ? `Situation amoureuse : ${SITUATIONS[c.situation].toLowerCase()}. Adapte la partie Amour à cette situation.` : ""}
@@ -90,7 +113,7 @@ const PARTIES = [
   {
     nom: "ouverture",
     schema: RapportSchema.pick({ titre: true, accroche: true, introduction: true, anneePersonnelle: true, motDeLAnnee: true, datesCles: true, messageFinal: true }),
-    consigne: "Écris seulement ces parties du rapport : titre, accroche, introduction, année personnelle, mot de l'année, 5 dates clés et lettre de fin.",
+    consigne: "Écris seulement ces parties du rapport : titre, accroche, introduction, année personnelle, mot de l'année, 5 dates clés et lettre de fin. Dans les dates clés, reprends les 5 dates fournies, dans le même ordre.",
   },
   {
     nom: "mois_1_6",
@@ -104,8 +127,8 @@ const PARTIES = [
   },
   {
     nom: "themes",
-    schema: RapportSchema.pick({ amour: true, argent: true, energie: true, aLacher: true, aOser: true }),
-    consigne: "Écris seulement ces parties du rapport : amour, argent et travail, énergie, 3 choses à lâcher et 3 choses à oser.",
+    schema: RapportSchema.pick({ moisCle: true, amour: true, argent: true, energie: true, aLacher: true, aOser: true }),
+    consigne: "Écris seulement ces parties du rapport : le mois clé, amour, argent et travail, énergie, 3 choses à lâcher et 3 choses à oser.",
   },
 ] as const;
 
@@ -129,6 +152,12 @@ export async function genererRapport(p: Profil, c: Contexte = {}, onPartie?: (fa
   // La courbe affichée doit être exactement celle de l'aperçu gratuit.
   const calcul = moisDe2027(p.dateNaissance);
   rapport.mois = rapport.mois.map((m, i) => ({ ...m, mois: MOIS[i], energie: calcul[i].energie }));
+  // Le mois et les dates affichés viennent du calcul, jamais de l'IA.
+  const envie = envieDe(c);
+  const dates = datesCles(p.dateNaissance, envie);
+  if (rapport.datesCles.length < 5) throw new Error("Rapport incomplet : il faut 5 dates clés");
+  rapport.datesCles = dates.map((d, i) => ({ ...rapport.datesCles[i], date: d.date }));
+  rapport.moisCle = { ...rapport.moisCle!, nom: ENVIES[envie].moisDe, mois: moisCle(p.dateNaissance, envie), date: dates.find((d) => d.raison === "cle")!.date };
   return rapport;
 }
 

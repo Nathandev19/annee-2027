@@ -1,19 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ENVIES, Envie, GLYPHES, moisCle, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { ENVIES, Envie, GLYPHES, moisCle, moisCleCalcule, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { lectureMoisCle, promesses } from "@/lib/lectures";
+import { lireAncre } from "@/lib/lien-offre";
 import { PORTRAITS } from "@/lib/portraits";
 import { idVisiteur, suivre } from "@/lib/suivi-client";
 import exemple from "@/content/exemple.json";
-import { Cadenas, CarteAnnee, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, SIGNES_PERIODES } from "./Composants";
+import { Cadenas, CarteMois, classeElement, Constellation, Courbe, Fiche, listeFr, meilleursMois, MOIS_LONGS, Niveau, SIGNES_PERIODES } from "./Composants";
 
 const CLE = "annee2027-parcours";
 // Progression en cours, gardée pour l'onglet : un aller-retour sur /exemple ne fait pas tout recommencer.
 const CLE_EN_COURS = "annee2027-en-cours";
+// Relance programmée avec l'email gratuit : annulée si la personne achète.
+const CLE_RELANCE = "annee2027-relance";
 const FAUX_TEXTE = "Une conversation change ta façon de voir un projet, et cette fois tu ne laisses pas passer le moment.";
 // Nom de chaque écran dans le suivi du trafic (/admin). L'écran 6 (calcul) est automatique.
 const NOMS_SUIVI: Record<number, string> = { 0: "accueil", 1: "prenom", 2: "date", 3: "signe", 4: "envie", 5: "coeur", 7: "apercu" };
-const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année personnelle 2027", "Tes 12 mois personnels", "Ton mois clé"];
+const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année personnelle 2027", "Tes 12 mois personnels", "Ton mois de l'amour"];
 
 type Etat = { prenom: string; date: string; envie?: Envie; situation?: Situation };
 
@@ -42,6 +46,17 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
   const [restaure, setRestaure] = useState(false);
   useEffect(() => {
     if (annule || erreur) return setRestaure(true);
+    // Lien d'un de nos emails : on rouvre l'offre directement.
+    const lien = lireAncre(location.hash);
+    if (lien) {
+      const { relance, ...reponses } = lien;
+      setEtat(reponses);
+      setProfil(profilDepuis(lien.prenom, lien.date));
+      setEtape(7);
+      try { if (relance) localStorage.setItem(CLE_RELANCE, relance); } catch {}
+      history.replaceState(null, "", location.pathname + location.search);
+      return setRestaure(true);
+    }
     try {
       const s = JSON.parse(sessionStorage.getItem(CLE_EN_COURS) ?? "null");
       if (s && s.etape > 0) {
@@ -161,11 +176,11 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
                 <p>{portrait.annee}</p>
                 <h3>Ton piège</h3>
                 <p>{portrait.piege}</p>
-                <h3>À noter dans ton agenda</h3>
+                <h3>À noter, pour tous les {choisi}</h3>
                 <p>{portrait.date}</p>
               </article>
-              <p className="portrait-suite">Ce portrait vaut pour tous les {choisi}. Ta date de naissance donne <strong>ton année à toi</strong>&nbsp;: ton chiffre, tes mois forts et ton <span className="accent-or">mois clé</span>.</p>
-              <button className="bouton bouton-large" onClick={() => setEtape(1)}>Voir mon année à moi</button>
+              <p className="portrait-suite">Et ton <span className="accent-or">mois de l'amour</span> à toi&nbsp;? Il ne dépend pas que de ton signe, il se calcule avec <strong>ta date de naissance</strong>.</p>
+              <button className="bouton bouton-large" onClick={() => setEtape(1)}>Voir mon mois de l'amour</button>
               <p className="reassurance">Gratuit · 1 minute · sans inscription</p>
               <button className="lien" onClick={() => setGrille(true)}>Voir un autre signe</button>
             </>
@@ -203,7 +218,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
       {etape === 2 && (
         <form className="ecran" onSubmit={suivant}>
           <h2>{etat.prenom}, quelle est ta date de naissance&nbsp;?</h2>
-          <p className="indice">C'est elle qui donne ton <span className="accent-or">chiffre de l'année</span>, celui qui colore tes 12 mois. Pas d'inscription.</p>
+          <p className="indice">C'est elle qui donne ton <span className="accent-or">mois de l'amour</span> et ton chiffre de l'année. Pas d'inscription.</p>
           <input type="text" inputMode="numeric" autoComplete="bday" autoFocus placeholder="JJ / MM / AAAA" value={dateTexte}
             aria-label="Date de naissance, jour mois année" onChange={(e) => setDateTexte(formaterDate(e.target.value))} />
           {probleme && <p className="erreur">{probleme}</p>}
@@ -222,7 +237,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
             Signe {profil.signe.element === "Eau" || profil.signe.element === "Air" ? "d'" : "de "}
             {profil.signe.element}, gouverné par {profil.signe.planete}. Ton chemin de vie est le {profil.cheminDeVie}.
           </p>
-          <p className="indice">Ton chiffre de l'année est calculé. Encore <strong>2 questions</strong> pour trouver ton <span className="accent-or">mois clé</span>.</p>
+          <p className="indice">Ton chiffre de l'année est calculé. Encore <strong>2 questions</strong> avant ton <span className="accent-or">mois de l'amour</span>.</p>
           <button className="bouton bouton-large" onClick={() => suivant()}>Voir la suite</button>
         </div>
       )}
@@ -230,7 +245,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
       {etape === 4 && (
         <div className="ecran">
           <h2>Qu'est-ce que tu veux le plus en 2027&nbsp;?</h2>
-          <p className="indice">On cherche ton <span className="accent-or">mois clé</span> pour ça, et ton rapport mettra l'accent dessus.</p>
+          <p className="indice">Ton <span className="accent-or">mois de l'amour</span> arrive juste après. Ta réponse dit sur quoi mettre l'accent.</p>
           <div className="choix">
             {(Object.keys(ENVIES) as Envie[]).map((k) => (
               <button key={k} className={`choix-btn${etat.envie === k ? " actif" : ""}`}
@@ -245,7 +260,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
       {etape === 5 && (
         <div className="ecran">
           <h2>Et côté cœur, aujourd'hui&nbsp;?</h2>
-          <p className="indice">Dernière question, pour adapter la partie amour.</p>
+          <p className="indice">Dernière question, pour adapter ce que tu vas lire.</p>
           <div className="choix">
             {(Object.keys(SITUATIONS) as Situation[]).map((k) => (
               <button key={k} className={`choix-btn${etat.situation === k ? " actif" : ""}`}
@@ -282,40 +297,110 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   const min = Math.min(...energies);
   const calmes = energies.flatMap((e, i) => (e === min ? [MOIS_LONGS[i]] : []));
   const [visiteur, setVisiteur] = useState("");
-  useEffect(() => setVisiteur(idVisiteur()), []);
-  const [email, setEmail] = useState("");
-  const cle = etat.envie ? moisCle(profil.dateNaissance, etat.envie) : null;
-  // Barre d'achat collée en bas tant que l'offre n'est pas à l'écran (mobile).
-  const [offreVisible, setOffreVisible] = useState(true);
+  const [relance, setRelance] = useState("");
   useEffect(() => {
-    const cible = document.getElementById("commande");
-    if (!cible || !("IntersectionObserver" in window)) return;
-    const o = new IntersectionObserver(([e]) => setOffreVisible(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0.05 });
-    o.observe(cible);
-    return () => o.disconnect();
+    setVisiteur(idVisiteur());
+    try { setRelance(localStorage.getItem(CLE_RELANCE) ?? ""); } catch {}
+  }, []);
+  const [email, setEmail] = useState("");
+  const [manque, setManque] = useState("");
+  const envie: Envie = etat.envie ?? "amour";
+  const { moisDe } = ENVIES[envie];
+  const cle = moisCle(profil.dateNaissance, envie);
+  const rangCle = moisCleCalcule(profil.dateNaissance, envie).numero - 1;
+  // Barre d'achat : seulement après l'offre, une fois que la personne a pu la lire, et jamais par-dessus le cadeau.
+  const [barre, setBarre] = useState(false);
+  useEffect(() => {
+    const offre = document.getElementById("commande");
+    const cadeau = document.getElementById("cadeau");
+    if (!offre || !cadeau) return;
+    // On mesure à chaque défilement : un observateur ne dit rien quand un geste rapide saute par-dessus l'offre.
+    let vue = false;
+    const mesurer = () => {
+      const o = offre.getBoundingClientRect();
+      const c = cadeau.getBoundingClientRect();
+      if (!vue && o.top < innerHeight - o.height * 0.2 && o.bottom > o.height * 0.2) {
+        vue = true;
+        suivre("offre");
+      }
+      setBarre(o.bottom < o.height * 0.2 && c.top > innerHeight - c.height * 0.2);
+    };
+    mesurer();
+    addEventListener("scroll", mesurer, { passive: true });
+    addEventListener("resize", mesurer);
+    return () => {
+      removeEventListener("scroll", mesurer);
+      removeEventListener("resize", mesurer);
+    };
   }, []);
   return (
     <div className="resultat">
-      <p className="etiquette centre">Ta carte 2027 est prête</p>
-      <CarteAnnee p={profil} />
+      <h2 className="centre">{profil.prenom}, voici ton {moisDe}</h2>
+      <CarteMois p={profil} mois={cle} moisDe={moisDe} />
       <p className="petit centre">Fais une capture de ta carte, c'est cadeau.</p>
+      {lectureMoisCle(profil.dateNaissance, envie, etat.situation).map((t) => <p key={t} className="lecture">{t}</p>)}
+      {envie !== "amour" && (
+        <p className="encadre">Et ton mois de l'amour en 2027, c'est <strong>{moisCle(profil.dateNaissance, "amour")}</strong>.</p>
+      )}
+
+      <div id="commande" className="offre">
+        <h3>{profil.prenom}, que faire en <span className="accent-or">{cle}</span>&nbsp;?</h3>
+        <p>Ton rapport te le dit, et te guide sur toute l'année. Il est écrit pour ta date de naissance et tes réponses, pas pour tous les {profil.signe.nom}.</p>
+        <ul className="inclus">
+          {promesses(envie, etat.situation, cle).map((t) => <li key={t}>{t}</li>)}
+        </ul>
+        {erreur && (
+          <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
+        )}
+        {annule && <p className="petit">Paiement annulé. Tout est resté là, tu peux reprendre quand tu veux.</p>}
+        <form className="commande" action="/api/checkout" method="post"
+          onInvalidCapture={(e) => {
+            // Le navigateur bloque l'envoi : sans ça, l'essai ne se verrait ni à l'écran (navigateur de TikTok) ni dans le suivi.
+            suivre("incomplet");
+            if (!manque) setManque((e.target as HTMLInputElement).name === "email" ? "Il manque ton email, ou il est mal écrit." : "Coche la case pour continuer.");
+          }}
+          onChange={() => setManque("")}
+          onSubmit={() => { setEnvoi(true); suivre("paiement"); }}>
+          <input type="hidden" name="prenom" value={profil.prenom} />
+          <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
+          <input type="hidden" name="envie" value={etat.envie ?? ""} />
+          <input type="hidden" name="situation" value={etat.situation ?? ""} />
+          <input type="hidden" name="visiteur" value={visiteur} />
+          <input type="hidden" name="relance" value={relance} />
+          <label>
+            Ton email, pour recevoir ton rapport
+            <input type="email" name="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="case">
+            <input type="checkbox" name="accord" required />
+            <span>
+              J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon droit de rétractation.
+            </span>
+          </label>
+          {manque && <p className="erreur" role="alert">{manque}</p>}
+          <button className="bouton bouton-large" type="submit" disabled={envoi} onClick={() => { setManque(""); suivre("bouton"); }}>
+            {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport · ${prix.replace(" ", "\u00a0")}`}
+          </button>
+          <p className="petit centre confiance"><Cadenas /> Paiement sécurisé par Stripe · une seule fois, sans abonnement</p>
+          <p className="petit centre">Prêt en 2 minutes, à l'écran, par email et en PDF. Pas reçu&nbsp;? On le renvoie ou on te rembourse.</p>
+        </form>
+      </div>
+
+      <PagesRapport envie={envie} />
 
       <div className="section">
-        <h2>{profil.prenom}, 2027 est ton <span className="nowrap">année {profil.anneePersonnelle}.</span></h2>
+        <h2>2027 est ton <span className="nowrap">année {profil.anneePersonnelle}.</span></h2>
         <p>{SENS_ANNEE[profil.anneePersonnelle]}</p>
-        {cle && etat.envie && (
-          <p className="encadre">
-            Pour {ENVIES[etat.envie].mots}, ton mois clé en 2027 est <strong>{cle}</strong>. Ton rapport t'explique quoi y faire.
-          </p>
-        )}
         <Fiche p={profil} />
       </div>
 
       <div className="section">
         <h3>Ton énergie en 2027</h3>
-        <Courbe energies={energies} />
+        <Courbe energies={energies} cle={rangCle} />
         <p className="petit" style={{ marginTop: 10 }}>
           Tes mois forts : <strong className="accent">{listeFr(meilleursMois(energies))}</strong>. Plus calmes : {listeFr(calmes)}.
+          {!meilleursMois(energies).includes(cle) && <> Le losange montre {cle}, ton {moisDe} : l'énergie dit ton rythme, pas l'importance du mois.</>}
         </p>
       </div>
 
@@ -336,68 +421,18 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
             <div><span className="floute" aria-hidden>{m.theme}</span> <Cadenas /></div>
           </div>
         ))}
-        <div className="teasers">
-          <div>
-            <div className="fiche-leg">Ton mot de l'année</div>
-            <div className="mot-cache" aria-hidden>Mot secret</div>
-          </div>
-          <div>
-            <div className="fiche-leg">Ta date la plus forte</div>
-            <div className="mot-cache" aria-hidden>Date clé</div>
-          </div>
-        </div>
         <p className="verrou">
           <Cadenas />
-          Tes 12 mois en détail, l'amour, l'argent, tes 5 dates clés, 3 choses à oser et ton mot de l'année sont dans ton rapport.
+          Le détail de chaque mois est dans ton rapport.
         </p>
       </div>
 
-      <PagesRapport />
+      <Cadeau profil={profil} etat={etat} visiteur={visiteur} email={email} setEmail={setEmail} relance={relance} setRelance={setRelance} />
 
-      <div id="commande" className="offre">
-        <h3>{profil.prenom}, débloque ton année <span className="accent-or">complète</span></h3>
-        <ul className="inclus">
-          <li>Tes 12 mois, avec un conseil concret chaque mois</li>
-          <li>{etat.situation === "couple" ? "Ton couple en 2027" : "L'amour en 2027"}, l'argent et le travail, ton énergie</li>
-          {cle && etat.envie && <li>Ce qu'il faut faire en <strong>{cle}</strong>, ton mois clé</li>}
-          <li>Tes 5 dates clés, 3 choses à oser, 3 à lâcher et ton mot de l'année</li>
-          <li>Prêt en 2 minutes, envoyé par email, à garder en PDF</li>
-        </ul>
-        {erreur && (
-          <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
-        )}
-        {annule && <p className="petit">Paiement annulé. Tout est resté là, tu peux reprendre quand tu veux.</p>}
-        <form className="commande" action="/api/checkout" method="post" onSubmit={() => { setEnvoi(true); suivre("paiement"); }}>
-          <input type="hidden" name="prenom" value={profil.prenom} />
-          <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
-          <input type="hidden" name="envie" value={etat.envie ?? ""} />
-          <input type="hidden" name="situation" value={etat.situation ?? ""} />
-          <input type="hidden" name="visiteur" value={visiteur} />
-          <label>
-            Ton email, pour recevoir ton rapport
-            <input type="email" name="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr"
-              value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="case">
-            <input type="checkbox" name="accord" required />
-            <span>
-              J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon droit de rétractation.
-            </span>
-          </label>
-          <button className="bouton bouton-large" type="submit" disabled={envoi}>
-            {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport · ${prix.replace(" ", "\u00a0")}`}
-          </button>
-          <p className="petit centre confiance"><Cadenas /> Paiement sécurisé par Stripe · une seule fois, sans abonnement</p>
-          <p className="petit centre">Carte, Apple Pay ou Google Pay. Pas reçu ? On le renvoie ou on te rembourse.</p>
-        </form>
-      </div>
-
-      <Cadeau profil={profil} etat={etat} visiteur={visiteur} email={email} setEmail={setEmail} />
-
-      {!offreVisible && (
+      {barre && (
         <div className="barre-achat">
           <button className="bouton bouton-large" onClick={() => document.getElementById("commande")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            Débloquer mon année · {prix.replace(" ", "\u00a0")}
+            Recevoir mon rapport · {prix.replace(" ", "\u00a0")}
           </button>
         </div>
       )}
@@ -406,23 +441,23 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
 }
 
 // Trois vraies pages du rapport d'exemple (Léa), pour montrer ce qu'on achète.
-function PagesRapport() {
+function PagesRapport({ envie }: { envie: Envie }) {
   const c = exemple.contenu;
-  const m = c.mois[2];
+  const k = c.moisCle;
+  const argent = envie === "argent";
   return (
     <div className="section">
       <h3>À quoi ressemble ton rapport</h3>
       <p className="petit">De vraies pages, tirées du rapport de Léa (exemple). Le tien est écrit pour toi.</p>
       <div className="pages-rapport">
         <div className="page-rapport">
-          <div className="page-tete">{m.mois} · énergie {m.energie}/5</div>
-          <h4>{m.titre}</h4>
-          <p>{m.texte}</p>
-          <p className="page-conseil">{m.conseil}</p>
+          <div className="page-tete">Ton {k.nom} · {k.mois}</div>
+          <h4>{k.titre}</h4>
+          <p>{k.pendant}</p>
         </div>
         <div className="page-rapport">
-          <div className="page-tete">Amour</div>
-          <p>{c.amour.split(/\n\s*\n/)[0]}</p>
+          <div className="page-tete">{argent ? "Argent et travail" : "Amour"}</div>
+          <p>{(argent ? c.argent : c.amour).split(/\n\s*\n/)[0]}</p>
         </div>
         <div className="page-rapport">
           <div className="page-tete">Tes 5 dates clés</div>
@@ -438,8 +473,9 @@ function PagesRapport() {
 }
 
 // Cadeau : l'aperçu par email (et l'adresse gardée pour les relances), pour ceux qui n'achètent pas tout de suite.
-function Cadeau({ profil, etat, visiteur, email, setEmail }: {
+function Cadeau({ profil, etat, visiteur, email, setEmail, relance, setRelance }: {
   profil: Profil; etat: Etat; visiteur: string; email: string; setEmail: (s: string) => void;
+  relance: string; setRelance: (s: string) => void;
 }) {
   const [statut, setStatut] = useState<"" | "envoi" | "ok" | "erreur">("");
   async function envoyer(e: React.FormEvent<HTMLFormElement>) {
@@ -449,8 +485,13 @@ function Cadeau({ profil, etat, visiteur, email, setEmail }: {
       const r = await fetch("/api/cadeau", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, prenom: profil.prenom, date: profil.dateNaissance, envie: etat.envie ?? "", visiteur, accord: true }),
+        body: JSON.stringify({ email, prenom: profil.prenom, date: profil.dateNaissance, envie: etat.envie ?? "", situation: etat.situation ?? "", visiteur, relance, accord: true }),
       });
+      const rep = await r.json().catch(() => null);
+      if (rep?.relance) {
+        setRelance(rep.relance);
+        try { localStorage.setItem(CLE_RELANCE, rep.relance); } catch {}
+      }
       setStatut(r.ok ? "ok" : "erreur");
     } catch {
       setStatut("erreur");
@@ -458,24 +499,24 @@ function Cadeau({ profil, etat, visiteur, email, setEmail }: {
   }
   if (statut === "ok") {
     return (
-      <div className="cadeau centre">
+      <div id="cadeau" className="cadeau centre">
         <p className="etiquette">C'est envoyé</p>
         <p>Ton aperçu 2027 arrive dans ta boîte mail. Pense à regarder dans les promotions ou les spams.</p>
       </div>
     );
   }
   return (
-    <form className="cadeau commande" onSubmit={envoyer}>
+    <form id="cadeau" className="cadeau commande" onSubmit={envoyer}>
       <p className="etiquette centre">Pas maintenant&nbsp;?</p>
-      <h3 className="centre">Reçois ta carte 2027 par email, c'est offert</h3>
-      <p className="petit centre">Ton chiffre de l'année, tes mois forts et ton mois clé, à garder.</p>
+      <h3 className="centre">Garde ton {ENVIES[etat.envie ?? "amour"].moisDe} par email, c'est offert</h3>
+      <p className="petit centre">Ton mois et sa lecture, ton chiffre de l'année et tes mois forts.</p>
       <input type="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" aria-label="Ton email"
         value={email} onChange={(e) => setEmail(e.target.value)} />
       {statut === "erreur" && <p className="erreur">L'envoi n'a pas marché. Vérifie ton email et réessaie.</p>}
       <button className="bouton bouton-large bouton-second" type="submit" disabled={statut === "envoi"}>
         {statut === "envoi" ? "Envoi…" : "Recevoir mon aperçu gratuit"}
       </button>
-      <p className="petit centre">En t'inscrivant, tu acceptes de recevoir quelques emails de Ton année 2027. Tu peux te désinscrire quand tu veux.</p>
+      <p className="petit centre">En t'inscrivant, tu acceptes de recevoir quelques emails de Ton année 2027. Tu te désinscris en un appui, quand tu veux.</p>
     </form>
   );
 }

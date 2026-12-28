@@ -10,10 +10,10 @@ const texte = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"],
 export const metadata: Metadata = {
   title: "Ton année 2027 : ton horoscope et ta numérologie, mois par mois",
   description:
-    "Ton chiffre de l'année et ta courbe d'énergie 2027, calculés à partir de ta date de naissance. Aperçu gratuit, rapport complet en 2 minutes.",
+    "Ton mois de l'amour et ton chiffre de l'année 2027, calculés à partir de ta date de naissance. Aperçu gratuit, rapport complet en 2 minutes.",
   openGraph: {
-    title: "Que te réserve 2027 ?",
-    description: "Ton chiffre de l'année, tes mois forts et ton mois clé. Aperçu gratuit en 1 minute.",
+    title: "Quel est ton mois de l'amour en 2027 ?",
+    description: "Calculé avec ta date de naissance. Aperçu gratuit en 1 minute.",
     locale: "fr_FR",
     type: "website",
   },
