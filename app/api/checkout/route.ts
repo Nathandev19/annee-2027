@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/clients";
-import { ENVIES, profilDepuis, SITUATIONS } from "@/lib/astro";
+import { APPROCHES, ATTENTES, ENVIES, profilDepuis, SITUATIONS } from "@/lib/astro";
 import { RELANCE_OK } from "@/lib/lien-offre";
 import { NOM_PRODUIT, PRIX_CENTIMES, SITE_URL } from "@/lib/config";
 
@@ -16,6 +16,10 @@ export async function POST(req: Request) {
   const situationBrute = String(form.get("situation") ?? "");
   const envie = Object.hasOwn(ENVIES, envieBrute) ? envieBrute : "";
   const situation = Object.hasOwn(SITUATIONS, situationBrute) ? situationBrute : "";
+  const attenteBrute = String(form.get("attente") ?? "");
+  const approcheBrute = String(form.get("approche") ?? "");
+  const attente = Object.hasOwn(ATTENTES, attenteBrute) ? attenteBrute : "";
+  const approche = Object.hasOwn(APPROCHES, approcheBrute) ? approcheBrute : "";
 
   if (!prenom || !email.includes("@") || !accord) {
     return NextResponse.redirect(`${SITE_URL}/?erreur=formulaire`, 303);
@@ -54,6 +58,8 @@ export async function POST(req: Request) {
       date_naissance: dateNaissance,
       envie,
       situation,
+      attente,
+      approche,
       visiteur, // relie l'achat au parcours du visiteur (page /admin)
       relance: RELANCE_OK.test(relance) ? relance : "", // email de relance à annuler, voir lib/commande.ts
       // Preuve du consentement à l'exécution immédiate (renonciation au droit de rétractation).

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, resend, EXPEDITEUR } from "@/lib/clients";
-import { ENVIES, Envie, moisCle, moisDe2027, profilDepuis, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { APPROCHES, Approche, ATTENTES, Attente, ENVIES, Envie, moisCle, moisDe2027, profilDepuis, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
 import { PRIX_AFFICHE, SITE_URL } from "@/lib/config";
 import { lectureMoisCle, promesses } from "@/lib/lectures";
 import { ancreOffre, RELANCE_OK } from "@/lib/lien-offre";
@@ -33,6 +33,10 @@ export async function POST(req: Request) {
   const situationBrute = String(b.situation ?? "");
   const envie: Envie = Object.hasOwn(ENVIES, envieBrute) ? (envieBrute as Envie) : "amour";
   const situation = Object.hasOwn(SITUATIONS, situationBrute) ? (situationBrute as Situation) : undefined;
+  const attenteBrute = String(b.attente ?? "");
+  const approcheBrute = String(b.approche ?? "");
+  const attente = Object.hasOwn(ATTENTES, attenteBrute) ? (attenteBrute as Attente) : undefined;
+  const approche = Object.hasOwn(APPROCHES, approcheBrute) ? (approcheBrute as Approche) : undefined;
   const ancienne = String(b.relance ?? "");
   const visiteur = String(b.visiteur ?? "").slice(0, 64);
   if (!EMAIL_OK.test(email) || !prenom || b.accord !== true) return NextResponse.json({ ok: false, erreur: "email" }, { status: 400 });
@@ -48,10 +52,10 @@ export async function POST(req: Request) {
   const forts = mois.flatMap((m, i) => (m.energie === max ? [MOIS[i]] : []));
   const cle = moisCle(p.dateNaissance, envie);
   const { moisDe } = ENVIES[envie];
-  const lecture = lectureMoisCle(p.dateNaissance, envie, situation);
+  const lecture = lectureMoisCle(p.dateNaissance, envie, situation, approche);
   // Le lien rouvre l'offre avec les réponses déjà données, sans refaire le quiz.
   const lien = (campagne: string, relance?: string) =>
-    `${SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=${campagne}${ancreOffre({ prenom, date, envie, situation, relance })}`;
+    `${SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=${campagne}${ancreOffre({ prenom, date, envie, situation, attente, approche, relance })}`;
   const envoi = resend();
 
   // Contact d'abord. Une clé Resend limitée à l'envoi ne saurait ni annuler la relance ni désinscrire : dans ce cas, pas de relance.
@@ -80,7 +84,7 @@ export async function POST(req: Request) {
         html: gabarit(`<h1 style="font-weight:normal;margin:0 0 12px">${esc(prenom)}, ton ${moisDe} est ${esc(cle)}.</h1>
         <p>${esc(lecture[0])}</p>
         <p>Dans ton rapport, tu trouves :</p>
-        <ul style="padding-left:18px">${promesses(envie, situation, cle).map((x) => `<li style="margin-bottom:6px">${esc(x)}</li>`).join("")}</ul>
+        <ul style="padding-left:18px">${promesses(envie, situation, cle, attente).map((x) => `<li style="margin-bottom:6px">${esc(x)}</li>`).join("")}</ul>
         <p>Il est écrit pour ta date de naissance et tes réponses. ${PRIX_AFFICHE}, une seule fois, sans abonnement.</p>
         ${bouton(lien("relance"), "Voir mon rapport")}
         <p>C'est le seul rappel, on ne t'écrira pas tous les jours.</p>`, desinscription()),

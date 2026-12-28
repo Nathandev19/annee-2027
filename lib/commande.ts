@@ -1,5 +1,5 @@
 import { db, stripe, resend, EXPEDITEUR } from "./clients";
-import { ENVIES, Envie, profilDepuis, SITUATIONS, Situation } from "./astro";
+import { APPROCHES, Approche, ATTENTES, Attente, ENVIES, Envie, profilDepuis, SITUATIONS, Situation } from "./astro";
 import { genererRapport, Rapport } from "./report";
 import { SITE_URL } from "./config";
 import { nomFichierPdf, pdfRapport } from "./pdf";
@@ -36,9 +36,13 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
   const email = session.customer_details?.email ?? session.customer_email ?? "";
   const envie = session.metadata?.envie as Envie | undefined;
   const situation = session.metadata?.situation as Situation | undefined;
+  const attente = session.metadata?.attente as Attente | undefined;
+  const approche = session.metadata?.approche as Approche | undefined;
   const contexte = {
     envie: envie && Object.hasOwn(ENVIES, envie) ? envie : undefined,
     situation: situation && Object.hasOwn(SITUATIONS, situation) ? situation : undefined,
+    attente: attente && Object.hasOwn(ATTENTES, attente) ? attente : undefined,
+    approche: approche && Object.hasOwn(APPROCHES, approche) ? approche : undefined,
   };
 
   const base = db();

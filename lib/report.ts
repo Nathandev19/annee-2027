@@ -3,9 +3,9 @@ import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { datesCles, ENVIES, Envie, Profil, SENS_ANNEE, SITUATIONS, Situation, moisCle, moisDe2027 } from "./astro";
+import { APPROCHES, Approche, ATTENTES, Attente, datesCles, ENVIES, Envie, Profil, SENS_ANNEE, SITUATIONS, Situation, moisCle, moisDe2027, QUESTIONS_AMOUR } from "./astro";
 
-export type Contexte = { envie?: Envie; situation?: Situation };
+export type Contexte = { envie?: Envie; situation?: Situation; attente?: Attente; approche?: Approche };
 
 export const MOIS = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -103,6 +103,8 @@ ${dates.map((d) => `- ${d.date} : ${raisons[d.raison]}`).join("\n")}
 
 ${c.envie ? `Ce que cette personne veut le plus en 2027 : ${ENVIES[c.envie].mots}. Donne à ce thème une place centrale (introduction, mois clés, dates clés).` : ""}
 ${c.situation ? `Situation amoureuse : ${SITUATIONS[c.situation].toLowerCase()}. Adapte la partie Amour à cette situation.` : ""}
+${c.attente ? `En amour, elle attend surtout ceci de 2027 : ${ATTENTES[c.attente].mots}. La partie Amour et le mois clé y répondent directement, avec une façon concrète de s'y prendre. Ne promets jamais ce que l'autre personne va ressentir ou faire, et rappelle de respecter son choix si elle ne suit pas.` : ""}
+${c.approche && c.situation ? `${QUESTIONS_AMOUR[c.situation].approche.debut} ${APPROCHES[c.approche].mots}. Pars de cette habitude dans la partie Amour, sans la juger, et propose un petit pas de côté.` : ""}
 
 Respecte les longueurs indiquées dans le schéma.`;
 }

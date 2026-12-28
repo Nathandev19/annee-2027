@@ -157,6 +157,43 @@ export const SITUATIONS = {
 } as const;
 export type Situation = keyof typeof SITUATIONS;
 
+// Ce que la personne attend de l'amour, et sa façon de faire : les choix proposés dépendent de sa situation.
+// « mots » va dans la consigne du rapport, « promesse » dans l'offre : le rapport doit donc y répondre (lib/report.ts).
+export const ATTENTES = {
+  rencontrer: { label: "Rencontrer quelqu'un", mots: "rencontrer quelqu'un", promesse: "Où et comment provoquer une rencontre en 2027" },
+  revoir: { label: "Revoir quelqu'un que j'ai en tête", mots: "revoir une personne à qui elle pense déjà", promesse: "Quoi faire avec la personne que tu as en tête" },
+  oser: { label: "Oser dire ce que je ressens", mots: "oser dire ce qu'elle ressent", promesse: "Comment dire ce que tu ressens, avec des mots à toi" },
+  temps: { label: "Prendre mon temps", mots: "prendre son temps, sans pression", promesse: "Avancer à ton rythme en amour, sans te fermer" },
+  clair: { label: "Y voir plus clair", mots: "y voir plus clair dans son histoire", promesse: "Les questions à te poser pour y voir clair" },
+  legerete: { label: "Retrouver de la légèreté", mots: "retrouver de la légèreté dans sa vie amoureuse", promesse: "Comment remettre de la légèreté dans ton histoire" },
+  deux: { label: "Passer plus de temps à deux", mots: "passer plus de temps à deux", promesse: "Des idées concrètes pour vous retrouver à deux" },
+  parler: { label: "Mieux nous parler", mots: "mieux se parler dans son couple", promesse: "Comment mieux vous parler, un sujet à la fois" },
+  projet: { label: "Construire un projet ensemble", mots: "construire un projet à deux", promesse: "Quand et comment lancer un projet à deux" },
+} as const;
+export type Attente = keyof typeof ATTENTES;
+
+export const APPROCHES = {
+  ecrire: { label: "J'écris en premier", mots: "écrit en premier" },
+  attendre: { label: "J'attends un signe", mots: "attend un signe de l'autre" },
+  semblant: { label: "Je fais semblant de rien", mots: "fait semblant de rien" },
+  observer: { label: "J'observe, longtemps", mots: "observe longtemps avant d'agir" },
+  mots: { label: "Je le dis", mots: "le dit avec des mots" },
+  service: { label: "Je rends service", mots: "rend service" },
+  moments: { label: "Je propose des moments à deux", mots: "propose des moments à deux" },
+  gestes: { label: "Je le montre par des gestes", mots: "le montre par des gestes" },
+} as const;
+export type Approche = keyof typeof APPROCHES;
+
+const EN_APPROCHE = { question: "Quand quelqu'un te plaît, tu fais quoi ?", debut: "Quand quelqu'un lui plaît, cette personne", choix: ["ecrire", "attendre", "semblant", "observer"] } as const;
+export const QUESTIONS_AMOUR: Record<Situation, { attentes: readonly Attente[]; approche: { question: string; debut: string; choix: readonly Approche[] } }> = {
+  celibataire: { attentes: ["rencontrer", "revoir", "oser", "temps"], approche: EN_APPROCHE },
+  complique: { attentes: ["clair", "oser", "legerete", "temps"], approche: EN_APPROCHE },
+  couple: {
+    attentes: ["deux", "parler", "projet", "legerete"],
+    approche: { question: "Pour montrer que tu aimes, tu fais quoi ?", debut: "Pour montrer qu'elle aime, cette personne", choix: ["mots", "service", "moments", "gestes"] },
+  },
+};
+
 const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 // Mois clé pour l'envie choisie : mois dont le thème correspond, puis le plus d'énergie.

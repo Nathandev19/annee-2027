@@ -76,7 +76,7 @@ export default async function Accueil({
           </div>
         </section>
 
-        <section className="bloc">
+        <section className="bloc extrait-lea">
           <h2>Un extrait</h2>
           <p className="petit">Le rapport de Léa, Poissons, née le 14 mars 2001 (personnage fictif).</p>
           <div className="extrait">
