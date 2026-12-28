@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ENVIES, Envie, GLYPHES, moisCle, moisCleCalcule, moisDe2027, profilDepuis, Profil, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
-import { lectureMoisCle, promesses } from "@/lib/lectures";
+import { EXTRAIT_DATE, FACON_D_AIMER, lectureMoisCle, promesses } from "@/lib/lectures";
 import { lireAncre } from "@/lib/lien-offre";
 import { PORTRAITS } from "@/lib/portraits";
 import { idVisiteur, suivre } from "@/lib/suivi-client";
@@ -307,6 +307,9 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   const envie: Envie = etat.envie ?? "amour";
   const { moisDe } = ENVIES[envie];
   const cle = moisCle(profil.dateNaissance, envie);
+  // On vient pour le mois de l'amour : c'est lui qu'on montre en premier, quelle que soit l'envie choisie ensuite.
+  const amour = envie === "amour";
+  const moisAmour = moisCle(profil.dateNaissance, "amour");
   const rangCle = moisCleCalcule(profil.dateNaissance, envie).numero - 1;
   // Barre d'achat : seulement après l'offre, une fois que la personne a pu la lire, et jamais par-dessus le cadeau.
   const [barre, setBarre] = useState(false);
@@ -335,19 +338,23 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   }, []);
   return (
     <div className="resultat">
-      <h2 className="centre">{profil.prenom}, voici ton {moisDe}</h2>
-      <CarteMois p={profil} mois={cle} moisDe={moisDe} />
+      <h2 className="centre">{profil.prenom}, voici ton mois de l'amour</h2>
+      <CarteMois p={profil} mois={moisAmour} moisDe={ENVIES.amour.moisDe} />
       <p className="petit centre">Fais une capture de ta carte, c'est cadeau.</p>
-      {lectureMoisCle(profil.dateNaissance, envie, etat.situation).map((t) => <p key={t} className="lecture">{t}</p>)}
-      {envie !== "amour" && (
-        <p className="encadre">Et ton mois de l'amour en 2027, c'est <strong>{moisCle(profil.dateNaissance, "amour")}</strong>.</p>
+      {lectureMoisCle(profil.dateNaissance, "amour", amour ? etat.situation : undefined).map((t) => <p key={t} className="lecture">{t}</p>)}
+      <p className="lecture"><strong className="accent-or">{profil.signe.nom} en amour.</strong> {FACON_D_AIMER[profil.signe.nom]}</p>
+      {!amour && (
+        <p className="encadre">Et ton {moisDe}, c'est <strong>{cle}</strong>.</p>
       )}
 
       <div id="commande" className="offre">
-        <h3>{profil.prenom}, que faire en <span className="accent-or">{cle}</span>&nbsp;?</h3>
-        <p>Ton rapport te le dit, et te guide sur toute l'année. Il est écrit pour ta date de naissance et tes réponses, pas pour tous les {profil.signe.nom}.</p>
+        <h3>{profil.prenom}, un jour ressort dans ton {moisDe}</h3>
+        <p className="jour-cache"><Cadenas /> <span aria-hidden>??</span> {cle}</p>
+        <p>Ton rapport te donne ce jour, quoi en faire, et tes 4 autres dates clés. Dans celui de Léa (exemple)&nbsp;:</p>
+        <blockquote className="extrait-date">«&nbsp;{EXTRAIT_DATE[envie === "argent" ? "argent" : "amour"]}&nbsp;»</blockquote>
+        <p className="etiquette">Aussi dans ton rapport</p>
         <ul className="inclus">
-          {promesses(envie, etat.situation, cle).map((t) => <li key={t}>{t}</li>)}
+          {promesses(envie, etat.situation, cle).filter((t) => !t.startsWith("Le jour à retenir")).map((t) => <li key={t}>{t}</li>)}
         </ul>
         {erreur && (
           <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
@@ -380,7 +387,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           </label>
           {manque && <p className="erreur" role="alert">{manque}</p>}
           <button className="bouton bouton-large" type="submit" disabled={envoi} onClick={() => { setManque(""); suivre("bouton"); }}>
-            {envoi ? "Ouverture du paiement…" : `Recevoir mon rapport · ${prix.replace(" ", "\u00a0")}`}
+            {envoi ? "Ouverture du paiement…" : `Découvrir mon jour · ${prix.replace(" ", "\u00a0")}`}
           </button>
           <p className="petit centre confiance"><Cadenas /> Paiement sécurisé par Stripe · une seule fois, sans abonnement</p>
           <p className="petit centre">Prêt en 2 minutes, à l'écran, par email et en PDF. Pas reçu&nbsp;? On le renvoie ou on te rembourse.</p>
@@ -432,7 +439,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
       {barre && (
         <div className="barre-achat">
           <button className="bouton bouton-large" onClick={() => document.getElementById("commande")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            Recevoir mon rapport · {prix.replace(" ", "\u00a0")}
+            Découvrir mon jour · {prix.replace(" ", "\u00a0")}
           </button>
         </div>
       )}

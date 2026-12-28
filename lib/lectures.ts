@@ -28,6 +28,22 @@ const EN_AMOUR: Record<Situation, string> = {
   complique: "Quand c'est compliqué, ce mois sert à y voir clair : regarde ce que l'autre fait, pas seulement ce que l'autre écrit.",
 };
 
+// Ta façon d'aimer, par signe solaire : c'est là que la personne se reconnaît, juste avant l'offre.
+export const FACON_D_AIMER: Record<string, string> = {
+  Bélier: "Tu aimes vite et tu le montres. Si l'autre met trois jours à répondre, tu as déjà tourné la page, ou presque.",
+  Taureau: "Tu aimes lentement, puis pour de bon. Tu regardes si l'autre tient parole avant de lui faire de la place.",
+  Gémeaux: "Tu tombes d'abord pour une conversation. Le jour où vous n'avez plus rien à vous dire, ton cœur décroche.",
+  Cancer: "Tu retiens tout ce que l'autre aime. Et tu attends en silence qu'on fasse pareil pour toi.",
+  Lion: "Tu donnes beaucoup et tu veux que ça se voie. Un « merci » oublié te blesse plus que tu ne le dis.",
+  Vierge: "Tu aimes en rendant service. Tu dis rarement « tu me manques », mais tu penses au rendez-vous de l'autre avant lui.",
+  Balance: "Tu cherches la bonne entente. Tu dis « comme tu veux », puis tu regrettes de ne pas avoir dit ce que tu voulais.",
+  Scorpion: "Tu aimes à fond ou pas du tout. Tu remarques le moindre changement de ton, et tu ne dis pas toujours que tu l'as vu.",
+  Sagittaire: "Tu aimes quand ça reste léger et vrai. Dès qu'on te demande des comptes, tu regardes la porte.",
+  Capricorne: "Tu caches tes sentiments derrière un emploi du temps chargé. Mais quand tu fais de la place à quelqu'un, c'est du sérieux.",
+  Verseau: "Tu as besoin d'aimer sans te sentir à l'étroit. Tu prends de la distance pile quand l'autre commence à compter.",
+  Poissons: "Tu devines ce que l'autre ressent avant qu'il en parle. Le piège, c'est d'aimer l'histoire que tu imagines plus que celle que tu vis.",
+};
+
 export function lectureMoisCle(dateNaissance: string, envie: Envie, situation?: Situation): string[] {
   const m = moisCleCalcule(dateNaissance, envie);
   return [
@@ -36,6 +52,12 @@ export function lectureMoisCle(dateNaissance: string, envie: Envie, situation?: 
     ...(m.anniversaire ? ["C'est aussi le mois de ton anniversaire, donc l'un des plus intenses de ton année."] : []),
   ];
 }
+
+// Un passage du rapport d'exemple (Léa, fictive) : on montre ce que contient la partie vendue, sans rien inventer.
+export const EXTRAIT_DATE: Record<"amour" | "argent", string> = {
+  amour: "Le 14 mai, prends l'initiative : propose un café ou une balade à la personne avec qui tu as envie de prolonger une conversation.",
+  argent: "Le 7 février, montre un premier aperçu à une personne dont tu apprécies les retours.",
+};
 
 // Ce que le rapport apporte, écrit selon ce que la personne a répondu. Tout doit exister dans le rapport.
 export function promesses(envie: Envie, situation: Situation | undefined, mois: string): string[] {
