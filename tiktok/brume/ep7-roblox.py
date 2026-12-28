@@ -180,7 +180,7 @@ def panneaux(a, b): return {"type": "poteau", "pos": POT, "fleches": [["FONTAINE
 # 34 : Tom fait tourner les flèches
 PL(11, 1, PLACE, J, C((-0.6, -51.6, 5.4), (0.2, -46.6, 5.0), (-0.5, -51.0, 5.4), f=26), [tom(pos=st(-0.35, -46.7), cap=-120, z=1.2, expr=[[0, "malicieux"], [0.6, "rire"]], bras={"Left Arm": K((0, [118, 0, 0]), (0.6, [140, 0, -26])), "Right Arm": [22, 0, 0]}, tete=[10, 0, -40])], props=[panneaux(K((0, 0), (0.75, 180), (1, 180)), K((0, 180), (0.75, 0), (1, 0))), {"type": "albums", "pos": [-0.35 * M, -46.7 * M, 0.2], "n": 2}])
 # 35 : Lou lit… et file du mauvais côté
-PL(11, 2, PLACE, J, C((-0.3, -53.2, 5.8), (0.55, -46.4, 4.4), (-0.1, -52.4, 5.6), f=25), [lou_ch(pos={"cles": [[0, st(-0.6, -45.4)], [0.25, st(-0.5, -46.9)], [0.6, st(-0.5, -46.9)], [1, st(-1.5, -47.6)]]}, court=True, expr=[[0, "curieux-h"], [0.45, "determine"]], tete=K((0, [14, 0, 0]), (0.5, [14, 0, 0]), (0.65, [0, 0, 0])))], props=[panneaux(180, 0)])
+PL(11, 2, PLACE, J, C((-0.3, -53.2, 5.8), (0.55, -46.4, 4.4), (-0.1, -52.4, 5.6), f=25), [lou_ch(pos={"cles": [[0, st(-0.6, -45.4)], [0.25, st(-0.5, -46.9)], [0.6, st(-0.5, -46.9)], [1, st(-1.12, -47.4)]]}, court=True, expr=[[0, "curieux-h"], [0.45, "determine"]], tete=K((0, [14, 0, 0]), (0.5, [14, 0, 0]), (0.65, [0, 0, 0])))], props=[panneaux(180, 0)])
 # 36 : nez à nez avec le boucher et son jambon
 C36 = CC((-1.8, -19.6, 5.6), (0.2, -2.6, 4.1), (-1.4, -17.8, 5.4), f=25)
 PL(11, 3, BOUCH, J, C36, [lou_ch(pos={"cles": [[0, [4.6, -7.4]], [0.35, [2.3, -4.4]], [1, [2.3, -4.4]]]}, cap={"cles": [[0, 60], [0.35, 140], [1, 140]]}, court=True, expr=[[0, "determine"], [0.4, "choc"]], saut=[0.2, 1.4]), boucher(pos=[-2.1, -4.2], cap=-160, expr=[[0, "sourire"], [0.5, "curieux"]], bras={"Right Arm": [70, 0, 20], "Left Arm": [70, 0, -20]})], porte=100, props=[{"type": "viande", "pos": [-1.5, -6.3, 4.1], "taille": 1.7}])
@@ -331,16 +331,16 @@ def SO(i, frac, son, niveau=-27, ton=0):
     if ton: d["ton"] = ton
     if av: d["avance"] = av
     return d
-SONS = [SO(0, 0.75, "bloop", -29), SO(1, 0.72, "clac", -24), SO(2, 0.45, "bulle2", -28), SO(3, 0.5, "etiquette", -27.5), SO(4, 0.0, "clac", -25), SO(4, 0.55, "rires", -30.5),
+SONS = [SO(0, 0.75, "bloop", -29), SO(1, 0.72, "clac", -26), SO(2, 0.45, "bulle2", -28), SO(3, 0.5, "etiquette", -27.5), SO(4, 0.0, "clac", -25), SO(4, 0.55, "rires", -30.5),
         SO(5, 0.36, "etiquette", -27), SO(6, 0.3, "souffle3", -30), SO(7, 0.47, "clin2", -26.5), SO(8, 0.32, "bulle", -28.5),
         SO(9, 0.02, "etiquette", -28), SO(9, 0.5, "etiquette", -28, 2), SO(10, 0.02, "etiquette", -27, 4), SO(12, 0.55, "question2", -29), SO(13, 0.5, "bulle2", -28), SO(13, 0.75, "bulle", -30, 3),
         SO(14, 0.5, "hourra", -29.5), SO(15, 0.35, "scintille2", -28), SO(16, 0.3, "rebond", -29, -4), SO(17, 0.03, "clac", -25), SO(17, 0.15, "etiquette", -28, -3), SO(18, 0.5, "sifflote", -29.5),
-        SO(20, 0.15, "souffle4", -29.5), SO(22, 0.42, "oh", -29.5), SO(23, 0.3, "etiquette", -28), SO(24, f24, "clac", -24.5), SO(25, 0.35, "froisse", -28.5),
+        SO(20, 0.15, "souffle4", -29.5), SO(22, 0.42, "oh", -29.5), SO(23, 0.3, "etiquette", -28), SO(24, f24 + 0.1, "clac", -29), SO(25, 0.35, "froisse", -28.5),
         SO(26, 0.03, "etiquette", -28), SO(27, 0.05, "bulle", -28.5), SO(28, 0.4, "question2", -28), SO(29, 0.4, "oups2", -29, -3),
         SO(30, 0.12, "etiquette", -28), SO(30, 0.58, "oups2", -28.5), SO(31, 0.1, "rires", -29.5), SO(33, 0.02, "etiquette", -28, 1), SO(34, 0.35, "rebond", -28.5, 3), SO(34, 0.7, "tinte2", -29.5), SO(36, 0.38, "oh", -28.5),
         SO(37, 0.02, "etiquette", -28, 2), SO(39, 0.3, "hourra", -31), SO(40, 0.3, "bong", -28, -4), SO(41, f41, "bloop", -27, -3), SO(42, 0.22, "bulle2", -28.5, -3), SO(43, 0.05, "etiquette", -28, -2), SO(44, 0.5, "oups2", -29, -4),
         SO(45, 0.35, "coeur2", -28), SO(46, 0.05, "souffle3", -28.5), SO(47, 0.02, "etiquette", -27.5, 3), SO(48, 0.4, "scintille2", -29), SO(49, 0.42, "rebond", -27.5, -4), SO(50, 0.05, "bong", -28, -5), SO(51, 0.03, "bulle", -29, -4),
-        SO(52, 0.45, "question2", -29, -4), SO(54, 0.02, "bulle", -27, -5), SO(55, 0.4, "etiquette", -27, -4), SO(56, fC, "clac", -22), SO(58, 0.45, "tinte2", -28),
+        SO(52, 0.45, "question2", -29, -4), SO(54, 0.02, "bulle", -27, -5), SO(55, 0.4, "etiquette", -27, -4), SO(56, fC, "clac", -25), SO(58, 0.45, "tinte2", -28),
         SO(59, 0.25, "souffle3", -29), SO(60, 0.1, "etiquette", -27, 4), SO(61, 0.3, "tinte2", -27, 3), SO(62, 0.4, "clignote2", -30), SO(64, 0.36, "question2", -29),
         SO(65, 0.62, "bulle", -28), SO(67, 0.02, "etiquette", -28.5), SO(67, 0.34, "etiquette", -28.5, 2), SO(67, 0.68, "etiquette", -28, 4), SO(69, 0.4, "lueur2", -28), SO(70, 0.05, "etiquette", -27, -3), SO(72, 0.46, "clin2", -26.5),
         SO(74, 0.02, "clac", -25.5), SO(76, 0.3, "etiquette", -27, 5), SO(78, 0.5, "bulle2", -29), SO(79, 0.64, "rires", -29.5, -2), SO(82, 0.1, "lueur_douce", -29)]
