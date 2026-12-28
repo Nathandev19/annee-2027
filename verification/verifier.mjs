@@ -194,14 +194,14 @@ async function faireLeQuiz(page, prenom) {
   await page.getByRole("button", { name: "Voir la suite" }).click();
   await page.getByRole("button", { name: "L'argent et le travail" }).click();
   await page.locator(".choix-btn").first().click();
-  await page.getByRole("heading", { name: `${prenom}, voici ton mois de l'argent et du travail` }).waitFor();
+  await page.getByRole("heading", { name: `${prenom}, voici ton mois de l'amour` }).waitFor();
 }
 
 async function commander(page, email) {
   const offre = page.locator("#commande");
   await offre.locator("input[name=email]").fill(email);
   await offre.locator("input[name=accord]").check();
-  const bouton = offre.getByRole("button", { name: /Recevoir mon rapport/ });
+  const bouton = offre.getByRole("button", { name: /Découvrir mon jour/ });
   assert.match(await bouton.innerText(), /6,99\s€/, "le prix affiché n'est pas 6,99 €");
   await bouton.click();
   await page.getByRole("heading", { name: "Faux Stripe" }).waitFor();
@@ -212,8 +212,11 @@ async function achatComplet(navigateur, { etat }) {
   const { contexte, page, erreurs } = await ouvrir(navigateur);
   await faireLeQuiz(page, "Zoé");
   // Née le 14 mars 2001 : mars pour l'argent, mai pour l'amour. L'offre doit être visible vite, sans barre d'achat avant elle.
-  assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mars");
-  assert.match(await page.locator(".resultat > .encadre").innerText(), /mois de l'amour en 2027, c'est mai/);
+  assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mai", "le mois de l'amour passe en premier, quelle que soit l'envie");
+  assert.match(await page.locator(".resultat > .encadre").innerText(), /mois de l'argent et du travail, c'est mars/);
+  const cache = await page.locator(".jour-cache").innerText();
+  assert.match(cache, /\?\?\s*mars/, "le jour vendu doit être annoncé dans le mois du rapport");
+  assert.doesNotMatch(cache, /\d/, "le jour vendu est montré avant l'achat");
   const ecrans = await page.evaluate(() => (document.querySelector("#commande").getBoundingClientRect().top - document.querySelector(".resultat").getBoundingClientRect().top) / innerHeight);
   assert.ok(ecrans < 1.6, `l'offre est à ${ecrans.toFixed(1)} écrans du haut de l'aperçu`);
   assert.equal(await page.locator(".barre-achat").count(), 0, "la barre d'achat apparaît avant l'offre");
@@ -293,7 +296,7 @@ async function cadeau(navigateur, { etat }) {
   assert.ok(!/maya|2001/i.test(lien(email).split("#")[0]), "des données personnelles sont dans la partie visible du lien");
   const autre = await ouvrir(navigateur);
   await autre.page.goto(lien(email));
-  await autre.page.getByRole("heading", { name: "Maya, voici ton mois de l'argent et du travail" }).waitFor();
+  await autre.page.getByRole("heading", { name: "Maya, voici ton mois de l'amour" }).waitFor();
   assert.ok(!autre.page.url().includes("#offre"), "les réponses restent dans l'adresse");
   await commander(autre.page, "maya@exemple.test");
   await autre.page.getByRole("button", { name: "Payer" }).click();
