@@ -17,17 +17,18 @@ CHEZ, DENT, BOUCH, PIS, PONT = "maison_lou", "dentiste", "boucherie", "piscine",
 VIOLET = [0.16, 0.05, 0.34]; HEURE = "#1f5fa8"
 
 # ---------------------------------------------------------------- distribution
-def lou(**k): return dict(dict(sans(_lou()), souliers=ORANGE, sans_cartable=True), **k)
+def semelle(d, c): d = dict(d); d["tenue"] = dict(d.get("tenue") or {}, semelle=c); return d   # une semelle claire vue de face ressemble à un livre ouvert
+def lou(**k): return dict(dict(sans(semelle(_lou(), "#c98a5a")), souliers=ORANGE, grosses={"Left Leg": 1.05, "Right Leg": 1.05}, sans_cartable=True), **k)
 def lou_ch(**k): return lou(nus=["Left Leg", "Right Leg"], **k)          # en chaussettes, de 16 h 00 à la fin
 def tom(**k): return dict(dict(sans(_tom()), sans_cartable=True), **k)
 _zoe = zoe
-def zoe(**k): return dict(dict(sans(_zoe()), echarpe=VIOLET, sans_cartable=True, montre=True), **k)
+def zoe(**k): return dict(dict(sans(semelle(_zoe(), "#4a4266")), echarpe=VIOLET, sans_cartable=True, montre=True), **k)
 def plombier(**k): return dict(dict(id="plombier", avatar="principal", echelle=1.2, coiffe="facteur", tenue=dict(veste="#2f6fb5", capuche=False, poche=False, bandes=False, boutons=True, pantalon="#2f6fb5", chaussures="#5b3a24")), **k)
 def cliente(**k): return dict(dict(id="cliente", avatar="nora", echelle=1.18, tenue=dict(veste="#57a773", capuche=False, poche=False, bandes=False, boutons=True, pantalon="#3b4658", chaussures="#f1ede4")), **k)
 def dentiste(**k): return dict(dict(id="dentiste", avatar="teacher", echelle=1.2, tenue=dict(veste="#ffffff", capuche=False, poche=False, bandes=False, boutons=True, col="#bfe3ee", pantalon="#dfe9f2", chaussures="#ffffff")), **k)
 def boucher(**k): return dict(dict(id="boucher", avatar="fogg", echelle=1.25, tenue=dict(veste="#f4f7fa", capuche=False, poche=False, bandes=False, boutons=True, pantalon="#a92c2a", chaussures="#2b2b33")), **k)
 def maitresse(**k): return dict(dict(id="maitresse", avatar="mom", echelle=1.2, tenue=dict(veste="#3aa0c0", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", pantalon="#34507f", chaussures="#7a2f22")), **k)
-def mamie(**k): return dict(dict(id="mamie", avatar="grandma", echelle=1.12, tenue=dict(veste="#8e7ac8", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", chaussures="#4a5268")), **k)
+def mamie(**k): return dict(dict(id="mamie", avatar="grandma", echelle=1.12, tenue=dict(veste="#8e7ac8", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", chaussures="#4a5268", semelle="#343a4d")), **k)
 def monsieur(**k): return dict(dict(id="monsieur", avatar="dad", echelle=1.2, tenue=dict(veste="#34507f", capuche=False, poche=False, bandes=False, boutons=True, col="#f1ede4", pantalon="#2b2b38", chaussures="#5b3a24")), **k)
 def maire(**k): return dict(dict(id="maire", avatar="mayor", echelle=1.22, tenue=dict(chaussures="#5b3a24", mains=False)), **k)
 
@@ -87,19 +88,19 @@ PL(3, 0, PLACE, J, C8b, [plombier(pos=st(-0.3, -46.0), cap=180, parle=True, main
 PL(3, 1, CHEZ, J, C8, [cliente(pos=[0.0, -1.2], cap=180, z=0.45, expr=[[0, "espoir"], [0.5, "colere"]], bras=HANCHES, tete=K((0, [0, 0, 24]), (0.5, [0, 0, -24])))], porte=100, props=[etiq(C8, "JOUR 1", 0.0, fin=0.5, px=130, k=0.5, sy=0.84), etiq(C8, "JOUR 6", 0.5, px=130, k=0.5, sy=0.84)])
 # 10 : jour 11, il arrive en sifflotant
 C10 = CC((2.4, -21.0, 5.6), (-1.0, -3.4, 4.4), (1.8, -19.2, 5.2), f=26)
-PL(3, 2, CHEZ, J, C10, [plombier(pos=[[-4.4, -6.4], [-2.2, -5.2]], lineaire=True, cap=-130, expr="siffle", bras={"Left Arm": [30, 0, 0]}), cliente(pos=[0.7, -0.6], cap=160, z=0.45, expr="furieux", bras=CROISE)], porte=100, props=[etiq(C10, "JOUR 11", 0.0, px=130, k=0.54, sy=0.84)])
+PL(3, 2, CHEZ, J, C10, [plombier(pos=[[-4.6, -6.4], [-3.0, -5.4]], lineaire=True, cap=-130, expr="siffle", bras={"Left Arm": [30, 0, 0]}), cliente(pos=[0.7, -0.6], cap=160, z=0.45, expr="furieux", bras=CROISE)], porte=100, props=[etiq(C10, "JOUR 11", 0.0, px=130, k=0.54, sy=0.84)])
 
 # ================= 4 « Depuis, il est devant la porte, le doigt à un centimètre de la sonnette. Les pigeons l'adorent. »
 scene(4, "le", "Les")
-PX, PY = 1.95, -3.45     # il fait face à la sonnette (mur vers +Y), le bras droit tendu
-def fige_porte(**k): return plombier(**dict(dict(pos=[PX, PY], cap=0, fige=True, main_d="index", expr="siffle", tete=[0, 0, -42], bras={"Right Arm": [91, 0, 0], "Left Arm": [8, 0, 0]}), **k))
-PIGP = lambda: [pig(PX, PY, 7.35, 30, 1.1), pig(PX - 1.8, PY, 4.9, 330, 1.05), pig(PX + 1.5, PY + 1.0, 4.95, 90, 0.95)]
+PX, PY = 1.95, -4.0     # il fait face à la sonnette (mur vers +Y), le bras droit tendu
+def fige_porte(**k): return plombier(**dict(dict(pos=[PX, PY], cap=0, fige=True, main_d="index", expr="siffle", tete=[0, 0, -68], bras={"Right Arm": [91, 0, 0], "Left Arm": [8, 0, 0]}), **k))
+PIGP = lambda: [pig(PX, PY, 7.35, 30, 1.1), pig(PX - 1.8, PY, 4.9, 330, 1.05), pig(PX + 1.8, PY + 2.3, 4.85, 90, 0.9)]
 # 11 : de dos, devant la porte, en pierre ; la cliente boit son café à la fenêtre… dans l'embrasure
 PL(4, 0, CHEZ, J, CC((11.6, -13.0, 6.6), (0.9, -2.2, 4.3), (10.4, -11.8, 6.2), f=26), [fige_porte(), cliente(pos=[-3.0, -3.4], cap=-120, z=0.0, expr=[[0, "soupir"], [0.5, "colere-d"]], bras=CROISE, tete=[0, 0, 20])], porte=100, props=[{"type": "caisse_outils", "pos": [0.4, -6.4, 0.24], "cap": 20}, pig(PX, PY, 7.35, 200, 1.1), pig(-3.4, -6.0, 0.24, 100), pig(0.2, -7.4, 0.24, 20)])
 # 12 : le doigt, la sonnette, un centimètre
-PL(4, 1, CHEZ, J, CC((8.2, -4.6, 7.2), (4.0, -1.0, 4.6), (7.2, -3.8, 6.6), f=30), [fige_porte()])
+PL(4, 1, CHEZ, J, CC((8.0, -5.0, 7.0), (3.9, -1.0, 4.6), (7.0, -4.2, 6.4), f=30), [fige_porte()])
 # 13 : couvert de pigeons, un autre se pose
-PL(4, 2, CHEZ, J, CC((11.4, -6.6, 6.2), (2.0, -3.0, 4.5), (10.4, -6.2, 6.1), f=27), [fige_porte()], props=PIGP() + [vole([-4.5, -8.0, 11.5], [PX + 1.8, PY + 1.7, 5.0], 0.5, 300, 1.0), pig(4.6, -5.6, 1.35, 200, 1.1), {"type": "caisse_outils", "pos": [4.6, -5.6, 0.24], "cap": 20}, pig(-0.6, -4.6, 0.24, 20, 1.1), pig(1.2, -6.6, 0.24, 320, 1.1)])
+PL(4, 2, CHEZ, J, CC((12.2, -5.2, 6.4), (2.2, -3.4, 4.6), (11.2, -5.0, 6.3), f=27), [fige_porte()], props=PIGP() + [vole([-4.5, -8.0, 11.5], [4.6, PY - 0.8, 1.35], 0.5, 300, 1.0), {"type": "caisse_outils", "pos": [4.6, -5.6, 0.24], "cap": 20}, pig(-0.6, -4.6, 0.24, 20, 1.1), pig(1.2, -6.6, 0.24, 320, 1.1)])
 
 # ================= 5 « Le maire, lui, a promis une piscine il y a six ans. Elle est prête. »
 scene(5, ("il", 0))
@@ -107,13 +108,13 @@ C14 = C((0.5, -14.6, 7.4), (0.0, -8.0, 3.8), (0.3, -13.4, 6.6), f=25)
 # 14 : devant la foule, il lève les bras : une piscine !
 PL(5, 0, PLACE, J, C14, [maire(pos=st(0.0, -8.0), cap=180, z=0.9, parle=True, expr=[[0, "fier"], [0.5, "joie"]], bras={"Left Arm": K((0, [30, 0, 0]), (0.55, [158, 0, 16])), "Right Arm": K((0, [30, 0, 0]), (0.55, [158, 0, -16]))}), lea(pos=st(-1.05, -10.2), cap=0, expr="joie", bras=JOIE, saut=[0.4, 2.2]), ben(pos=st(1.05, -10.2), cap=0, expr="joie", bras=JOIE, saut=[0.4, 2.4])], props=[FONT, {"type": "confettis", "pos": [0, -8.0 * M, 0.5], "dims": [12.0, 4.0, 10.0], "n": 40, "taille": 0.34, "apparait": 0.5}, dit(C14, "Une piscine !", 0.5, sy=0.82, D=13.0, px=110)])
 # 15 : la voilà, immense, prête
-PL(5, 1, PIS, J, CKC((0, (-1.6, -19.0, 6.6), (0.0, 0.0, 5.6)), (0.4, (-0.6, -17.0, 11.6), (0.0, 6.0, 3.6)), (1, (0.0, -13.0, 20.0), (0.0, 14.0, 1.0)), f=23), [maire(pos=[0.0, -1.6], cap=180, expr="fier", bras=HANCHES)], props=[{"type": "ruban_inaug", "pos": [0, 0.2, 4.4]}])
+PL(5, 1, PIS, J, CKC((0, (-1.6, -20.0, 6.6), (0.0, 0.0, 5.0)), (0.35, (-0.8, -17.0, 11.0), (0.0, 4.0, 3.6)), (1, (0.0, -4.0, 22.0), (0.0, 17.5, 0.0)), f=23), [maire(pos=[0.0, -1.6], cap=180, expr="fier", bras=HANCHES)], props=[{"type": "ruban_inaug", "pos": [0, 0.2, 4.4]}])
 
 # ================= 6 « Mais s'il coupe le ruban, il se fige six ans. Alors il dit qu'il cherche les ciseaux. »
 scene(6, "il", "Alors", "cherche")
 RUB = {"type": "ruban_inaug", "pos": [0, 0.2, 4.4]}
 # 16 : les ciseaux tremblent devant le ruban
-PL(6, 0, PIS, J, CC((-4.2, 10.4, 7.4), (0.6, -2.4, 5.2), (-3.4, 8.8, 7.0), f=28), [maire(pos=[0.9, -2.9], cap=8, main_d="ciseaux", expr=[[0, "inquiet"], [0.5, "peur"]], tete=[-8, 0, 0], bras={"Right Arm": K((0, [70, 0, 0]), (0.3, [84, 0, 3]), (0.45, [80, 0, -3]), (0.6, [86, 0, 3]), (0.8, [80, 0, -3]), (1, [87, 0, 2]))}, penche=6)], props=[RUB])
+PL(6, 0, PIS, J, CC((-2.6, 11.4, 7.6), (1.7, -2.4, 5.2), (-1.8, 9.8, 7.2), f=27), [maire(pos=[0.9, -2.9], cap=8, main_d="ciseaux", expr=[[0, "inquiet"], [0.5, "peur"]], tete=[-8, 0, 0], bras={"Right Arm": K((0, [92, 0, 0]), (0.3, [112, 0, 3]), (0.45, [106, 0, -3]), (0.6, [113, 0, 3]), (0.8, [106, 0, -3]), (1, [114, 0, 2]))}, penche=6)], props=[RUB])
 C17 = CC((3.4, -14.0, 5.0), (0.0, -1.6, 4.9), (2.6, -12.8, 5.2), f=26)
 # 17 : ce qui l'attend : six ans de pierre, les pigeons, les feuilles
 PL(6, 1, PIS, J, C17, [maire(pos=[0.0, -1.8], cap=180, fige=True, main_d="ciseaux", expr="choc", bras={"Right Arm": [74, 0, -4], "Left Arm": [30, 0, 0]})], props=[etiq(C17, "6 ANS", 0.1, px=160, k=0.46, sy=0.84), pig(0, -1.8, 9.2, 160, 1.1), pig(1.8, -1.8, 4.95, 150, 1.1), feuilles(0.0, -0.8, dims=(14.0, 6.0, 9.0), n=22), {"type": "ruban_inaug", "pos": [0, 0.2, 4.4]}])
@@ -139,7 +140,7 @@ C23 = cam(0.1, -30.6, 180, d=3.7, az=-8, h=4.6, vh=3.5, f=27, fs=0, d2=3.1)
 PL(8, 0, PLACE, MATIN, C23, [tom(pos=st(-0.35, -30.6), cap=180, expr=[[0, "colere"], [0.5, "furieux"]], bras=CROISE, tete=K((0, [0, 0, -20]), (0.5, [0, 0, 4]))), lou(pos=st(1.15, -28.6), cap=170, expr="rire", bras=JOIE, saut=[0.4, 1.8])], props=[GRILLE, etiq(C23, "TOM", 0.3, px=150, k=0.36, sy=-0.66, fond="#2f8f6b")])
 # 24 : la cloche a sonné : il court… clac, à deux pas de la grille
 f24 = fr(BORNES[8][1], T(8, "fige"))
-PL(8, 1, PLACE, MATIN, C((1.9, -36.4, 5.4), (-0.1, -29.6, 3.8), (1.4, -34.8, 4.8), f=25), [tom(pos={"cles": [[0, st(-0.9, -34.4)], [f24 + 0.12, st(-0.4, -29.8)], [1, st(0.2, -26.4)]]}, court=True, expr=[[0, "inquiet"], [f24 * 0.6, "peur"]], fige_a=f24), marche(lea, 0.9, -27.4, "sourire", d=1.0), marche(malo, 1.7, -27.0, "rire", d=1.0)], props=[GRILLE] + clac(-0.5 * M, -30.4 * M, f24))
+PL(8, 1, PLACE, MATIN, C((1.9, -36.4, 5.4), (-0.1, -29.6, 3.8), (1.4, -34.8, 4.8), f=25), [tom(pos={"cles": [[0, st(0.15, -33.0)], [f24 + 0.12, st(-0.4, -29.8)], [1, st(0.2, -26.4)]]}, court=True, expr=[[0, "inquiet"], [f24 * 0.6, "peur"]], fige_a=f24), marche(lea, 0.9, -27.4, "sourire", d=1.0), marche(malo, 1.7, -27.0, "rire", d=1.0)], props=[GRILLE] + clac(-0.5 * M, -30.4 * M, f24))
 # 25 : la maîtresse pend son manteau à son bras, comme tous les matins
 TS = (-0.35, -29.8)
 PL(8, 2, PLACE, MATIN, cam(0.35, -29.9, 180, d=5.4, az=-6, h=4.8, vh=3.5, f=26, fs=0, d2=4.9), [tom(pos=st(*TS), cap=180, fige=True, expr="peur", bras={"Left Arm": [95, 0, 62], "Right Arm": [-40, 0, 0]}, jambes=JAMBES_COURSE), maitresse(pos={"cles": [[0, st(1.35, -29.8)], [0.6, st(1.35, -29.8)], [1, st(1.9, -28.2)]]}, cap={"cles": [[0, 145], [0.6, 145], [0.75, -20], [1, -20]]}, expr=[[0, "sourire"], [0.5, "joie"]], bras={"Right Arm": K((0, [100, 0, 0]), (0.45, [100, 0, 10]), (0.7, [0, 0, 0]))})], props=[GRILLE, {"type": "manteau", "pos": [TS[0] * M + 2.2, TS[1] * M - 1.1, 4.0], "cap": 0, "taille": 0.92, "apparait": 0.3}, pig(TS[0] * M, TS[1] * M, 6.1, 160)])
@@ -179,7 +180,7 @@ def panneaux(a, b): return {"type": "poteau", "pos": POT, "fleches": [["FONTAINE
 # 34 : Tom fait tourner les flèches
 PL(11, 1, PLACE, J, C((-0.6, -51.6, 5.4), (0.2, -46.6, 5.0), (-0.5, -51.0, 5.4), f=26), [tom(pos=st(-0.35, -46.7), cap=-120, z=1.2, expr=[[0, "malicieux"], [0.6, "rire"]], bras={"Left Arm": K((0, [118, 0, 0]), (0.6, [140, 0, -26])), "Right Arm": [22, 0, 0]}, tete=[10, 0, -40])], props=[panneaux(K((0, 0), (0.75, 180), (1, 180)), K((0, 180), (0.75, 0), (1, 0))), {"type": "albums", "pos": [-0.35 * M, -46.7 * M, 0.2], "n": 2}])
 # 35 : Lou lit… et file du mauvais côté
-PL(11, 2, PLACE, J, C((-0.3, -53.2, 5.8), (0.55, -46.4, 4.4), (-0.1, -52.4, 5.6), f=25), [lou_ch(pos={"cles": [[0, st(-0.6, -45.4)], [0.25, st(-0.5, -46.9)], [0.6, st(-0.5, -46.9)], [1, st(-2.6, -48.0)]]}, court=True, expr=[[0, "curieux-h"], [0.45, "determine"]], tete=K((0, [14, 0, 0]), (0.5, [14, 0, 0]), (0.65, [0, 0, 0])))], props=[panneaux(180, 0)])
+PL(11, 2, PLACE, J, C((-0.3, -53.2, 5.8), (0.55, -46.4, 4.4), (-0.1, -52.4, 5.6), f=25), [lou_ch(pos={"cles": [[0, st(-0.6, -45.4)], [0.25, st(-0.5, -46.9)], [0.6, st(-0.5, -46.9)], [1, st(-1.5, -47.6)]]}, court=True, expr=[[0, "curieux-h"], [0.45, "determine"]], tete=K((0, [14, 0, 0]), (0.5, [14, 0, 0]), (0.65, [0, 0, 0])))], props=[panneaux(180, 0)])
 # 36 : nez à nez avec le boucher et son jambon
 C36 = CC((-1.8, -19.6, 5.6), (0.2, -2.6, 4.1), (-1.4, -17.8, 5.4), f=25)
 PL(11, 3, BOUCH, J, C36, [lou_ch(pos={"cles": [[0, [4.6, -7.4]], [0.35, [2.3, -4.4]], [1, [2.3, -4.4]]]}, cap={"cles": [[0, 60], [0.35, 140], [1, 140]]}, court=True, expr=[[0, "determine"], [0.4, "choc"]], saut=[0.2, 1.4]), boucher(pos=[-2.1, -4.2], cap=-160, expr=[[0, "sourire"], [0.5, "curieux"]], bras={"Right Arm": [70, 0, 20], "Left Arm": [70, 0, -20]})], porte=100, props=[{"type": "viande", "pos": [-1.5, -6.3, 4.1], "taille": 1.7}])
@@ -213,7 +214,7 @@ PL(13, 3, PONT, J, CC((-3.6, -5.6, 5.4), (-0.9, 2.2, 4.0), (-3.0, -4.4, 5.2), f=
 # 45 : Mamie, je t'aime
 PL(13, 4, PONT, J, CC((1.0, -8.0, 5.8), (0.0, 1.2, 4.2), (0.8, -7.2, 5.6), f=28), [lou_ch(pos=[-1.05, 0.6], cap=-150, expr=[[0, "timide"], [0.5, "sourire"]], bras={"Right Arm": [80, 0, 34], "Left Arm": [70, 0, -10]}, tete=[0, 0, -8]), mamie(pos=[1.15, 1.0], cap=150, expr=[[0, "surpris"], [0.4, "timide"]], bras={"Left Arm": [56, 0, -20]})], props=[{"type": "coeur", "pos": [0.0, -0.4, 6.9], "taille": 0.55, "apparait": 0.35}])
 # 46 : mais non : il file
-PL(13, 5, PONT, J, CC((3.0, -12.4, 4.6), (1.6, 0.6, 3.8), (4.0, -12.0, 4.6), (3.0, 0.4, 3.8), f=26), [lou_ch(pos=[[0.4, -1.6], [7.4, -3.4]], lineaire=True, court=True, expr="determine"), mamie(pos=[-0.4, 1.2], cap=-140, expr="surpris", bras={"Right Arm": [110, 0, 0]})], props=[poussiere([0.6, -1.8, 0.3], 0.05, 16, 0.6)])
+PL(13, 5, PONT, J, CC((3.0, -12.4, 4.6), (1.6, 0.6, 3.8), (4.0, -12.0, 4.6), (3.0, 0.4, 3.8), f=26), [lou_ch(pos=[[0.4, -1.6], [5.8, -3.0]], lineaire=True, court=True, expr="determine"), mamie(pos=[-0.4, 1.2], cap=-140, expr="surpris", bras={"Right Arm": [110, 0, 0]})], props=[poussiere([0.6, -1.8, 0.3], 0.05, 16, 0.6)])
 
 # ================= 14 « Seize heures vingt-neuf. Je vois la fontaine. Et devant, il y a Tom, les bras écartés. « T'es fichu, Lou. » »
 scene(14, "Je", "Et", "les", "T'es")
@@ -230,7 +231,7 @@ def tom_x(**k): return tom(**dict(dict(pos=st(0.0, -10.7), cap=180, bras=OUVERTS
 PL(14, 3, PLACE, J, cam(0.0, -10.7, 180, d=4.6, az=0, h=1.3, vh=3.9, f=26, fs=0, d2=4.0), [tom_x(expr="malicieux")], props=[FONT])
 # 51 : T'es fichu, Lou.
 C51 = cam(0.0, -10.7, 180, d=3.0, az=8, h=4.4, vh=3.9, f=29, fs=0, d2=2.5)
-PL(14, 4, PLACE, J, C51, [tom_x(expr=[[0, "malicieux"], [0.25, "rire"], [0.8, "malicieux"]], tete=K((0, [0, 0, 0]), (0.6, [6, 0, 0])))], props=[FONT, dit(C51, "T'es fichu, Lou !", 0.03, sy=0.8, D=6.8, px=92, larg=0.8)])
+PL(14, 4, PLACE, J, C51, [tom_x(cligne=False, expr=[[0, "malicieux"], [0.25, "rire"], [0.8, "malicieux"]], tete=K((0, [0, 0, 0]), (0.6, [6, 0, 0])))], props=[FONT, dit(C51, "T'es fichu, Lou !", 0.03, sy=0.8, D=6.8, px=92, larg=0.8)])
 
 # ================= 15 « Derrière lui, une voix. Sa mère. « Tom ! Je t'attends chez le dentiste depuis quinze heures ! » »
 scene(15, "Sa", "Tom", "dentiste")
@@ -255,7 +256,7 @@ PL(16, 0, PLACE, J, cam(0.0, -10.7, 180, d=5.0, az=-10, h=3.4, vh=3.6, f=26, fs=
 PL(16, 1, PLACE, J, cam(0.0, -10.7, 180, d=2.5, az=6, h=4.7, vh=4.15, f=32, fs=0, d2=1.75), [tom_x(fige=True, expr="beant")], props=[FONT])
 # 58 : le dentiste n'a jamais aussi bien travaillé
 C58 = cam(0.45, -11.0, 180, d=5.0, az=-12, h=4.7, vh=3.9, f=27, fs=0, d2=4.5)
-PL(16, 2, PLACE, J, C58, [tom_x(fige=True, expr="beant", bras={"Left Arm": [88, 0, 82], "Right Arm": [88, 0, -82]}), dentiste(pos=st(0.95, -11.75), cap=62, main_d="miroir", expr=[[0, "curieux"], [0.4, "joie"]], penche=K((0, 4), (0.5, 12)), tete=[-4, 0, 30], bras={"Right Arm": K((0, [70, 0, 10]), (0.4, [96, 0, 16]), (1, [92, 0, 10]))}), mere(pos=st(-1.3, -8.4), cap=195, expr="soupir", bras=CROISE)], props=[FONT, pig(0.0, -10.7 * M, 6.1, 200)])
+PL(16, 2, PLACE, J, C58, [tom_x(fige=True, expr="beant", bras={"Left Arm": [88, 0, 82], "Right Arm": [88, 0, -82]}), dentiste(pos=st(0.95, -11.75), cap=62, main_d="miroir", expr=[[0, "curieux"], [0.4, "joie"]], penche=K((0, 4), (0.5, 12)), tete=[-4, 0, 30], bras={"Right Arm": K((0, [70, 0, 10]), (0.4, [108, 0, 16]), (1, [104, 0, 10]))}), mere(pos=st(-1.3, -8.4), cap=195, expr="soupir", bras=CROISE)], props=[FONT, pig(0.0, -10.7 * M, 6.1, 200)])
 
 # ================= 17 « Je passe sous son bras. Seize heures trente. Pile. »
 scene(17, "Seize", "Pile")
@@ -293,7 +294,7 @@ PL(19, 4, PLACE, J, C((-2.0, -5.4, 5.0), (-2.45, 1.6, 4.4), (-2.05, -4.8, 5.0), 
 scene(20, "Et", "compris")
 C70 = cam(0.68, -9.1, 180, d=3.0, az=0, h=4.6, vh=3.8, f=30, fs=0, d2=2.0)
 PL(20, 0, PLACE, J, C70, [lou_ch(pos=st(0.68, -9.1), cap=180, expr=[[0, "surpris"], [0.4, "peur"]], cligne=False)], props=[FONT, etiq(C70, "112 JOURS", 0.05, px=120, k=0.6, sy=0.84)])
-PL(20, 1, PLACE, J, cam(0.68, -9.1, 180, d=2.7, az=16, h=4.8, vh=3.8, f=30, fs=0, d2=2.5), [lou_ch(pos=st(0.68, -9.1), cap=180, expr=[[0, "pensif-hg"], [0.6, "surpris-h"]], tete=[8, 0, 14], bras={"Right Arm": [138, 0, 4]})], props=[FONT])
+PL(20, 1, PLACE, J, cam(0.68, -9.1, 180, d=2.7, az=16, h=4.8, vh=3.8, f=30, fs=0, d2=2.5), [lou_ch(pos=st(0.68, -9.1), cap=180, expr=[[0, "pensif-hg"], [0.6, "surpris-h"]], tete=[8, 0, 14], bras={"Right Arm": [138, 0, 20]})], props=[FONT])
 # 72 : le maire, au bord de son ruban, lui fait un clin d'œil, les ciseaux à la main
 PL(20, 2, PIS, J, CC((0.8, -14.4, 6.0), (-0.7, -1.8, 4.9), (0.5, -12.6, 6.0), f=27), [maire(pos=[0.0, -1.8], cap=180, main_d="ciseaux", expr=[[0, "gene"], [0.45, "clin"]], bras={"Right Arm": K((0, [-30, 0, 10]), (0.45, [96, 0, -6])), "Left Arm": [14, 0, 0]}, tete=[0, 0, 8])], props=[RUB])
 

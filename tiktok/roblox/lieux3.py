@@ -80,7 +80,7 @@ def poteau(nom, pos, fleches, t=1.0):
         pts = [(-0.7, -h / 2), (L, -h / 2), (L + 0.75, 0), (L, h / 2), (-0.7, h / 2)]; v = [(x, y, z) for y in (-0.24, -0.34) for x, z in pts]; n = 5
         _maillage(f'{nom}_pl{k}', v, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)], c, V)
         for s, y in ((1, -0.36), (-1, -0.22)):
-            q = [(-0.6, y, -h / 2 + 0.06), (L - 0.05, y, -h / 2 + 0.06), (L - 0.05, y, h / 2 - 0.06), (-0.6, y, h / 2 - 0.06)]
+            q = [(0.24, y, -h / 2 + 0.06), (L + 0.1, y, -h / 2 + 0.06), (L + 0.1, y, h / 2 - 0.06), (0.24, y, h / 2 - 0.06)]   # texte à côté du poteau, jamais caché derrière
             o = _maillage(f'{nom}_tx{k}{s}', q, [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], m, V); uv = o.data.uv_layers.new(); co = {0: (0, 0), 1: (1, 0), 2: (1, 1), 3: (0, 1)} if s > 0 else {0: (1, 0), 1: (0, 0), 2: (0, 1), 3: (1, 1)}
             for li in o.data.polygons[0].loop_indices: uv.data[li].uv = co[o.data.loops[li].vertex_index]
         out.append((V, ang))
