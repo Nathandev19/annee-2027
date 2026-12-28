@@ -539,7 +539,7 @@ PL(33, 1, MAISON, J, C110, [louG(expr=[[0, "triste"], [0.5, "surpris"]], tete=K(
 def jl(a): return {"Left Leg": a}
 PL(33, 2, MAISON, J, CC((3.2, -15.6, 3.8), (0.8, -6.8, 2.1), (3.0, -14.8, 3.6), f=28), [louG(expr="inquiet", tete=[-16, 0, -14], jambes=jl(K((0, [0, 0, 0]), (0.5, [34, 0, 0]))), bras={"Left Arm": [40, 0, 40], "Right Arm": [40, 0, -40]}, **LA), tom(expr="determine", z=-1.42, bras={"Left Arm": K((0, [20, 0, 0]), (0.5, [80, 0, -8])), "Right Arm": K((0, [20, 0, 0]), (0.5, [80, 0, 8]))}, **TA)], porte=100)
 # 112 : il tire, de toutes ses forces
-PL(33, 3, MAISON, J, CC((-3.8, -17.2, 4.4), (0.95, -6.8, 2.6), (-3.6, -16.5, 4.3), f=26), [louG(expr="choc", penche=K((0, 0), (0.5, 12), (1, 8)), jambes=jl([38, 0, 0]), bras={"Left Arm": [80, 0, 50], "Right Arm": [80, 0, -50]}, **LA), tom(expr=[[0, "concentre"], [0.5, "furieux"]], z=-1.42, penche=K((0, 10), (0.5, -16), (1, -24)), bras={"Left Arm": [82, 0, -8], "Right Arm": [82, 0, 8]}, **TA)], porte=100, props=[poussiere([0.8, -7.0, 0.4], 0.5, 10, 0.4)])
+PL(33, 3, MAISON, J, CC((-3.8, -17.2, 4.4), (0.95, -6.8, 2.6), (-3.6, -16.5, 4.3), (1.9, -6.8, 2.6), f=26), [louG(expr="choc", penche=K((0, 0), (0.5, 12), (1, 8)), jambes=jl([38, 0, 0]), bras={"Left Arm": [80, 0, 50], "Right Arm": [80, 0, -50]}, **LA), tom(expr=[[0, "concentre"], [0.5, "furieux"]], z=-1.42, penche=K((0, 10), (0.5, -16), (1, -24)), bras={"Left Arm": [82, 0, -8], "Right Arm": [82, 0, 8]}, **TA)], porte=100, props=[poussiere([0.8, -7.0, 0.4], 0.5, 10, 0.4)])
 # 113 : pop ! la chaussure vient, le caillou jaillit
 f113 = fr(BORNES[33][4], T(33, "coup")); NU = {"Right Leg": 1.0, "Left Leg": 1.0}
 PL(33, 4, MAISON, J, CC((1.6, -21.4, 5.4), (0.75, -5.0, 4.4), (1.4, -20.4, 5.2), f=25),
