@@ -8,7 +8,8 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 
 - Un rapport personnel sur l'année 2027 (signe solaire + numérologie), vendu **6,99 €, une seule fois, sans abonnement**. Livré à l'écran et par email, avec un PDF, en 2 minutes environ.
 - Le public vient surtout de TikTok, sur téléphone. Tout se conçoit et se vérifie d'abord sur un écran de téléphone.
-- Parcours : choix du signe, portrait 2027 du signe offert tout de suite (sans email), prénom, date de naissance, signe révélé, envie, situation amoureuse, calcul, aperçu gratuit, paiement Stripe, rapport. Sous l'offre, un aperçu gratuit par email pour ceux qui n'achètent pas.
+- **Promesse principale : « ton mois de l'amour en 2027 »**, la même dans les vidéos, l'accueil, l'aperçu, l'email et le rapport. Ce mois dépend de la date de naissance et vient toujours de `moisCle` (`lib/astro.ts`) : ne jamais en annoncer un autre par signe.
+- Parcours : choix du signe, portrait 2027 du signe offert tout de suite (sans email), prénom, date de naissance, signe révélé, envie, situation amoureuse, calcul, mois clé et sa lecture, offre, paiement Stripe, rapport. En bas de l'aperçu, le mois clé par email pour ceux qui n'achètent pas, puis une seule relance 48 h après, annulée en cas d'achat.
 - On juge un changement à ce qui fait acheter, chiffres de `/admin` à l'appui, pas au goût. Pas de conclusion sur une poignée de visiteurs.
 
 ## Limites à ne jamais franchir
@@ -37,7 +38,9 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 | Page du rapport et attente | `app/rapport/[sessionId]/`, `app/VueRapport.tsx` |
 | PDF | `lib/pdf.tsx`, polices dans `polices/` |
 | Portraits 2027 offerts des 12 signes (écrits à l'avance) | `lib/portraits.ts` |
-| Calculs du signe et de la numérologie (sans IA) | `lib/astro.ts` |
+| Calculs du signe, de la numérologie, du mois clé et des 5 dates clés (sans IA) | `lib/astro.ts` |
+| Lecture gratuite du mois clé et contenu de l'offre selon les réponses | `lib/lectures.ts` |
+| Email gratuit, relance, lien qui rouvre l'offre, désinscription | `app/api/cadeau/`, `lib/lien-offre.ts`, `app/desinscription/` |
 | Consigne donnée à l'IA et format du rapport | `lib/report.ts` |
 | Commande : génération, email, reprise après erreur | `lib/commande.ts` |
 | Prix, nom, infos légales | `lib/config.ts` |

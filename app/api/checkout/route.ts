@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/clients";
 import { ENVIES, profilDepuis, SITUATIONS } from "@/lib/astro";
+import { RELANCE_OK } from "@/lib/lien-offre";
 import { NOM_PRODUIT, PRIX_CENTIMES, SITE_URL } from "@/lib/config";
 
 export async function POST(req: Request) {
@@ -9,6 +10,7 @@ export async function POST(req: Request) {
   const dateNaissance = String(form.get("date_naissance") ?? "");
   const email = String(form.get("email") ?? "").trim();
   const visiteur = String(form.get("visiteur") ?? "").slice(0, 64);
+  const relance = String(form.get("relance") ?? "");
   const accord = form.get("accord") === "on";
   const envieBrute = String(form.get("envie") ?? "");
   const situationBrute = String(form.get("situation") ?? "");
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
       envie,
       situation,
       visiteur, // relie l'achat au parcours du visiteur (page /admin)
+      relance: RELANCE_OK.test(relance) ? relance : "", // email de relance à annuler, voir lib/commande.ts
       // Preuve du consentement à l'exécution immédiate (renonciation au droit de rétractation).
       renonciation_retractation: new Date().toISOString(),
     },

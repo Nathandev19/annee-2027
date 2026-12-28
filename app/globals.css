@@ -167,6 +167,13 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .carte-signe { font-family: var(--f-titre), serif; font-size: 28px; }
 .carte-chiffre { font-family: var(--f-titre), serif; font-size: 88px; line-height: .8; color: var(--or); }
 .carte-bas { font-family: var(--f-titre), serif; font-style: italic; font-size: 22px; }
+/* Carte du mois clé : plus courte, pour que la lecture et l'offre arrivent vite */
+.carte-mois { aspect-ratio: 1 / 1.08; padding: 22px 14px 20px; }
+.carte-mois .carte-signe { font-size: 20px; }
+.carte-nom-mois { font-family: var(--f-titre), serif; font-size: 54px; line-height: 1; color: var(--or); text-transform: capitalize; }
+.carte-mois .carte-bas { font-size: 19px; }
+.lecture { font-size: 17px; }
+.barre-mois .mois-cle::after { content: ""; display: block; width: 6px; height: 6px; margin: 4px auto 0; background: var(--or); transform: rotate(45deg); }
 .encadre { border: 1px solid var(--or); padding: 12px 14px; border-radius: 4px; }
 
 /* Offre */

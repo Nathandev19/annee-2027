@@ -15,7 +15,7 @@ const PARTIES = {
   ouverture: choisir("titre", "accroche", "introduction", "anneePersonnelle", "motDeLAnnee", "datesCles", "messageFinal"),
   mois_1_6: { mois: exemple.mois.slice(0, 6) },
   mois_7_12: { mois: exemple.mois.slice(6, 12) },
-  themes: choisir("amour", "argent", "energie", "aLacher", "aOser"),
+  themes: choisir("amour", "argent", "energie", "moisCle", "aLacher", "aOser"),
 };
 
 const CLES_UNIQUES = { rapports: "session_id", evenements: "commande", publications: "id", releves: "publication_id,jour", lectures: "id" };
@@ -182,11 +182,22 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
       else if (u.pathname === "/buffer") rep = buffer(req, corps);
       else if (u.pathname === "/openai/responses") rep = await openai(corps);
       else if (u.pathname === "/resend/emails") {
-        etat.emails.push(JSON.parse(corps));
-        rep = [200, { id: `email_${etat.emails.length}` }];
+        const id = `email_test_${etat.emails.length + 1}`;
+        etat.emails.push({ ...JSON.parse(corps), id });
+        rep = [200, { id }];
+      } else if (/^\/resend\/emails\/\w+\/cancel$/.test(u.pathname)) {
+        const id = u.pathname.split("/")[3];
+        const e = etat.emails.find((x) => x.id === id);
+        if (e?.scheduled_at && !e.annule) e.annule = true;
+        rep = [200, { object: "email", id }];
       } else if (u.pathname === "/resend/contacts") {
-        etat.contacts.push(JSON.parse(corps));
-        rep = [201, { object: "contact", id: `contact_${etat.contacts.length}` }];
+        const id = `contact_test_${etat.contacts.length + 1}`;
+        etat.contacts.push({ ...JSON.parse(corps), id });
+        rep = [201, { object: "contact", id }];
+      } else if (req.method === "PATCH" && u.pathname.startsWith("/resend/contacts/")) {
+        const c = etat.contacts.find((x) => x.id === u.pathname.split("/")[3]);
+        if (c) Object.assign(c, JSON.parse(corps));
+        rep = c ? [200, { object: "contact", id: c.id }] : [404, { name: "not_found", message: "Contact not found" }];
       }
       if (!rep) {
         etat.nonImites.push(`${req.method} ${req.url}`);

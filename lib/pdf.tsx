@@ -194,8 +194,22 @@ function DocRapport({ p, dateNaissance, r }: { p: Profil; dateNaissance: string;
 
         <View style={{ marginTop: 26 }}><Paragraphes texte={r.introduction} /></View>
 
+        {r.moisCle && (
+          <View style={[s.section, { borderTopWidth: 0, marginTop: 0 }]} break>
+            <Text style={s.orPetit}>{`Ton ${r.moisCle.nom} · ${r.moisCle.mois}`.toUpperCase()}</Text>
+            <Text style={[s.h2, { marginTop: 6 }]}>{r.moisCle.titre}</Text>
+            <Text style={s.h3}>D'ici là</Text>
+            <Paragraphes texte={r.moisCle.avant} />
+            <Text style={s.h3}>Pendant ce mois</Text>
+            <View style={[s.conseil, { marginBottom: 8 }]}><View style={s.filetOr} /><Text style={s.conseilTexte}>Ta date à retenir : {r.moisCle.date}</Text></View>
+            <Paragraphes texte={r.moisCle.pendant} />
+            <Text style={s.h3}>Ensuite</Text>
+            <Paragraphes texte={r.moisCle.apres} />
+          </View>
+        )}
+
         <View style={[s.section, { borderTopWidth: 0, marginTop: 0 }]} break>
-          <Text style={{ fontFamily: "Titre", fontSize: 72, lineHeight: 1, color: accent }}>{p.anneePersonnelle}</Text>
+          <Text style={{ fontFamily: "Titre", fontSize: 44, lineHeight: 1, color: accent }}>{p.anneePersonnelle}</Text>
           <Text style={s.h2}>Ton année personnelle {p.anneePersonnelle}</Text>
           <Paragraphes texte={r.anneePersonnelle} />
         </View>

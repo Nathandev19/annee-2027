@@ -62,6 +62,12 @@ export async function assurerRapport(sessionId: string): Promise<Etat> {
     if (!reprise?.length) return lireCommande(sessionId);
   }
 
+  // La personne a acheté : l'email de relance prévu n'a plus lieu d'être. Un échec ne bloque pas le rapport.
+  if (session.metadata?.relance) {
+    const { error } = await resend().emails.cancel(session.metadata.relance).catch((e) => ({ error: e }));
+    if (error) console.error("Relance non annulée", sessionId, error);
+  }
+
   try {
     const contenu = await genererRapport(profilDepuis(prenom, dateNaissance), contexte, (faites) => {
       void base.from("rapports").update({ contenu: { avancement: faites } }).eq("session_id", sessionId).eq("statut", "en_cours").then(() => {});

@@ -20,7 +20,9 @@ const TUNNEL: [string, string][] = [
   ["envie", "Choisit son envie"],
   ["coeur", "Situation amoureuse"],
   ["apercu", "Voit l'aperçu gratuit"],
-  ["paiement", "Clique sur payer"],
+  ["offre", "Voit l'offre et le prix"],
+  ["bouton", "Touche le bouton d'achat"],
+  ["paiement", "Part vers le paiement"],
   ["achat", "Achète"],
 ];
 const PERIODES: Record<string, [string, number | null]> = {
@@ -145,12 +147,15 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const nb = (etape: string) => liste.filter((v) => v.etapes.has(etape)).length;
   const tunnel = TUNNEL.map(([cle, label]) => ({ cle, label, n: nb(cle) }));
   const entree = Math.max(...tunnel.map((t) => t.n), 1);
-  const pire = tunnel.slice(1).reduce(
-    (acc, t, i) => {
-      const avant = tunnel[i].n;
-      const perte = avant ? 1 - t.n / avant : 0;
-      return perte > acc.perte ? { perte, label: t.label } : acc;
-    },
+  // Part perdue à une étape. Rien quand le chiffre remonte à l'étape d'après : l'étape a pu être sautée,
+  // ou ajoutée au suivi en cours de période, et le pourcentage serait faux (« --600 % »).
+  const perte = (i: number): number | null => {
+    const avant = tunnel[i - 1]?.n;
+    if (!avant || tunnel[i].n > avant || (tunnel[i + 1]?.n ?? 0) > tunnel[i].n) return null;
+    return 1 - tunnel[i].n / avant;
+  };
+  const pire = tunnel.reduce(
+    (acc, t, i) => ((perte(i) ?? 0) > acc.perte ? { perte: perte(i)!, label: t.label } : acc),
     { perte: 0, label: "" },
   );
 
@@ -210,11 +215,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <span className="nom">{t.label}</span>
               <span className="barre"><i style={{ width: `${(t.n / entree) * 100}%` }} /></span>
               <span className="n">{t.n}</span>
-              <span className="perte">{i > 0 && tunnel[i - 1].n ? `−${Math.round((1 - t.n / tunnel[i - 1].n) * 100)} %` : ""}</span>
+              <span className="perte">{perte(i) === null ? "" : `−${Math.round(perte(i)! * 100)} %`}</span>
             </div>
           ))}
         </div>
-        <p className="petit">Retours de Stripe sans payer : {nb("annule")}.</p>
+        <p className="petit">Retours de Stripe sans payer : {nb("annule")}. Bouton touché avec l'email ou la case manquants : {nb("incomplet")}.</p>
       </section>
 
       <section>

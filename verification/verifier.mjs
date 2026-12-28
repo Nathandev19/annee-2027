@@ -182,7 +182,7 @@ async function faireLeQuiz(page, prenom) {
   await page.goto(SITE);
   await page.getByRole("button", { name: /Poissons/ }).click();
   await page.getByRole("heading", { name: "Poissons en 2027" }).waitFor();
-  await page.getByRole("button", { name: "Voir mon année à moi" }).click();
+  await page.getByRole("button", { name: "Voir mon mois de l'amour" }).click();
   await page.getByPlaceholder("Ton prénom").fill(prenom);
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel(/Date de naissance/).fill("31022001"); // le 31 février n'existe pas
@@ -194,7 +194,7 @@ async function faireLeQuiz(page, prenom) {
   await page.getByRole("button", { name: "Voir la suite" }).click();
   await page.getByRole("button", { name: "L'argent et le travail" }).click();
   await page.locator(".choix-btn").first().click();
-  await page.getByText("Ta carte 2027 est prête").waitFor();
+  await page.getByRole("heading", { name: `${prenom}, voici ton mois de l'argent et du travail` }).waitFor();
 }
 
 async function commander(page, email) {
@@ -211,13 +211,28 @@ async function commander(page, email) {
 async function achatComplet(navigateur, { etat }) {
   const { contexte, page, erreurs } = await ouvrir(navigateur);
   await faireLeQuiz(page, "Zoé");
+  // Née le 14 mars 2001 : mars pour l'argent, mai pour l'amour. L'offre doit être visible vite, sans barre d'achat avant elle.
+  assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mars");
+  assert.match(await page.locator(".resultat > .encadre").innerText(), /mois de l'amour en 2027, c'est mai/);
+  const ecrans = await page.evaluate(() => (document.querySelector("#commande").getBoundingClientRect().top - document.querySelector(".resultat").getBoundingClientRect().top) / innerHeight);
+  assert.ok(ecrans < 1.6, `l'offre est à ${ecrans.toFixed(1)} écrans du haut de l'aperçu`);
+  assert.equal(await page.locator(".barre-achat").count(), 0, "la barre d'achat apparaît avant l'offre");
   await page.screenshot({ path: path.join(CAPTURES, "1-resultat.png"), fullPage: true });
+  await page.locator(".pages-rapport").scrollIntoViewIfNeeded();
+  await page.getByText(/Tes mois forts :/).scrollIntoViewIfNeeded();
+  await page.locator(".barre-achat").waitFor();
+  await page.locator("#cadeau").scrollIntoViewIfNeeded();
+  await page.locator(".barre-achat").waitFor({ state: "detached" });
+  // Bouton touché trop tôt : la personne voit ce qui manque.
+  await page.locator("#commande button[type=submit]").click();
+  await page.getByText("Il manque ton email").waitFor();
   await commander(page, "zoe@exemple.test");
   await page.getByRole("button", { name: "Payer" }).click();
   await page.getByRole("heading", { name: "Ton rapport s'écrit" }).waitFor();
   await page.locator("article.rapport").waitFor({ timeout: 30000 });
   const texte = await page.locator("article.rapport").innerText();
   for (const mois of ["Janvier", "Juin", "Juillet", "Décembre"]) assert.match(texte, new RegExp(mois, "i"), `${mois} manque dans le rapport`);
+  assert.match(texte, /Ta date à retenir/, "la partie sur le mois clé manque");
   await page.screenshot({ path: path.join(CAPTURES, "2-rapport.png"), fullPage: true });
 
   const id = page.url().split("/").pop();
@@ -237,7 +252,11 @@ async function achatComplet(navigateur, { etat }) {
   const appels = etat.appelsIA.filter((a) => a.consigne.includes("Prénom : Zoé\n"));
   assert.equal(appels.length, 4, "le rapport doit être écrit une seule fois, en 4 parties");
   assert.match(appels[0].consigne, /veut le plus en 2027 : l'argent et le travail/);
+  for (const a of appels) assert.match(a.consigne, /Son mois de l'argent et du travail est mars/, "le mois vendu n'est pas transmis à l'IA");
   assert.match(appels[0].instructions, /divertissement/);
+  const { contenu } = etat.tables.rapports.find((r) => r.session_id === id);
+  assert.equal(contenu.moisCle.mois, "mars", "le rapport livré ne parle pas du mois annoncé");
+  assert.ok(contenu.datesCles.some((d) => d.date === contenu.moisCle.date) && contenu.moisCle.date.endsWith("mars"), "les dates du rapport ne concordent pas");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }
@@ -248,7 +267,7 @@ async function paiementAnnule(navigateur, { etat }) {
   await commander(page, "ines@exemple.test");
   await page.getByRole("link", { name: "Annuler" }).click();
   await page.getByText("Paiement annulé").waitFor();
-  await page.getByRole("heading", { name: /Inès, 2027 est ton/ }).waitFor();
+  await page.getByRole("heading", { name: /Inès, voici ton mois/ }).waitFor();
   assert.ok(!etat.tables.rapports.some((r) => r.prenom === "Inès"), "un rapport a été créé sans paiement");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
@@ -261,11 +280,37 @@ async function cadeau(navigateur, { etat }) {
   await bloc.getByLabel("Ton email").fill("maya@exemple.test");
   await bloc.getByRole("button", { name: "Recevoir mon aperçu gratuit" }).click();
   await page.getByText("C'est envoyé").waitFor();
-  const email = etat.emails.find((e) => e.to === "maya@exemple.test");
+  const [relance, email] = etat.emails.filter((e) => e.to === "maya@exemple.test");
+  assert.ok(relance.scheduled_at && !email.scheduled_at, "la relance doit être programmée, le cadeau envoyé tout de suite");
+  assert.match(email.html, /c'est <strong>mars/);
   assert.match(email.html, /6,99 €/);
   assert.match(email.html, /divertissement/);
   assert.match(email.html, /stop/, "le moyen de se désinscrire manque");
   await jusqua("contact Resend", () => etat.contacts.some((c) => c.email === "maya@exemple.test"));
+
+  // Le lien de l'email rouvre l'offre dans un navigateur neuf, et un achat annule la relance.
+  const lien = (e) => /href="([^"]+#offre=[^"]+)"/.exec(e.html)[1].replaceAll("&amp;", "&");
+  assert.ok(!/maya|2001/i.test(lien(email).split("#")[0]), "des données personnelles sont dans la partie visible du lien");
+  const autre = await ouvrir(navigateur);
+  await autre.page.goto(lien(email));
+  await autre.page.getByRole("heading", { name: "Maya, voici ton mois de l'argent et du travail" }).waitFor();
+  assert.ok(!autre.page.url().includes("#offre"), "les réponses restent dans l'adresse");
+  await commander(autre.page, "maya@exemple.test");
+  await autre.page.getByRole("button", { name: "Payer" }).click();
+  await jusqua("relance annulée après l'achat", () => relance.annule);
+  await autre.contexte.close();
+
+  // Désinscription : un bouton, jamais à la simple ouverture du lien.
+  const { contexte: c2, page: p2 } = await ouvrir(navigateur);
+  const contact = etat.contacts.find((c) => c.email === "maya@exemple.test");
+  relance.annule = false;
+  await p2.goto(/href="([^"]+desinscription[^"]+)"/.exec(email.html)[1]);
+  await p2.getByRole("button", { name: "Me désinscrire" }).waitFor();
+  assert.equal(contact.unsubscribed, false);
+  await p2.getByRole("button", { name: "Me désinscrire" }).click();
+  await p2.getByText("Tu ne recevras plus d'emails").waitFor();
+  assert.ok(contact.unsubscribed && relance.annule, "la désinscription ne coupe pas tout");
+  await c2.close();
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }
@@ -308,7 +353,7 @@ async function pagesPubliques() {
   const [accueil, signe, exemple, cgv] = await Promise.all(["/", "/?signe=scorpion", "/exemple", "/cgv", "/mentions-legales"].map(lire));
   assert.match(accueil, /Divertissement fondé sur l(&#x27;|')astrologie/, "la mention divertissement manque sur l'accueil");
   assert.match(accueil, /6,99 €/);
-  assert.match(signe, /Scorpion<\/span>, que te réserve 2027/);
+  assert.match(signe, /Scorpion<\/span>, quel est ton mois de l(&#x27;|')amour en 2027/);
   assert.match(exemple, /personnage fictif/);
   assert.match(cgv, /6,99 €/);
 }
@@ -369,13 +414,14 @@ async function suivi({ etat }) {
   await Promise.all([
     envoyer("vrai", vraiSite),
     envoyer("vrai-portrait", vraiSite, "portrait"),
+    envoyer("vrai-offre", vraiSite, "offre"),
     envoyer("ailleurs", { origin: "https://autre.exemple" }),
     envoyer("equipe", { ...vraiSite, cookie: "annee2027-exclu=1" }),
     envoyer("robot", { ...vraiSite, "user-agent": "HeadlessChrome" }),
     envoyer("inconnue", vraiSite, "etape-inventee"),
   ]);
-  const vus = etat.tables.evenements.filter((e) => ["vrai", "vrai-portrait", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
-  assert.deepEqual(vus.map((e) => e.visiteur).sort(), ["vrai", "vrai-portrait"]);
+  const vus = etat.tables.evenements.filter((e) => ["vrai", "vrai-portrait", "vrai-offre", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
+  assert.deepEqual(vus.map((e) => e.visiteur).sort(), ["vrai", "vrai-offre", "vrai-portrait"]);
 }
 
 async function admin(navigateur) {
