@@ -1,10 +1,9 @@
 # Superviseur du rendu final : trois files (rue, intérieurs, renfort) qui se partagent les images par verrous ; arrête le plus gros au-dessus de la limite mémoire et relance.
-#   python3 garde.py LIMITE_MO N_PROCESSUS
+#   python3 garde.py LIMITE_MO N_PROCESSUS [DOSSIER]     (DOSSIER contient final_plan.json et voix/minutage.json)
 import subprocess, time, glob, os, sys, json
-D = '/home/user/ext/ep6'; F = D + '/final'; os.makedirs(F + '/img', exist_ok=True)
+D = sys.argv[3] if len(sys.argv) > 3 else '/home/user/ext/ep6'; F = D + '/final'; os.makedirs(F + '/img', exist_ok=True)
 LIM, NP = int(sys.argv[1]), int(sys.argv[2]); EP = '/home/user/annee-2027/tiktok/roblox/episode.py'
-INT = 'maison_tom,mercerie,chausseur,escalier,infirmerie'
-M = json.load(open(D + '/final_plan.json'))['plans']; MI = json.load(open(D + '/voix/minutage.json'))
+M = json.load(open(D + '/final_plan.json'))['plans']; INT = ','.join(sorted({p['lieu'] for p in M} - {'place'})); MI = json.load(open(D + '/voix/minutage.json'))
 N = int(MI['duree'] * 30); lieu = []
 b = []
 for i, sc in enumerate(MI['scenes']):

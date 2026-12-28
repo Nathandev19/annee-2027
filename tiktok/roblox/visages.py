@@ -49,6 +49,9 @@ EXPR = {
     'ebloui':     dict(sourcil=(0.05, 8, 0.7), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('o', 0.1, 0.7)),
     'fier':       dict(sourcil=(0.02, 4, 0.6), oeil=(1.0, 1.0, 0, 0, 0, 'ferme'), bouche=('sourire', 0.24, 0)),
     'siffle':     dict(sourcil=(0.035, 4, 0.6), oeil=(1.0, 1.0, 0.13, -0.13, 0, 'amande'), bouche=('o', 0.042, 0.3)),   # l'air de rien : les yeux au plafond, la bouche en rond
+    # ép. 7 : la bouche grande ouverte de Tom devant le dentiste, puis la même qui rigole
+    'beant':      dict(sourcil=(0.075, 8, 0.8), oeil=(1.45, 0.62, 0, 0, 0, 'rond'), bouche=('gueule', 0.21, 1.0)),
+    'beant_rire': dict(sourcil=(0.05, 6, 0.8), oeil=(1.0, 1.0, 0, 0, 0, 'arc_joie'), bouche=('gueule', 0.21, 1.0)),
     'curieux':    dict(sourcil=(0.035, 2, 0.6), oeil=(1.15, 1.0, 0, 0, 0, 'amande'), bouche=('o', 0.05, 0.4)),
 }
 # Regards : « expr-g », « expr-d », « expr-h », « expr-bas », « expr-hg »… = la même expression, pupilles tournées
@@ -177,6 +180,11 @@ def dessiner(expr, taille=N, yeux_fermes=False, regard=(0.0, 0.0)):
         import numpy as np
         b.putalpha(Image.fromarray(np.minimum(np.array(b.split()[3]), np.array(mk)))); im.alpha_composite(b); d = ImageDraw.Draw(im)
         _trait(d, [(mx - bw / 2 - lw * 0.2, top), (mx + bw / 2 + lw * 0.2, top)], lw)
+    elif typ == 'gueule':    # grande bouche ouverte, comme chez le dentiste : deux rangées de dents, la langue
+        rw = bw / 2; rh = bw * 0.62; my += 0.03 * u
+        d.rounded_rectangle([mx - rw - lw * 0.6, my - rh - lw * 0.6, mx + rw + lw * 0.6, my + rh + lw * 0.6], radius=rw * 0.95, fill=TRAIT); d.rounded_rectangle([mx - rw, my - rh, mx + rw, my + rh], radius=rw * 0.9, fill=BOUCHE)
+        d.ellipse([mx - rw * 0.62, my + rh * 0.1, mx + rw * 0.62, my + rh * 0.86], fill=LANGUE)
+        for s, w_ in ((-1, 0.62), (1, 0.5)): y0 = my + s * rh * 0.86; d.rounded_rectangle([mx - rw * w_, min(y0, y0 - s * rh * 0.26), mx + rw * w_, max(y0, y0 - s * rh * 0.26)], radius=rh * 0.08, fill=(250, 250, 248, 255))
     elif typ == 'cri':
         rw = bw / 2; rh = bw * (0.3 + bo * 0.5)
         forme_b = [(mx - rw, my - rh * 0.5), (mx + rw, my - rh * 0.5), (mx + rw * 0.72, my + rh), (mx - rw * 0.72, my + rh)]

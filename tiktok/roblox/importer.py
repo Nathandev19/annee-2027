@@ -276,7 +276,7 @@ def chaussures(P, couleur=(0.35, 0.16, 0.08), semelle=(0.93, 0.9, 0.84)):
     for part in ('Left Leg', 'Right Leg'):
         j = P['parts'][part]
         _rond(PA.boite(f"{P['nom']}_ch_{part[0]}", (0.99, 1.45, 0.62), (0, 0.18, -0.7), m, biseau=0.24)).parent = j
-        PA.boite(f"{P['nom']}_sem_{part[0]}", (1.01, 1.54, 0.12), (0, 0.2, -0.95), ms, biseau=0.05).parent = j
+        PA.boite(f"{P['nom']}_sem_{part[0]}", (1.03, 1.54, 0.14), (0, 0.2, -0.97), ms, biseau=0.05).parent = j
         PA.boite(f"{P['nom']}_bout_{part[0]}", (0.8, 0.5, 0.3), (0, 0.75, -0.8), m, biseau=0.14).parent = j
     return m
 

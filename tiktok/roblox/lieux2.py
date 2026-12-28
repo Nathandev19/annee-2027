@@ -36,7 +36,9 @@ def devanture(lieu, mur='#f1d9a8', etage='#d98a70', porte='#c8553d', enseigne=No
             cs = ('#e2574c', '#3aa0e0', '#f2c230', '#57a773', '#8e63c7', '#f08a4b')
             for q in range(6):
                 x = f[0] + 0.95 + (q % 3) * (lf - 1.9) / 2; z = f[1] + 0.2 if q < 3 else cz + 0.2; c = cs[(q + k * 2) % 6]
-                if vitrine == 'chaussures': o = S.chaussure(f'{n}_vc{k}{q}', (x + W * 0, 0.9, z), cap=150 + 20 * (q % 3), t=0.78, couleur=c)['root']; o.parent = R
+                if vitrine == 'viandes':   # boucherie : jambons, saucissons et rôtis ficelés
+                    import lieux3; lieux3.viande(f'{n}_via{k}{q}', R, (x, 1.0, z + 0.55), (q + k) % 3)
+                elif vitrine == 'chaussures': o = S.chaussure(f'{n}_vc{k}{q}', (x + W * 0, 0.9, z), cap=150 + 20 * (q % 3), t=0.78, couleur=c)['root']; o.parent = R
                 else:
                     cylindre(f'{n}_bob{k}{q}', 0.55, 1.1, (x, 1.0, z + 0.62), mat('laine_' + c, hexc(c), 0.95, grain=0.1, noise_scale=9), 18, parent=R)
                     for zz in (0.06, 1.2): cylindre(f'{n}_bobj{k}{q}{zz}', 0.68, 0.12, (x, 1.0, z + zz), mat('cl_bois_clair', hexc('#d9b27a'), 0.4), 18, parent=R)

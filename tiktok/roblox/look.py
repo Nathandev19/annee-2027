@@ -8,6 +8,9 @@ LOOKS = {
     'dore':     dict(sun=(7.5, 56, -14, '#ffdcb0', 2.5), ciel=('#86c3ee', '#f7e6cc'), ambiant=0.55, sat=1.3, contraste=0.06, bloom=0.5, brume=('#f8d6ae', 0.34), teinte=(1.06, 1.0, 0.9), ombres=(0.99, 1.0, 1.03)),
     'chaud':    dict(sun=(5.0, 40, -55, '#ffeedb', 9.0), ciel=('#8fc3ea', '#f3e6d8'), ambiant=0.95, sat=1.25, contraste=0.03, bloom=0.4, brume=('#e6dfd4', 0.22), teinte=(1.05, 1.0, 0.93), ombres=(0.99, 1.0, 1.02)),
     'place':    dict(sun=(8.5, 46, -48, '#ffdcae', 4.0), rebond=(1.6, '#ffc48a'), ciel=('#7fbfee', '#f6e2c6'), ambiant=0.5, sat=1.25, contraste=0.05, bloom=0.4, brume=('#f8d6ae', 0.22), teinte=(1.05, 1.0, 0.92), ombres=(0.99, 1.0, 1.03)),
+    # ép. 7 : grand jour froid et net (soleil blanc, ciel franchement bleu) : les références n'ont que 30 % de pixels chauds, nos épisodes 4 à 6 en avaient 70 %
+    'jour_frais': dict(sun=(8.0, 48, -44, '#fff4e2', 3.0), rebond=(1.5, '#d8e6ff'), ciel=('#4f9fee', '#cfe6fb'), ambiant=0.62, sat=1.28, contraste=0.05, bloom=0.32, brume=('#bcd9f5', 0.24), teinte=(0.95, 1.0, 1.08), ombres=(0.98, 1.0, 1.04)),
+    'matin_frais': dict(sun=(6.4, 28, 56, '#fff0e0', 5.0), rebond=(1.3, '#d6e2ff'), ciel=('#6fb0ee', '#e2ecfa'), ambiant=0.72, sat=1.22, contraste=0.04, bloom=0.36, brume=('#cfe0f5', 0.26), teinte=(0.96, 1.0, 1.06), ombres=(0.98, 1.0, 1.04)),
     'place_matin': dict(sun=(6.5, 26, 58, '#ffe2c4', 6.0), rebond=(1.3, '#ffd2b8'), ciel=('#9cc6f0', '#ffd9c4'), ambiant=0.7, sat=1.22, contraste=0.04, bloom=0.45, brume=('#ffd9c8', 0.26), teinte=(1.03, 1.0, 0.98), ombres=(1.0, 1.0, 1.03)),
     'place_soir': dict(sun=(5.4, 21, -52, '#ffcb98', 5.0), rebond=(1.1, '#ffc8a4'), ciel=('#8494da', '#ffd6ae'), ambiant=0.72, sat=1.16, contraste=0.05, bloom=0.55, brume=('#ffd0aa', 0.26), teinte=(1.03, 1.0, 0.97), ombres=(0.99, 1.0, 1.04)),
     # heure bleue : presque plus de soleil, ciel bleu nuit rosé à l'horizon ; ce sont les lanternes qui éclairent les visages

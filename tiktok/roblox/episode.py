@@ -18,7 +18,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -45,8 +45,14 @@ def assembler():
     W, H = 1080, 1920
     def tm(x):
         return f'{int(x // 3600)}:{int(x % 3600 // 60):02d}:{x % 60:05.2f}'
-    mots = MI['mots']; groupes, g = [], []
-    for k, m in enumerate(mots):
+    mots = MI['mots']; groupes, g = [], []; ST = PL.get('soustitres')   # ép. 7 : "soustitres": {"y": 0.55, "taille": 128} = un seul mot à la fois, plus gros, sans guillemets ni points
+    if ST:
+        mots = [dict(m, mot=m['mot'].strip(' «».,:;\u00a0')) for m in mots]; mots = [m for m in mots if m['mot']]
+        for k, m in enumerate(mots):   # un mot trop bref pour être lu (« à », « y ») s'affiche avec le suivant
+            if g and (mots[g[-1]]['s'] != m['s'] or m['a'] - mots[g[0]]['a'] >= 0.12): groupes.append(g); g = []
+            g.append(k)
+        groupes.append(g); g = []
+    for k, m in enumerate(mots if not ST else ()):
         g.append(k)
         fin_phrase = k + 1 == len(mots) or mots[k + 1]['s'] != m['s']
         if len(g) == 3 or m['mot'][-1] in '.,:;?!…' or fin_phrase: groupes.append(g); g = []
@@ -54,13 +60,13 @@ def assembler():
     police = os.path.join(R.ICI, '..', 'studio3d', 'fonts')
     ass = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {W}', f'PlayResY: {H}', '', '[V4+ Styles]',
            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           'Style: S,Montserrat Black,96,&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
+           'Style: S,Montserrat Black,' + str((ST or {}).get('taille', 96)) + ',&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
            'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
     for gi, gg in enumerate(groupes):
         fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
         fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6, MI['scenes'][mots[gg[-1]]['s']]['b'])   # jamais de sous-titre qui déborde sur le plan de la scène suivante
         txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
-        ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * 0.62)})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
+        ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * (ST or {}).get('y', 0.62))})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
     open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
     entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
     vf = f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.45," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
@@ -113,6 +119,7 @@ def construire_lieu(nom):
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
     elif nom == 'classe': X.classe()
+    elif nom in X3.CONSTRUIRE: X3.CONSTRUIRE[nom]()     # épisode 7 : maison_lou, dentiste, boucherie, piscine, pont
     elif nom in X2.CONSTRUIRE: X2.CONSTRUIRE[nom]()   # épisode 6 : maison_tom, mercerie, chausseur, escalier, infirmerie
     else: raise SystemExit('lieu inconnu ' + nom)
     LIEUX[nom] = dans_collection('lieu_' + nom, avant); return LIEUX[nom]
@@ -152,8 +159,9 @@ def complements(Pj, d):
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
     if d.get('coiffe') and not Pj.get('coiffe'): Pj['coiffe'] = A.coiffe(Pj, d['coiffe'])
     if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
-    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = A.objet_main(Pj, d['main_d'])
+    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X3.OBJETS[d['main_d']] if d['main_d'] in X3.OBJETS else A.objet_main)(Pj, d['main_d'])
     if d.get('souliers') and not Pj.get('souliers'): Pj['souliers'] = SO.porter(Pj, d['souliers'])   # ép. 6 : baskets portées d'une taille par pied ("grosses"), caillou ("bosse"), pied nu ("nus")
+    if d.get('montre') and not Pj.get('montre'): Pj['montre'] = X3.montre(Pj)
     if d.get('trottinette') and not Pj.get('trottinette'): Pj['trottinette'] = SO.trottinette(pid + '_trott', Pj['root'])
     if d.get('boites') and not Pj.get('boites'): Pj['boites'] = SO.boites_neuves(pid + '_boites', d['boites'], Pj['parts']['Torso'], (0, 1.75, -1.15))
     for o in list(sc.collection.objects):
@@ -238,7 +246,17 @@ def construire_props(i, p):
             if typ in ('coeurs', 'notes'): _options(i, p, dict(a, type='eclat'), L['root'])
             PROPS_ANIM.setdefault(i, []).append(('particules', L, None))
         elif typ == 'onde': PROPS_ANIM.setdefault(i, []).append(('onde', A.onde(nom, a['pos']), a['cles']))   # "cles": [f0, f1, rayon max, force]
-        elif typ == 'pigeon': A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0))
+        elif typ == 'pigeon':   # "picore": true = il hoche la tête ; "apparait", "trajet" (il se pose)
+            o = A.pigeon(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0)); _options(i, p, a, o, face=False)
+            if a.get('picore'): PROPS_ANIM.setdefault(i, []).append(('picore', o, k * 1.7))
+        elif typ == 'poteau':   # poteau indicateur : "fleches": [[texte, couleur, angle ou clés], ...], de haut en bas
+            for o, ang in X3.poteau(nom, a['pos'], a['fleches'], a.get('taille', 1.0)): PROPS_ANIM.setdefault(i, []).append(('tourne_z', o, ang))
+        elif typ == 'manteau': _options(i, p, a, X3.manteau(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('couleur', '#c2185b')), face=False)
+        elif typ == 'viande': _options(i, p, a, X3.jambon_entier(nom, a['pos'], a.get('taille', 1.0)), face=False)
+        elif typ == 'albums': _options(i, p, a, X3.albums(nom, a['pos'], a.get('n', 6), a.get('cap', 0)), face=False)
+        elif typ == 'album_ouvert': _options(i, p, a, X3.album_ouvert(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('incl', 40)), face=False)
+        elif typ == 'caisse_outils': _options(i, p, a, X3.caisse_outils(nom, a['pos'], a.get('cap', 0)), face=False)
+        elif typ == 'ruban_inaug': _options(i, p, a, X3.ruban_inaug(nom, a['pos'], a.get('larg', 15.0)), face=False)
         elif typ == 'coeur': _options(i, p, a, A.coeur(nom, a.get('pos', (0, 0, 0)), a.get('taille', 0.6), a.get('couleur', '#ff4f7a'), a.get('emission', 2.4)))
         elif typ == 'lune': _options(i, p, a, A.lune(nom, a['pos'], a.get('rayon', 8.0), a.get('emission', 3.2)))
         elif typ == 'lucarne': A.lucarne(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('allumee', 6.0), a.get('toit'))
@@ -288,6 +306,8 @@ for i, p in enumerate(plans):
     construire_lieu(p['lieu'])
     for d in p['persos']: perso(d)
     construire_props(i, p)
+STATUES = {d['id'] for p in plans for d in p['persos'] if 'fige' in d or 'fige_a' in d}
+for pid in STATUES & set(PERSOS): X3.rendre_petrifiable(PERSOS[pid])
 cam, cible = K.camera((0, 0, 5), (0, -10, 5), focale=35, fstop=1.6)
 for o, (sx, sy, D), foc, fy in HUD:  # étiquettes fixes à l'écran : enfants de la caméra (face +Y du panneau, -Y de la bulle, vers l'objectif)
     from mathutils import Matrix
@@ -349,6 +369,13 @@ def interp(v, f):
     return v
 
 
+def _statue(d, f):
+    """(figé ?, fraction du plan où il se fige). « fige »: true = statue de pierre pendant tout le plan (pose de l'instant « fige_t », en secondes) ;
+    « fige_a »: frac = il se fige au milieu de son geste."""
+    if d.get('fige'): return True, 0.0
+    return ('fige_a' in d and f >= d['fige_a']), d.get('fige_a', 0.0)
+
+
 def expression(d, f, t):
     e = d.get('expr', 'neutre')
     if isinstance(e, list):
@@ -356,9 +383,9 @@ def expression(d, f, t):
         for fr, nom in e:
             if f >= fr: cur = nom
         e = cur
-    if d.get('parle') and int(t / 0.14) % 2 == 0:
+    if d.get('parle') and not _statue(d, f)[0] and int(t / 0.14) % 2 == 0:
         e = {'triste': 'parle_triste', 'colere': 'parle_colere', 'furieux': 'parle_colere', 'pleure': 'parle_triste'}.get(e, 'parle')
-    elif d.get('cligne', True):  # clignement : ~0,13 s toutes les 2,6 à 3,4 s, décalé d'un perso à l'autre
+    elif d.get('cligne', True) and not _statue(d, f)[0]:  # clignement : ~0,13 s toutes les 2,6 à 3,4 s, décalé d'un perso à l'autre
         ph = PERSOS[d['id']].get('phase', 0.0); per = 2.6 + (ph % 0.8)
         if (t + ph) % per < 0.13 and os.path.exists(os.path.join(R.ICI, 'visages', e.split('-')[0] + '_b.png')): e = e.split('-')[0] + '_b'
     return VS.chemin(e)
@@ -388,8 +415,17 @@ def poser_plan(p, t):
     for i, col in PROPS.items(): col.hide_render = i != p['_i']
     ids = {d['id'] for d in p['persos']}
     for pid, Pj in PERSOS.items(): Pj['col'].hide_render = pid not in ids
+    f_plan, t_plan = f, t
     for d in p['persos']:
-        Pj = PERSOS[d['id']]
+        Pj = PERSOS[d['id']]; f, t = f_plan, t_plan; fige, ff = _statue(d, f)
+        if Pj.get('pierre') is not None:   # la pierre gagne tout le corps en un dixième de seconde
+            v = 0.0 if not fige else 1.0 if d.get('fige') else min(1.0, 0.25 + (t - p['t0'] - ff * (p['t1'] - p['t0'])) / 0.1)
+            if v != Pj['pierre']:
+                for o in Pj['col'].all_objects: o['fige'] = float(v); o.update_tag()
+                Pj['pierre'] = v
+        visage_f, visage_t = f, t
+        if d.get('fige'): f, t = d.get('fige_f', 0.5), d.get('fige_t', 0.0)
+        elif fige: f, t = ff, p['t0'] + ff * (p['t1'] - p['t0'])
         pos = d['pos']; trajet = isinstance(pos, dict); marche = trajet or isinstance(pos[0], list); bouge = False
         if trajet:  # trajet à clés : on marche sur le dernier tronçon entamé, on s'arrête aux paliers
             x, y = interp(pos, f); seg = None
@@ -404,7 +440,7 @@ def poser_plan(p, t):
         if 'cap' in d: cap = interp(d['cap'], f) if isinstance(d['cap'], dict) else d['cap']
         R.poser(Pj, x, y, cap, d.get('echelle', 1.0)); Pj['_xyc'] = (x, y, cap)
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
-        R.changer_visage(Pj, expression(d, f, t))
+        R.changer_visage(Pj, expression(d, visage_f, visage_t))   # le visage d'une statue peut encore changer par paliers (Tom qui rigole)
         R.repos(Pj)
         # buste : penché (valeur, [début, fin] ou paliers), respiration, petit rebond quand il marche ou saute
         pen = d.get('penche', 0.0)
@@ -467,6 +503,7 @@ def poser_plan(p, t):
             v = interp(d.get('lanterne', 0.0), f) * (clignote(t) if d.get('lanterne_clignote') else 1.0)
             X.allumer(LANTERNES[d['id']], v, t, d.get('lanterne_lum', 1.0), teinte(d.get('lanterne_couleur'), f))   # lanterne_lum : éclaire plus fort (crépuscule) ; lanterne_couleur : "#hex" ou [[frac, "#hex"], ...]
             for o in LANTERNES[d['id']]['objs']: o.hide_render = bool(d.get('sans_lanterne'))   # lanterne posée ailleurs pendant ce plan
+    f, t = f_plan, t_plan
     if V.GRANDE.get('lan'):  # la Grande Lanterne de la tour : allumée doucement par défaut, "grande": valeur ou clés pour la faire flamboyer
         X.allumer(V.GRANDE['lan'], interp(p.get('grande', 1.0), f), t, p.get('grande_lum', 40.0))
     if X.GRENIER.get('lan') and p['lieu'] == 'grenier':  # lanterne de chevet du grenier : "chevet" (0,55 par défaut), "chevet_couleur", "chevet_clignote"
@@ -488,6 +525,8 @@ def poser_plan(p, t):
             if f >= v: o.scale = (0, 0, 0)
         elif typ == 'lumiere': o.energy = interp(v, f)
         elif typ == 'tourne': o.rotation_euler = tuple(math.radians(x) for x in interp(v, f))
+        elif typ == 'tourne_z': o.rotation_euler = (0, 0, math.radians(interp(v, f)))
+        elif typ == 'picore': u = (t * 1.3 + v) % 2.2; o.rotation_euler.x = math.radians(-26 * max(0.0, math.sin(u * 9)) if u < 0.7 else 0.0); o.rotation_euler.z += 0.0
         elif typ == 'taille': k = interp(v, f); o.scale = (k, k, k)
         elif typ == 'caillou_ch': SO.regler(o, max(1e-3, interp(v, f)))
         elif typ == 'gerbe': SO.animer_gerbe(o, t - p['t0'] - v * (p['t1'] - p['t0']))
