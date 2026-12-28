@@ -225,8 +225,8 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .relance h2 { margin: 0; }
 @media (max-width: 360px) { .signe-dates { font-size: 10px; } .apercu-gratuit { grid-template-columns: 1fr; } .apercu-carte { margin: 0 auto; } }
 /* Pendant les questions, on cache le reste de la page pour garder l'attention sur le quiz. */
-.page:has(.parcours[data-etape="1"], .parcours[data-etape="2"], .parcours[data-etape="3"], .parcours[data-etape="4"], .parcours[data-etape="5"], .parcours[data-etape="6"]) :is(.bloc, .relance) { display: none; }
-.page:has(.parcours[data-etape="7"]) .decouvrir { display: none; }
+.page:has(.parcours[data-etape="1"], .parcours[data-etape="2"], .parcours[data-etape="3"], .parcours[data-etape="4"], .parcours[data-etape="5"], .parcours[data-etape="6"], .parcours[data-etape="7"]) :is(.hero, .bloc, .relance) { display: none; }
+.page:has(.parcours[data-etape="8"]) :is(.decouvrir, .extrait-lea) { display: none; }
 
 /* Textes d'envie sous chaque étape */
 .indice { font-size: 15px; color: var(--gris); margin: 0; line-height: 1.5; }
@@ -257,7 +257,7 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .barre-achat { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   background: linear-gradient(rgba(11,14,26,0), rgba(11,14,26,.92) 30%); animation: entree .3s ease; }
 .barre-achat .bouton { max-width: 608px; margin: 0 auto; display: block; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
-.page:has(.parcours[data-etape="7"]) .relance { display: none; }
+.page:has(.parcours[data-etape="8"]) .relance { display: none; }
 
 /* Vraies pages du rapport (exemple), en bande qui défile */
 .pages-rapport { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 12px; margin: 12px -18px 4px; padding-left: 18px; padding-right: 18px; }

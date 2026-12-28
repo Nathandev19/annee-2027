@@ -190,10 +190,13 @@ async function faireLeQuiz(page, prenom) {
   await page.getByText("Écris ta date comme ça").waitFor();
   await page.getByLabel(/Date de naissance/).fill("14032001");
   await page.getByRole("button", { name: "Continuer" }).click();
-  await page.getByRole("heading", { name: "Tu es Poissons" }).waitFor();
-  await page.getByRole("button", { name: "Voir la suite" }).click();
-  await page.getByRole("button", { name: "L'argent et le travail" }).click();
-  await page.locator(".choix-btn").first().click();
+  // Le signe touché est le bon : on passe directement aux questions, toutes sur l'amour.
+  await page.getByRole("heading", { name: `${prenom}, côté cœur, tu en es où ?` }).waitFor();
+  assert.equal(await page.locator(".hero").isVisible(), false, "le titre de l'accueil reste affiché pendant le quiz");
+  await page.getByRole("button", { name: "Célibataire" }).click();
+  await page.getByRole("button", { name: "Rencontrer quelqu'un" }).click();
+  await page.getByRole("heading", { name: "Quand quelqu'un te plaît, tu fais quoi ?" }).waitFor();
+  await page.getByRole("button", { name: "J'attends un signe" }).click();
   await page.getByRole("heading", { name: `${prenom}, voici ton mois de l'amour` }).waitFor();
 }
 
@@ -211,14 +214,17 @@ async function commander(page, email) {
 async function achatComplet(navigateur, { etat }) {
   const { contexte, page, erreurs } = await ouvrir(navigateur);
   await faireLeQuiz(page, "Zoé");
-  // Née le 14 mars 2001 : mars pour l'argent, mai pour l'amour. L'offre doit être visible vite, sans barre d'achat avant elle.
-  assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mai", "le mois de l'amour passe en premier, quelle que soit l'envie");
-  assert.match(await page.locator(".resultat > .encadre").innerText(), /mois de l'argent et du travail, c'est mars/);
+  // Née le 14 mars 2001 : mai pour l'amour. L'offre doit être visible vite, sans barre d'achat avant elle.
+  assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mai");
+  assert.match(await page.locator(".resultat").innerText(), /Tu attends un signe de l'autre/, "la réponse du quiz n'est pas reprise");
+  assert.match(await page.locator("#commande").innerText(), /provoquer une rencontre/, "l'offre ne répond pas à l'attente");
   const cache = await page.locator(".jour-cache").innerText();
-  assert.match(cache, /\?\?\s*mars/, "le jour vendu doit être annoncé dans le mois du rapport");
+  assert.match(cache, /\?\?\s*mai/, "le jour vendu doit être annoncé dans le mois du rapport");
   assert.doesNotMatch(cache, /\d/, "le jour vendu est montré avant l'achat");
   const ecrans = await page.evaluate(() => (document.querySelector("#commande").getBoundingClientRect().top - document.querySelector(".resultat").getBoundingClientRect().top) / innerHeight);
   assert.ok(ecrans < 1.6, `l'offre est à ${ecrans.toFixed(1)} écrans du haut de l'aperçu`);
+  const longueur = await page.evaluate(() => document.querySelector(".resultat").offsetHeight / innerHeight);
+  assert.ok(longueur < 5.6, `l'aperçu fait ${longueur.toFixed(1)} écrans`);
   assert.equal(await page.locator(".barre-achat").count(), 0, "la barre d'achat apparaît avant l'offre");
   await page.screenshot({ path: path.join(CAPTURES, "1-resultat.png"), fullPage: true });
   await page.locator(".pages-rapport").scrollIntoViewIfNeeded();
@@ -247,19 +253,19 @@ async function achatComplet(navigateur, { etat }) {
 
   const s = etat.sessions.get(id);
   assert.equal(s.parametres["line_items[0][price_data][currency]"], "eur");
-  assert.equal(s.metadata.envie, "argent");
+  assert.deepEqual([s.metadata.envie, s.metadata.situation, s.metadata.attente, s.metadata.approche], ["amour", "celibataire", "rencontrer", "attendre"]);
   assert.ok(s.metadata.renonciation_retractation, "la preuve de renonciation à la rétractation manque");
   const email = await jusqua("email du rapport", () => etat.emails.find((e) => e.to === "zoe@exemple.test"));
   assert.ok(email.html.includes(`${SITE}/rapport/${id}`), "le lien du rapport manque dans l'email");
   assert.equal(email.attachments?.length, 1, "le PDF n'est pas joint à l'email");
   const appels = etat.appelsIA.filter((a) => a.consigne.includes("Prénom : Zoé\n"));
   assert.equal(appels.length, 4, "le rapport doit être écrit une seule fois, en 4 parties");
-  assert.match(appels[0].consigne, /veut le plus en 2027 : l'argent et le travail/);
-  for (const a of appels) assert.match(a.consigne, /Son mois de l'argent et du travail est mars/, "le mois vendu n'est pas transmis à l'IA");
+  assert.match(appels[0].consigne, /attend surtout ceci de 2027 : rencontrer quelqu'un[\s\S]*attend un signe de l'autre/);
+  for (const a of appels) assert.match(a.consigne, /Son mois de l'amour est mai/, "le mois vendu n'est pas transmis à l'IA");
   assert.match(appels[0].instructions, /divertissement/);
   const { contenu } = etat.tables.rapports.find((r) => r.session_id === id);
-  assert.equal(contenu.moisCle.mois, "mars", "le rapport livré ne parle pas du mois annoncé");
-  assert.ok(contenu.datesCles.some((d) => d.date === contenu.moisCle.date) && contenu.moisCle.date.endsWith("mars"), "les dates du rapport ne concordent pas");
+  assert.equal(contenu.moisCle.mois, "mai", "le rapport livré ne parle pas du mois annoncé");
+  assert.ok(contenu.datesCles.some((d) => d.date === contenu.moisCle.date) && contenu.moisCle.date.endsWith("mai"), "les dates du rapport ne concordent pas");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }
@@ -285,7 +291,7 @@ async function cadeau(navigateur, { etat }) {
   await page.getByText("C'est envoyé").waitFor();
   const [relance, email] = etat.emails.filter((e) => e.to === "maya@exemple.test");
   assert.ok(relance.scheduled_at && !email.scheduled_at, "la relance doit être programmée, le cadeau envoyé tout de suite");
-  assert.match(email.html, /c'est <strong>mars/);
+  assert.match(email.html, /c'est <strong>mai/);
   assert.match(email.html, /6,99 €/);
   assert.match(email.html, /divertissement/);
   assert.match(email.html, /stop/, "le moyen de se désinscrire manque");
@@ -298,10 +304,36 @@ async function cadeau(navigateur, { etat }) {
   await autre.page.goto(lien(email));
   await autre.page.getByRole("heading", { name: "Maya, voici ton mois de l'amour" }).waitFor();
   assert.ok(!autre.page.url().includes("#offre"), "les réponses restent dans l'adresse");
+  assert.match(await autre.page.locator("#commande").innerText(), /provoquer une rencontre/, "le lien de l'email perd les réponses");
   await commander(autre.page, "maya@exemple.test");
   await autre.page.getByRole("button", { name: "Payer" }).click();
   await jusqua("relance annulée après l'achat", () => relance.annule);
   await autre.contexte.close();
+
+  // Un lien envoyé avant le nouveau quiz (envie « argent », sans les nouvelles réponses) doit encore ouvrir la bonne offre.
+  const vieux = await ouvrir(navigateur);
+  await vieux.page.goto(`${SITE}/#offre=${Buffer.from(JSON.stringify(["Lou", "2001-03-14", "argent", "couple", ""])).toString("base64url")}`);
+  await vieux.page.getByRole("heading", { name: "Lou, voici ton mois de l'amour" }).waitFor();
+  assert.match(await vieux.page.locator(".jour-cache").innerText(), /mars/);
+  await vieux.contexte.close();
+
+  // Signe inconnu : la date le révèle. En couple, les questions changent.
+  const couple = await ouvrir(navigateur);
+  await couple.page.goto(SITE);
+  await couple.page.getByRole("button", { name: "Je ne connais pas mon signe" }).click();
+  await couple.page.getByPlaceholder("Ton prénom").fill("Sam");
+  await couple.page.getByRole("button", { name: "Continuer" }).click();
+  await couple.page.getByLabel(/Date de naissance/).fill("05112002");
+  await couple.page.getByRole("button", { name: "Continuer" }).click();
+  await couple.page.getByRole("heading", { name: "Tu es Scorpion" }).waitFor();
+  await couple.page.getByRole("button", { name: "Voir la suite" }).click();
+  await couple.page.getByRole("button", { name: "En couple" }).click();
+  await couple.page.getByRole("button", { name: "Mieux nous parler" }).click();
+  await couple.page.getByRole("heading", { name: "Pour montrer que tu aimes, tu fais quoi ?" }).waitFor();
+  await couple.page.getByRole("button", { name: "Je rends service" }).click();
+  await couple.page.getByText("Comment mieux vous parler").waitFor();
+  assert.deepEqual(couple.erreurs, [], "erreurs dans le navigateur");
+  await couple.contexte.close();
 
   // Désinscription : un bouton, jamais à la simple ouverture du lien.
   const { contexte: c2, page: p2 } = await ouvrir(navigateur);

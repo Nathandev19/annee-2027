@@ -1,5 +1,5 @@
 // Lecture gratuite du mois clé, montrée avant l'offre et reprise dans l'email. Écrite à l'avance : aucun appel à l'IA.
-import { ENVIES, Envie, moisCleCalcule, Situation } from "./astro";
+import { Approche, Attente, ATTENTES, ENVIES, Envie, moisCleCalcule, Situation } from "./astro";
 
 // Par envie, puis par chiffre du mois (les chiffres possibles sont ceux de ENVIES[envie].mois).
 const LECTURES: Record<Envie, Record<number, string>> = {
@@ -44,11 +44,23 @@ export const FACON_D_AIMER: Record<string, string> = {
   Poissons: "Tu devines ce que l'autre ressent avant qu'il en parle. Le piège, c'est d'aimer l'histoire que tu imagines plus que celle que tu vis.",
 };
 
-export function lectureMoisCle(dateNaissance: string, envie: Envie, situation?: Situation): string[] {
+// Reprend la dernière réponse du quiz : la personne voit que ses réponses ont servi.
+const SELON_APPROCHE: Record<Approche, string> = {
+  ecrire: "Tu écris en premier, et c'est une force. Ce mois-là, envoie ton message, puis laisse à l'autre la place de répondre.",
+  attendre: "Tu attends un signe de l'autre. Ce mois-là, donne-en un toi aussi : une question simple suffit.",
+  semblant: "Tu fais semblant de rien, et l'autre ne devine pas. Ce mois-là, dis une seule chose vraie, même petite.",
+  observer: "Tu observes longtemps avant de bouger. Ce mois-là, fixe-toi une limite : après deux bonnes conversations, propose un café.",
+  mots: "Tu dis facilement que tu aimes. Ce mois-là, ajoute un geste que l'autre n'attend pas.",
+  service: "Tu aimes en rendant service. Ce mois-là, dis aussi pourquoi tu le fais, l'autre ne le voit pas toujours.",
+  moments: "Tu aimes les moments à deux. Ce mois-là, bloque une soirée et laissez vos téléphones dans une autre pièce.",
+  gestes: "Tu montres les choses par des gestes. Ce mois-là, mets aussi des mots dessus, un soir où personne n'est pressé.",
+};
+
+export function lectureMoisCle(dateNaissance: string, envie: Envie, situation?: Situation, approche?: Approche): string[] {
   const m = moisCleCalcule(dateNaissance, envie);
   return [
     LECTURES[envie][m.moisPersonnel],
-    ...(envie === "amour" && situation ? [EN_AMOUR[situation]] : []),
+    ...(envie === "amour" && approche ? [SELON_APPROCHE[approche]] : envie === "amour" && situation ? [EN_AMOUR[situation]] : []),
     ...(m.anniversaire ? ["C'est aussi le mois de ton anniversaire, donc l'un des plus intenses de ton année."] : []),
   ];
 }
@@ -60,7 +72,7 @@ export const EXTRAIT_DATE: Record<"amour" | "argent", string> = {
 };
 
 // Ce que le rapport apporte, écrit selon ce que la personne a répondu. Tout doit exister dans le rapport.
-export function promesses(envie: Envie, situation: Situation | undefined, mois: string): string[] {
+export function promesses(envie: Envie, situation: Situation | undefined, mois: string, attente?: Attente): string[] {
   const amour = {
     celibataire: "L'amour en 2027 quand on est célibataire",
     couple: "Ton couple en 2027",
@@ -69,7 +81,7 @@ export function promesses(envie: Envie, situation: Situation | undefined, mois: 
   return [
     `Quoi faire en ${mois}, quoi préparer d'ici là et quoi garder ensuite`,
     `Le jour à retenir dans ton ${ENVIES[envie].moisDe}, et tes 4 autres dates clés`,
-    situation ? amour[situation] : "L'amour en 2027",
+    attente ? ATTENTES[attente].promesse : situation ? amour[situation] : "L'amour en 2027",
     "Tes 12 mois, avec un conseil concret chaque mois",
     "L'argent, le travail et ton énergie",
   ];
