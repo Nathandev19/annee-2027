@@ -201,7 +201,9 @@ def construire_props(i, p):
             o = X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True),
                           a.get('emission', 0.0), a.get('ratio', 460 / 700))
             if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
-            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), 1))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
+            if a.get('hud'):   # étiquette plus proche que 5 studs : épaisseur réduite d'autant, sinon la tranche se voit
+                for ob in o.children: ob.scale.y *= a['hud'][2] / 5.0; ob.location.y *= a['hud'][2] / 5.0
+                HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), 1))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
             if 'disparait' in a: PROPS_ANIM.setdefault(i, []).append(('fin', o, a['disparait']))
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
