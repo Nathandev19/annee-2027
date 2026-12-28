@@ -44,7 +44,7 @@ def eclat(pos, ap, taille=1.0, duree=0.25): return {"type": "eclat", "pos": list
 def poussiere(pos, ap, n=14, force=0.55): return {"type": "gerbe", "pos": list(pos), "couleur": "#e9d9b8", "n": n, "force": force, "apparait": ap}
 def dit(c, texte, ap, sx=0.0, sy=0.66, D=8.0, larg=None, queue=-1, px=110, **k):   # bulle collée en haut du cadre, toujours devant le personnage
     de, vi = c["de"]; D = min(D, 0.5 * math.dist(de, vi)); part = larg or min(0.84, 0.20 + 0.045 * len(texte))
-    return bulle(texte, devant(c, sx, sy, D), part * 2 * D * 12 / c["focale"] * 9 / 16, queue, ap, px=px, **k)
+    return dict(bulle(texte, devant(c, sx, sy, D), part * 2 * D * 12 / c["focale"] * 9 / 16, queue, ap, px=px, **k), hud=[sx, sy, D])
 
 ORANGE, BLEU, ROUGE = "#f2a93b", "#3aa0e0", "#d8453a"
 MAISON, MERC, CHAUS, ESC, INF = "maison_tom", "mercerie", "chausseur", "escalier", "infirmerie"
@@ -454,7 +454,7 @@ PL(27, 2, MAISON, MATIN, CC((3.0, -13.0, 5.0), (0.0, -2.6, 3.4), (2.6, -12.2, 4.
 PL(27, 3, MAISON, MATIN, CC((3.4, -9.4, 3.2), (1.1, -3.9, 1.6), (3.1, -8.9, 3.0), f=28), [tom(pos=[1.2, -3.4], cap=165, expr="choc", boite=None, z=K((0, 0.9), (0.35, 0.34), (0.5, 0.6), (0.7, 0.34)), penche=14, bras=TIRE, tete=BAS)], porte=100, props=[eclat([2.6, -4.8, 2.0], 0.4, 0.6, 0.4)])
 # 87 : deux tailles en dessous
 C87 = CC((2.6, -8.6, 2.0), (1.2, -3.8, 0.3), (2.3, -8.1, 1.9), f=30)
-PL(27, 4, MAISON, MATIN, C87, [tom(pos=[1.2, -3.4], cap=165, expr="triste")], porte=100, props=[etiq(C87, "2 TAILLES", 0.12, px=120, k=0.5, sy=0.78), etiq(C87, "EN DESSOUS", 0.4, px=100, k=0.56, sy=0.52)])
+PL(27, 4, MAISON, MATIN, C87, [tom(pos=[1.2, -3.4], cap=165, expr="triste")], porte=100, props=[etiq(C87, "2 TAILLES", 0.12, px=120, k=0.5, sy=0.78, D=2.4), etiq(C87, "EN DESSOUS", 0.4, px=100, k=0.56, sy=0.52, D=2.4)])
 
 # ================= 28 « Il n'avait pas de caillou. Il avait mal aux pieds. Et chaque matin, il était venu me laisser une chance. »
 scene(28, ("Il", 1), "Et", "me")

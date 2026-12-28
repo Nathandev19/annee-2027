@@ -201,7 +201,7 @@ def construire_props(i, p):
             o = X.panneau(nom, [tuple(l) for l in a['lignes']], a['pos'], a.get('cap', 0), a.get('larg', 1.6 * M), a.get('fond', '#f4efe4'), a.get('cadre', '#3a2a1a'), a.get('pied', True),
                           a.get('emission', 0.0), a.get('ratio', 460 / 700))
             if a.get('face_cam'): _face_camera(o, p, a['pos']); o.rotation_euler.rotate_axis('Z', math.pi)
-            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35))))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
+            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), 1))   # collé à l'écran : [sx, sy, D] en fractions du demi-cadre, à D studs
             if 'apparait' in a: PROPS_ANIM.setdefault(i, []).append(('pop', o, a['apparait']))
             if 'disparait' in a: PROPS_ANIM.setdefault(i, []).append(('fin', o, a['disparait']))
         elif typ == 'lucioles': PROPS_ANIM.setdefault(i, []).append(('lucioles', X.lucioles(nom, a['pos'], a.get('dims', [8.0, 8.0, 7.0]), a.get('n', 30), a.get('taille', 0.09), graine=i * 7 + k), None))
@@ -221,7 +221,9 @@ def construire_props(i, p):
             if a.get('sans_ombre'): li.use_shadow = False
             lo = bpy.data.objects.new(nom, li); sc.collection.objects.link(lo); lo.location = a['pos']
             if isinstance(a.get('energie'), (list, dict)): PROPS_ANIM.setdefault(i, []).append(('lumiere', li, a['energie']))
-        elif typ == 'bulle_parole': _options(i, p, a, A.bulle_parole(nom, a['texte'], a.get('pos', (0, 0, 0)), a.get('larg', 2.6), a.get('queue', 1), a.get('couleur', '#2a2a33'), emission=a.get('emission', 0.4)))
+        elif typ == 'bulle_parole':
+            o = A.bulle_parole(nom, a['texte'], a.get('pos', (0, 0, 0)), a.get('larg', 2.6), a.get('queue', 1), a.get('couleur', '#2a2a33'), emission=a.get('emission', 0.4)); _options(i, p, a, o)
+            if a.get('hud'): HUD.append((o, a['hud'], interp0(p['cam'].get('focale', 35)), -1))   # bulle collée à l'écran : ne sort plus du cadre quand la caméra avance
         elif typ == 'croix': _options(i, p, a, A.croix(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
         elif typ == 'enveloppe': _options(i, p, a, A.enveloppe(nom, a.get('pos', (0, 0, 0)), a.get('taille', 1.0)))
         elif typ == 'eclat':  # étoile qui s'ouvre puis se referme : "apparait": frac, "duree": part du plan
@@ -283,10 +285,10 @@ for i, p in enumerate(plans):
     for d in p['persos']: perso(d)
     construire_props(i, p)
 cam, cible = K.camera((0, 0, 5), (0, -10, 5), focale=35, fstop=1.6)
-for o, (sx, sy, D), foc in HUD:  # étiquettes fixes à l'écran : enfants de la caméra (face +Y du panneau vers l'objectif, texte à l'endroit)
+for o, (sx, sy, D), foc, fy in HUD:  # étiquettes fixes à l'écran : enfants de la caméra (face +Y du panneau, -Y de la bulle, vers l'objectif)
     from mathutils import Matrix
     hh = D * 12 / foc; hw = hh * 9 / 16; o.parent = cam
-    o.matrix_parent_inverse = Matrix.Identity(4); o.location = (sx * hw, sy * hh, -D); o.rotation_euler = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_euler()
+    o.matrix_parent_inverse = Matrix.Identity(4); o.location = (sx * hw, sy * hh, -D); o.rotation_euler = Matrix(((-fy, 0, 0), (0, 0, 1), (0, fy, 0))).to_euler()
 LOOK_COURANT = [None]
 def appliquer_look(lk):
     if LOOK_COURANT[0] == lk: return
