@@ -1,0 +1,345 @@
+{
+ "titre": "Cancer de juin ou de juillet",
+ "signe": "Cancer",
+ "mois": [
+  "juin",
+  "juillet"
+ ],
+ "de": [
+  "de ",
+  "de "
+ ],
+ "look": 3,
+ "coul": [
+  [
+   "#3a78b8",
+   "#5695d6"
+  ],
+  [
+   "#c4512f",
+   "#e06b45"
+  ]
+ ],
+ "scenes": [
+  {
+   "id": "accroche",
+   "type": "accroche",
+   "phrases": [
+    [
+     "Cancer de juin, ou Cancer de juillet ? En amour, ce n'est pas du tout la même personne.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "commun",
+   "type": "commun",
+   "titre": "« Ça va, ça va »",
+   "mot": "pleuré",
+   "phrases": [
+    [
+     "Les deux disent que ça va. Et les deux ont pleuré devant une pub.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a0",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Il fait une blague",
+   "exp": "joie",
+   "acc": [
+    "bulles",
+    [
+     "Je plaisante !",
+     "(non)"
+    ]
+   ],
+   "mot": "cache",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Celui de juin sort à peine des Gémeaux. Lui, il cache ses sentiments derrière une blague.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a1",
+   "type": "solo",
+   "qui": 0,
+   "titre": "12 vidéos",
+   "exp": "sourire",
+   "acc": [
+    "gros",
+    "12",
+    "vidéos drôles"
+   ],
+   "mot": "douze",
+   "exp2": "triste",
+   "phrases": [
+    [
+     "Il t'envoie douze vidéos drôles. En vrai, il voulait juste te parler.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Quand il est vexé",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Non mais",
+     "c'est bon."
+    ]
+   ],
+   "mot": "«",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Quand il est vexé, il dit « non mais c'est bon ». Ce n'est pas bon.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "solo",
+   "qui": 0,
+   "titre": "En pleine dispute",
+   "exp": "blase",
+   "acc": [
+    "liste",
+    [
+     "L'évier",
+     "Le four",
+     "Le plafond"
+    ]
+   ],
+   "mot": "ménage",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il fait le ménage. Très fort.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Son point faible",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Il s'est souvenu",
+     "de mon thé !"
+    ]
+   ],
+   "mot": "détail",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui se souvient d'un détail. Il en parle à tous ses amis.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Sa déclaration",
+   "exp": "sourire",
+   "acc": [
+    "message",
+    [
+     "T'as mangé ?",
+     "Et ce midi ?",
+     "Un vrai repas ?"
+    ],
+    ""
+   ],
+   "mot": "mangé",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Et quand il t'aime, il te demande si tu as mangé. Tous les jours.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "relance",
+   "type": "relance",
+   "phrases": [
+    [
+     "Si tu en connais un, envoie-lui la vidéo. Maintenant, l'autre.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b0",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Il aime en grand",
+   "exp": "joie",
+   "acc": [
+    "coeurs"
+   ],
+   "mot": "aime",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Celui de juillet est presque Lion. Lui, il aime en grand, et ça se voit.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b1",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Ton anniversaire",
+   "exp": "malin",
+   "acc": [
+    "gateau"
+   ],
+   "mot": "anniversaire",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Il prépare ton anniversaire trois mois avant, et il fait semblant d'avoir oublié.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b2",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Si on te parle mal",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Pardon ?",
+     "Répète ?"
+    ]
+   ],
+   "mot": "lève",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Si quelqu'un te parle mal, il se lève avant toi.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "solo",
+   "qui": 1,
+   "titre": "En pleine dispute",
+   "exp": "blase",
+   "acc": [
+    "bulles",
+    [
+     "C'est juste pour",
+     "ma veste."
+    ]
+   ],
+   "mot": "revient",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il claque la porte. Et il revient, parce qu'il a oublié sa veste.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Son point faible",
+   "exp": "blase",
+   "acc": [
+    "gros",
+    "1",
+    "compliment"
+   ],
+   "mot": "compliment",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est un compliment. Un seul, et il est de bonne humeur jusqu'à jeudi.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Tu es de la famille",
+   "exp": "joie",
+   "acc": [
+    "liste",
+    [
+     "Sa mère",
+     "Sa tante",
+     "Le groupe"
+    ]
+   ],
+   "mot": "famille",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Et quand il aime, tu fais partie de la famille. Sa mère a déjà ton numéro.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "vrai",
+   "type": "vrai",
+   "titre": "Ils n'oublient rien",
+   "mot": "rien",
+   "phrases": [
+    [
+     "Leur vrai point commun ? Ils n'oublient rien. Ni les mots qui piquent, ni les mots gentils.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "offre",
+   "type": "offre",
+   "phrases": [
+    [
+     "Et en 2027, ils n'ont pas le même mois de l'amour non plus. Le tien dépend de ta date de naissance. Il est offert, le lien est dans ma bio.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "question",
+   "type": "question",
+   "phrases": [
+    [
+     "Alors, juin ou juillet ? Dis-le en commentaire.",
+     null
+    ]
+   ]
+  }
+ ]
+}

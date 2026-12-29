@@ -1,0 +1,347 @@
+{
+ "titre": "Verseau de janvier ou de février",
+ "signe": "Verseau",
+ "mois": [
+  "janvier",
+  "février"
+ ],
+ "de": [
+  "de ",
+  "de "
+ ],
+ "look": 0,
+ "coul": [
+  [
+   "#2456d6",
+   "#3f6df0"
+  ],
+  [
+   "#0f8f93",
+   "#22aeb0"
+  ]
+ ],
+ "scenes": [
+  {
+   "id": "accroche",
+   "type": "accroche",
+   "phrases": [
+    [
+     "Verseau de janvier, ou Verseau de février ? En amour, ce n'est pas du tout la même personne.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "commun",
+   "type": "commun",
+   "titre": "Détachés ? Non.",
+   "mot": "mentent",
+   "phrases": [
+    [
+     "Les deux ont l'air détachés. Et les deux mentent.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a0",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Il aime sérieusement",
+   "exp": "malin",
+   "acc": [
+    "liste",
+    [
+     "Fidèle",
+     "Ponctuel",
+     "A un plan"
+    ]
+   ],
+   "mot": "capricorne",
+   "exp2": "sourire",
+   "phrases": [
+    [
+     "Celui de janvier sort à peine du Capricorne. Lui, il aime sérieusement.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a1",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Sa déclaration",
+   "exp": "blase",
+   "acc": [
+    "etagere"
+   ],
+   "mot": "répare",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Il ne te dit pas qu'il tient à toi. Il répare ton étagère.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Le premier rendez-vous",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Tu te vois où",
+     "dans cinq ans ?"
+    ]
+   ],
+   "mot": "questions",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Au premier rendez-vous, il pose des questions comme à un entretien d'embauche.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "solo",
+   "qui": 0,
+   "titre": "En pleine dispute",
+   "exp": "blase",
+   "acc": [
+    "liste",
+    [
+     "Petit un",
+     "Petit deux",
+     "!Pleurer"
+    ]
+   ],
+   "mot": "arguments",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il te sort des arguments. Numérotés.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Son point faible",
+   "exp": "blase",
+   "acc": [
+    "bulles",
+    [
+     "C'est l'histoire",
+     "d'un iceberg…"
+    ]
+   ],
+   "mot": "blagues",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui rit à ses blagues nulles. Il ne s'en remet jamais.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Il te présente ses amis",
+   "exp": "sourire",
+   "acc": [
+    "gros",
+    "3 mois",
+    "de réflexion"
+   ],
+   "mot": "trois",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Et s'il te présente ses amis, c'est qu'il y réfléchit depuis trois mois.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "relance",
+   "type": "relance",
+   "phrases": [
+    [
+     "Si tu en connais un, envoie-lui la vidéo. Maintenant, l'autre.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b0",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Un seul regard",
+   "exp": "sourire",
+   "acc": [
+    "coeurs"
+   ],
+   "mot": "amoureux",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Celui de février est presque Poissons. Lui, il tombe amoureux en un regard.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b1",
+   "type": "solo",
+   "qui": 1,
+   "titre": "2 h du matin",
+   "exp": "joie",
+   "acc": [
+    "message",
+    [
+     "Je voulais te dire",
+     "que depuis mardi",
+     "je pense à toi",
+     "tout le temps et…"
+    ],
+    "l'efface"
+   ],
+   "mot": "message",
+   "exp2": "triste",
+   "phrases": [
+    [
+     "Il t'écrit un message de douze lignes à deux heures du matin. Puis il l'efface.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b2",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Sa mémoire",
+   "exp": "joie",
+   "acc": [
+    "liste",
+    [
+     "Ton parfum",
+     "Ton rire",
+     "!L'heure"
+    ]
+   ],
+   "mot": "parfum",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Il se souvient de ton parfum, mais pas de l'heure du rendez-vous.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "solo",
+   "qui": 1,
+   "titre": "En pleine dispute",
+   "exp": "triste",
+   "acc": [
+    "bulles",
+    [
+     "Bon.",
+     "Tu veux un thé ?"
+    ]
+   ],
+   "mot": "déjà",
+   "exp2": "sourire",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il regarde par la fenêtre. Il est déjà en train de te pardonner.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Son point faible",
+   "exp": "sourire",
+   "acc": [
+    "gros",
+    "40 fois",
+    "la même chanson"
+   ],
+   "mot": "quarante",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est une chanson. Si tu lui en envoies une, il l'écoute quarante fois.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Une soirée tout seul",
+   "exp": "blase",
+   "acc": [
+    "bulles",
+    [
+     "Je reviens",
+     "demain, promis"
+    ]
+   ],
+   "mot": "contre",
+   "exp2": "sourire",
+   "phrases": [
+    [
+     "Et quand ça devient sérieux, il lui faut une soirée tout seul. Pas contre toi. Pour mieux revenir.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "vrai",
+   "type": "vrai",
+   "titre": "Ils restent par choix",
+   "mot": "choisi",
+   "phrases": [
+    [
+     "Leur vrai point commun ? Quand ils restent, c'est qu'ils l'ont choisi. Personne ne les a retenus.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "offre",
+   "type": "offre",
+   "phrases": [
+    [
+     "Et en 2027, ils n'ont pas le même mois de l'amour non plus. Le tien dépend de ta date de naissance. Il est offert, le lien est dans ma bio.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "question",
+   "type": "question",
+   "phrases": [
+    [
+     "Alors, janvier ou février ? Dis-le en commentaire.",
+     null
+    ]
+   ]
+  }
+ ]
+}

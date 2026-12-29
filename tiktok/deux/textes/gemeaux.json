@@ -1,0 +1,343 @@
+{
+ "titre": "Gémeaux de mai ou de juin",
+ "signe": "Gémeaux",
+ "mois": [
+  "mai",
+  "juin"
+ ],
+ "de": [
+  "de ",
+  "de "
+ ],
+ "look": 2,
+ "coul": [
+  [
+   "#c77b0a",
+   "#e39a1f"
+  ],
+  [
+   "#3c4fb8",
+   "#5468d8"
+  ]
+ ],
+ "scenes": [
+  {
+   "id": "accroche",
+   "type": "accroche",
+   "phrases": [
+    [
+     "Gémeaux de mai, ou Gémeaux de juin ? En amour, ce n'est pas du tout la même personne.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "commun",
+   "type": "commun",
+   "titre": "« Il est en train d'écrire »",
+   "mot": "chien",
+   "phrases": [
+    [
+     "Les deux ont commencé à te répondre. Et puis ils ont vu un chien.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a0",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Il sait ce qu'il veut",
+   "exp": "malin",
+   "acc": [
+    "gateau"
+   ],
+   "mot": "sait",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Celui de mai sort à peine du Taureau. Il sait ce qu'il veut, surtout à table.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a1",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Deux heures de rire",
+   "exp": "joie",
+   "acc": [
+    "bulles",
+    [
+     "Et là, le mec",
+     "me dit…"
+    ]
+   ],
+   "mot": "rire",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Il te fait rire pendant deux heures, et tu rentres sans savoir si tu lui plais.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Sa déclaration",
+   "exp": "sourire",
+   "acc": [
+    "gros",
+    "50 %",
+    "de son dessert"
+   ],
+   "mot": "donne",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Pour te dire qu'il tient à toi, il te donne la moitié de son dessert. La moitié.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "solo",
+   "qui": 0,
+   "titre": "En pleine dispute",
+   "exp": "blase",
+   "acc": [
+    "liste",
+    [
+     "La vaisselle",
+     "Les vacances",
+     "Les pingouins"
+    ]
+   ],
+   "mot": "sujet",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il change de sujet. Et trois sujets plus loin, tu rigoles.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Son point faible",
+   "exp": "malin",
+   "acc": [
+    "gros",
+    "2 min",
+    "pour te répondre"
+   ],
+   "mot": "deux",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui cuisine bien. Là, il répond à tes messages en deux minutes.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Quand il s'attache",
+   "exp": "sourire",
+   "acc": [
+    "liste",
+    [
+     "Zéro écran",
+     "T'écoute",
+     "Pour de vrai"
+    ]
+   ],
+   "mot": "range",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Et quand il s'attache, il range son téléphone. Chez lui, c'est immense.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "relance",
+   "type": "relance",
+   "phrases": [
+    [
+     "Si tu en connais un, envoie-lui la vidéo. Maintenant, l'autre.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b0",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Il a tout entendu",
+   "exp": "joie",
+   "acc": [
+    "bulles",
+    [
+     "Haha !",
+     "(noté)"
+    ]
+   ],
+   "mot": "rigole",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Celui de juin est presque Cancer. Lui, il rigole, mais il a tout entendu.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b1",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Ta phrase de mardi",
+   "exp": "triste",
+   "acc": [
+    "gros",
+    "Dimanche",
+    "et il y pense encore"
+   ],
+   "mot": "repense",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Il repense à ta phrase de mardi. On est dimanche.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b2",
+   "type": "solo",
+   "qui": 1,
+   "titre": "« Ça va. »",
+   "exp": "sourire",
+   "acc": [
+    "message",
+    [
+     "Ça va."
+    ],
+    ""
+   ],
+   "mot": "«",
+   "exp2": "triste",
+   "phrases": [
+    [
+     "Il te répond « ça va » avec un point à la fin. Ça ne va pas.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "solo",
+   "qui": 1,
+   "titre": "En pleine dispute",
+   "exp": "triste",
+   "acc": [
+    "bulles",
+    [
+     "Mais oui !",
+     "J'aurais dû",
+     "dire ça !"
+    ]
+   ],
+   "mot": "heures",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il a la réponse parfaite. Mais trois heures après, sous la douche.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Son point faible",
+   "exp": "blase",
+   "acc": [
+    "coeurs"
+   ],
+   "mot": "demande",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui lui demande si ça va vraiment. Il fond.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Quand il aime",
+   "exp": "sourire",
+   "acc": [
+    "liste",
+    [
+     "Ta mère",
+     "Ton chat",
+     "Ton ex"
+    ]
+   ],
+   "mot": "mère",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Et quand il aime, il retient le prénom de ta mère, de ton chat, et de ton ex.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "vrai",
+   "type": "vrai",
+   "titre": "Leurs silences, c'est toi",
+   "mot": "silences",
+   "phrases": [
+    [
+     "Leur vrai point commun ? Ils parlent à tout le monde. Mais leurs silences, ils les gardent pour toi.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "offre",
+   "type": "offre",
+   "phrases": [
+    [
+     "Et en 2027, ils n'ont pas le même mois de l'amour non plus. Le tien dépend de ta date de naissance. Il est offert, le lien est dans ma bio.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "question",
+   "type": "question",
+   "phrases": [
+    [
+     "Alors, mai ou juin ? Dis-le en commentaire.",
+     null
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,345 @@
+{
+ "titre": "Scorpion de octobre ou de novembre",
+ "signe": "Scorpion",
+ "mois": [
+  "octobre",
+  "novembre"
+ ],
+ "de": [
+  "d'",
+  "de "
+ ],
+ "look": 1,
+ "coul": [
+  [
+   "#8e1f3b",
+   "#b02d4e"
+  ],
+  [
+   "#4b2a86",
+   "#653db0"
+  ]
+ ],
+ "scenes": [
+  {
+   "id": "accroche",
+   "type": "accroche",
+   "phrases": [
+    [
+     "Scorpion d'octobre, ou Scorpion de novembre ? En amour, ce n'est pas du tout la même personne.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "commun",
+   "type": "commun",
+   "titre": "Ton profil ? Vu.",
+   "mot": "2019",
+   "phrases": [
+    [
+     "Les deux ont déjà regardé ton profil. Jusqu'en 2019.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a0",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Le charme",
+   "exp": "malin",
+   "acc": [
+    "coeurs"
+   ],
+   "mot": "séduit",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Celui d'octobre sort à peine de la Balance. Lui, il te séduit avec le sourire.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a1",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Le piège",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Fais comme",
+     "tu veux."
+    ]
+   ],
+   "mot": "«",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Il te dit « fais comme tu veux ». Ne fais surtout pas comme tu veux.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a2",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Quand il est jaloux",
+   "exp": "blase",
+   "acc": [
+    "bulles",
+    [
+     "Je t'en prie.",
+     "Passe une bonne",
+     "soirée."
+    ]
+   ],
+   "mot": "poli",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Quand il est jaloux, il devient très poli. Là, tu as compris.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a3",
+   "type": "solo",
+   "qui": 0,
+   "titre": "En pleine dispute",
+   "exp": "sourire",
+   "acc": [
+    "bulles",
+    [
+     "Non non,",
+     "je t'écoute."
+    ]
+   ],
+   "mot": "calme",
+   "exp2": "blase",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il reste très calme. C'est ça qui est inquiétant.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a4",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Son point faible",
+   "exp": "blase",
+   "acc": [
+    "liste",
+    [
+     "Mystérieux",
+     "Secret",
+     "!Discret"
+    ]
+   ],
+   "mot": "mystérieux",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui le devine. Il fait le mystérieux, mais il adore ça.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "a5",
+   "type": "solo",
+   "qui": 0,
+   "titre": "Sa déclaration",
+   "exp": "sourire",
+   "acc": [
+    "gateau"
+   ],
+   "mot": "dernière",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Et quand il t'aime, il te garde la dernière part de gâteau. Sans te le dire.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "relance",
+   "type": "relance",
+   "phrases": [
+    [
+     "Si tu en connais un, envoie-lui la vidéo. Maintenant, l'autre.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b0",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Il annonce la couleur",
+   "exp": "joie",
+   "acc": [
+    "bulles",
+    [
+     "Bon, on se voit",
+     "quand ?"
+    ]
+   ],
+   "mot": "annonce",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Celui de novembre est presque Sagittaire. Lui, il annonce la couleur.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b1",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Au bout de 10 minutes",
+   "exp": "malin",
+   "acc": [
+    "bulles",
+    [
+     "Tu me plais."
+    ]
+   ],
+   "mot": "«",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Il te dit « tu me plais » au bout de dix minutes. Et il attend ta réponse en te fixant.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b2",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Quand il boude",
+   "exp": "blase",
+   "acc": [
+    "gros",
+    "11 min",
+    "chrono en main"
+   ],
+   "mot": "onze",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Quand il boude, ça dure onze minutes. Après, il a faim.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "solo",
+   "qui": 1,
+   "titre": "En pleine dispute",
+   "exp": "blase",
+   "acc": [
+    "bulles",
+    [
+     "Voilà.",
+     "Pizza ?"
+    ]
+   ],
+   "mot": "après",
+   "exp2": "joie",
+   "phrases": [
+    [
+     "Quand vous vous disputez, il dit tout, tout de suite. Et après, il te propose une pizza.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Son point faible",
+   "exp": "malin",
+   "acc": [
+    "bulles",
+    [
+     "Non ?",
+     "Comment ça, non ?"
+    ]
+   ],
+   "mot": "non",
+   "exp2": "surpris",
+   "phrases": [
+    [
+     "Son point faible, c'est quelqu'un qui lui dit non. Là, il est très, très intéressé.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "solo",
+   "qui": 1,
+   "titre": "Il te défend",
+   "exp": "blase",
+   "acc": [
+    "liste",
+    [
+     "De ton côté",
+     "Toujours",
+     "!Objectif"
+    ]
+   ],
+   "mot": "défend",
+   "exp2": "malin",
+   "phrases": [
+    [
+     "Et quand il aime, il te défend même quand tu as tort.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "vrai",
+   "type": "vrai",
+   "titre": "Encore là ? Gagné.",
+   "mot": "encore",
+   "phrases": [
+    [
+     "Leur vrai point commun ? Ils te testent un peu, pour savoir si tu restes. Si tu es encore là, c'est gagné.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "offre",
+   "type": "offre",
+   "phrases": [
+    [
+     "Et en 2027, ils n'ont pas le même mois de l'amour non plus. Le tien dépend de ta date de naissance. Il est offert, le lien est dans ma bio.",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "question",
+   "type": "question",
+   "phrases": [
+    [
+     "Alors, octobre ou novembre ? Dis-le en commentaire.",
+     null
+    ]
+   ]
+  }
+ ]
+}
