@@ -619,8 +619,19 @@ async function tableau(navigateur, { etat }) {
   assert.equal(await deborde(), false, "la vue de NegoScore déborde sur téléphone");
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-negoscore.png"), fullPage: true });
   await page.getByRole("button", { name: "Aimera Sniper" }).click();
-  await page.getByText("ne sont pas encore reliés au tableau").waitFor();
+  // Un compte relié mais encore sans aucune publication.
+  await page.getByText("Pas encore de chiffres").waitFor();
+  assert.equal(await page.locator(".couv").count(), 0, "Sniper montre les vidéos d'un autre projet");
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-sniper.png"), fullPage: true });
+
+  // Sa première vidéo arrive avec sa propre clé.
+  etat.buffer.sniper.canaux = [{ id: "s1", name: "sniper.cv" }, { id: "s2", name: "sniper.toncv" }, { id: "s3", name: "Sniper CV" }];
+  etat.buffer.sniper.posts = [post("cv", "Ton CV passe-t-il les filtres ? #cv", 30, -1, "s1")];
+  etat.tables.lectures.length = 0;
+  await fetch(`${SITE}/api/releve`);
+  await page.reload();
+  await page.getByRole("button", { name: "Aimera Sniper" }).click();
+  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Ton CV passe-t-il les filtres ?"]);
 
   // Pas plus d'une lecture toutes les 3 heures, même si on insiste.
   const appels = etat.buffer.appels;
@@ -635,7 +646,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 8);
+  assert.equal(await page.locator(".couv").count(), 9);
   assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
