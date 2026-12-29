@@ -7,6 +7,7 @@ export type Projet = {
   image: string;
   canaux: string[]; // noms des comptes tels qu'ils apparaissent dans Buffer
   site: boolean; // vrai si ses visites et ses ventes arrivent dans la table « evenements »
+  adresse?: string; // site qui existe ailleurs, avec ses propres mesures : pas encore lues ici
 };
 
 export const PROJETS: Projet[] = [
@@ -27,6 +28,26 @@ export const PROJETS: Projet[] = [
     image: "/tableau/brumeville.jpg",
     canaux: ["brumeville.fr"],
     site: false,
+  },
+  {
+    cle: "negoscore",
+    nom: "NegoScore",
+    teinte: "#93a0cf",
+    icone: "/tableau/negoscore-icone.jpg",
+    image: "/tableau/negoscore.jpg",
+    canaux: ["negoscore", "NegoScore"], // Instagram, Facebook
+    site: false,
+    adresse: "negoscore.fr",
+  },
+  {
+    cle: "sniper",
+    nom: "Aimera Sniper",
+    teinte: "#a9bd84",
+    icone: "/tableau/sniper-icone.jpg",
+    image: "/tableau/sniper.jpg",
+    canaux: [], // à remplir avec les noms que donne son compte Buffer
+    site: false,
+    adresse: "aimera.fr",
   },
 ];
 

@@ -138,7 +138,8 @@ export async function chargerTableau(): Promise<Donnees> {
         if (p.maj_le === derniereLecture && Date.parse(p.date) > Date.now()) d.avenir.push(v);
         continue;
       }
-      if (!p.texte && !siens.some((r) => r.vues)) continue; // photo de profil ou de couverture, pas une vidéo
+      // Photo de profil ou de couverture, pas une vidéo. Facebook lui compte quand même des affichages.
+      if (!p.texte && !v.film && (p.reseau === "facebook" || !v.vues)) continue;
       d.videos.push(v);
       if (projet && p.date >= recent) fil.push({ projet, vente: false, texte: `Vidéo publiée : ${v.titre}`, quand: p.date });
       if (!projet) continue;

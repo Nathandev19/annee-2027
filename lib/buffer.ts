@@ -4,8 +4,9 @@ import { jourParis } from "@/lib/dates";
 // Lecture seule de Buffer. Il ne rafraîchit ses chiffres qu'une fois par jour et cesse de suivre un post
 // après 30 jours : on recopie donc ses compteurs dans notre base à chaque lecture.
 const ADRESSE = () => process.env.BUFFER_API_URL ?? "https://api.buffer.com";
-// Un compte Buffer gratuit s'arrête à 3 réseaux : Brumeville a donc son propre compte, et sa propre clé.
-const cles = () => [process.env.BUFFER_API_KEY, process.env.BUFFER_API_KEY_BRUMEVILLE].filter((c): c is string => !!c);
+// Un compte Buffer gratuit s'arrête à 3 réseaux : chaque projet a donc son propre compte, et sa propre clé.
+const cles = () =>
+  [process.env.BUFFER_API_KEY, process.env.BUFFER_API_KEY_BRUMEVILLE, process.env.BUFFER_API_KEY_NEGOSCORE, process.env.BUFFER_API_KEY_SNIPER].filter((c): c is string => !!c);
 export const bufferBranche = () => cles().length > 0;
 
 type Post = {

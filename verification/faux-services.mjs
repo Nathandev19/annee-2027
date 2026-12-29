@@ -31,7 +31,7 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
   const etat = {
     sessions: new Map(), // commandes Stripe
     tables: { rapports: [], evenements: [], publications: [], releves: [], lectures: [] },
-    buffer: { canaux: [], posts: [], appels: 0, panne: false, brumeville: { canaux: [], posts: [] } }, // deux comptes Buffer : le principal et celui de Brumeville
+    buffer: { canaux: [], posts: [], appels: 0, panne: false, brumeville: { canaux: [], posts: [] }, negoscore: { canaux: [], posts: [] }, sniper: { canaux: [], posts: [] } }, // un compte Buffer par projet, en plus du principal
     emails: [],
     contacts: [],
     appelsIA: [],
@@ -129,11 +129,11 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
     const { query, variables } = JSON.parse(corps);
     etat.buffer.appels++;
     // Chaque clé ouvre son compte, avec son espace à lui. La panne ne touche que le compte principal.
-    const brumeville = req.headers.authorization === "Bearer verification-brumeville";
-    if (!brumeville && req.headers.authorization !== "Bearer verification") return [401, { errors: [{ message: "Unauthorized" }] }];
-    const compte = brumeville ? etat.buffer.brumeville : etat.buffer;
-    const org = brumeville ? "org-brumeville" : "org";
-    if (etat.buffer.panne && !brumeville) return [200, { errors: [{ message: "panne simulée" }] }];
+    const projet = /^Bearer verification-(brumeville|negoscore|sniper)$/.exec(req.headers.authorization)?.[1];
+    if (!projet && req.headers.authorization !== "Bearer verification") return [401, { errors: [{ message: "Unauthorized" }] }];
+    const compte = projet ? etat.buffer[projet] : etat.buffer;
+    const org = projet ? `org-${projet}` : "org";
+    if (etat.buffer.panne && !projet) return [200, { errors: [{ message: "panne simulée" }] }];
     if (query.includes("organizations")) return [200, { data: { account: { organizations: [{ id: org }] } } }];
     if (variables.organizationId !== org) return;
     if (query.includes("channels(")) return [200, { data: { channels: compte.canaux } }];

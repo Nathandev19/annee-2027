@@ -100,6 +100,7 @@ Elles vivent dans Vercel et c'est Nathan qui saisit les secrets. Ne jamais deman
 | `RESEND_API_KEY`, `EMAIL_EXPEDITEUR` | Emails |
 | `BUFFER_API_KEY` | Facultative : lecture des vues pour le tableau de bord. Sans elle, il montre seulement visiteurs et ventes |
 | `BUFFER_API_KEY_BRUMEVILLE` | Facultative : clé du deuxième compte Buffer, celui de Brumeville (un compte gratuit s'arrête à 3 réseaux). Sans elle, les vues de Brumeville ne remontent pas |
+| `BUFFER_API_KEY_NEGOSCORE`, `BUFFER_API_KEY_SNIPER` | Facultatives : clés des comptes Buffer de NegoScore et d'Aimera Sniper. Sans elles, leurs vues ne remontent pas |
 | `PRIX_CENTIMES` | Facultatif, 699 par défaut |
 | `ADMIN_MOT_DE_PASSE` | Accès à `/admin` |
 | `LEGAL_NOM`, `LEGAL_SIRET`, `LEGAL_ADRESSE`, `LEGAL_EMAIL` | Mentions légales et CGV |
