@@ -479,8 +479,8 @@ async function tableau(navigateur, { etat }) {
   const jour = (n) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + n * 24 * H));
   const instant = (n) => new Date(Date.now() + n * 24 * H).toISOString();
   const image = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 16"><rect width="9" height="16" fill="${c}"/></svg>`)}`;
-  const post = (id, texte, vues, quand, channelId = "c1") => ({
-    id, text: texte, dueAt: instant(quand), sentAt: quand < 0 ? instant(quand) : null, channelId, channelService: "tiktok",
+  const post = (id, texte, vues, quand, channelId = "c1", channelService = "tiktok") => ({
+    id, text: texte, dueAt: instant(quand), sentAt: quand < 0 ? instant(quand) : null, channelId, channelService,
     assets: [{ thumbnail: image("#345"), source: `https://www.tiktok.com/@x/video/${id}` }],
     metrics: quand < 0 ? [{ type: "views", value: vues }, { type: "reactions", value: 3 }] : [],
     metricsUpdatedAt: quand < 0 ? instant(0) : null,
@@ -560,6 +560,24 @@ async function tableau(navigateur, { etat }) {
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
   etat.tables.releves.unshift(vieuxReleve);
 
+  // Chaque réseau a son chiffre, sa courbe et ses vidéos, même quand TikTok écrase tout. Facebook ne donne que des affichages.
+  etat.buffer.canaux.push({ id: "i1", name: "ton.annee.2027" }, { id: "f1", name: "Ton année 2027" });
+  etat.buffer.posts.push(
+    post("insta", "Sur Instagram", 300, -0.5, "i1", "instagram"),
+    { ...post("face", "Sur Facebook", 0, -0.5, "f1", "facebook"), metrics: [{ type: "impressions", value: 40 }] },
+  );
+  etat.tables.lectures.length = 0;
+  await fetch(`${SITE}/api/releve`);
+  await page.reload();
+  const parReseau = (await page.locator(".reseaux").innerText()).replace(/\s+/g, " ");
+  assert.match(parReseau, /Tous 12 K .*TikTok 12 K .*Instagram 300 1 publication, relevé du .*Facebook 40 1 publication, relevé du/);
+  assert.equal(await deborde(), false, "les réseaux débordent sur téléphone");
+  await page.locator(".reseaux button", { hasText: "Instagram" }).click();
+  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Sur Instagram"], "le filtre laisse passer un autre réseau");
+  await page.getByRole("heading", { name: "Vues par jour, Instagram" }).waitFor();
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-reseaux.png"), fullPage: true });
+  await page.locator(".reseaux button", { hasText: "Tous" }).click();
+
   // Brumeville : ses vidéos viennent du deuxième compte Buffer, et seulement les siennes.
   await page.getByRole("button", { name: "Brumeville" }).click();
   assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
@@ -578,7 +596,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 6);
+  assert.equal(await page.locator(".couv").count(), 8);
   assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
