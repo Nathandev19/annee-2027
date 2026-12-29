@@ -42,19 +42,18 @@ function Vignette({ v }: { v: Video }) {
 
 // La même vidéo sort sur plusieurs réseaux : dans la vue d'ensemble elle ne compte qu'une fois, avec le total de ses vues.
 function regrouper(videos: Video[]): (Video & { reseaux: string[] })[] {
-  const groupes = new Map<string, Video & { reseaux: string[] }>();
+  const groupes: (Video & { reseaux: string[] })[] = [];
   for (const v of videos) {
-    const cle = `${v.projet} ${v.jour} ${v.titre}`;
-    const g = groupes.get(cle);
-    if (!g) groupes.set(cle, { ...v, reseaux: [v.reseau] });
-    else if (g.reseaux.includes(v.reseau)) groupes.set(`${cle} ${v.id}`, { ...v, reseaux: [v.reseau] });
+    // Même légende, ou même fichier quand la légende change d'un réseau à l'autre.
+    const g = groupes.find((x) => x.projet === v.projet && x.jour === v.jour && !x.reseaux.includes(v.reseau) && (x.titre === v.titre || (!!v.film && x.film === v.film)));
+    if (!g) groupes.push({ ...v, reseaux: [v.reseau] });
     else {
       g.reseaux.push(v.reseau);
       g.vues += v.vues;
       g.lien ??= v.lien;
     }
   }
-  return [...groupes.values()].sort((x, y) => y.vues - x.vues || x.date.localeCompare(y.date));
+  return groupes.sort((x, y) => y.vues - x.vues || x.date.localeCompare(y.date));
 }
 const ouSortie = (r: string[]) => (r.length > 1 ? `${r.length} réseaux` : nomReseau(r[0]));
 
@@ -87,6 +86,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
     return { ...d, ventes: 0, vues: projets.filter((p) => !projet || p.cle === projet.cle).reduce((s, p) => s + (donnees.parReseau[p.cle][reseau]?.[i][parSortie ? "sorties" : "vues"] ?? 0), 0) };
   });
   const site = !reseau && (!projet || projet.site); // visites et ventes n'ont pas de réseau
+  const ailleurs = projet?.adresse; // un site et des ventes existent, mais on ne les lit pas encore
   const relie = !projet || projet.canaux.length > 0;
   const dansLaVue = (v: Video) => aMoi(v) && (!reseau || v.reseau === reseau);
   const videos = regrouper(donnees.videos.filter(dansLaVue));
@@ -141,7 +141,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
   ] as [string, number, number, string][];
 
   const message = !relie
-    ? "Le compte TikTok de ce projet n'est pas encore relié à Buffer, ses vues ne peuvent pas remonter."
+    ? "Les réseaux de ce projet ne sont pas encore reliés au tableau, leurs vues ne peuvent pas remonter."
     : donnees.buffer === "absent"
       ? "Buffer n'est pas encore branché : les vues et les vidéos arriveront ici."
       : donnees.buffer === "erreur"
@@ -217,9 +217,9 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
           <div className="titre-bloc"><h2>De la vue à l&apos;argent</h2><span className="doux">{periode} derniers jours</span></div>
           <div className="etapes">
             <div>Vues<b>{debut && relie ? court(vues) : "–"}</b><span className="doux">{!relie ? "compte pas relié" : debut ? partiel : "en attente de Buffer"}</span></div>
-            <div>Visiteurs<b>{site ? nf(visiteurs) : "–"}</b><span className="doux">{site ? "sur ton site" : "pas encore de site"}</span></div>
-            <div>Ventes<b>{site ? nf(ventes) : "–"}</b><span className="doux">{!site ? "pas encore de produit" : visiteurs ? `${virgule((ventes / visiteurs) * 100)} % des visiteurs` : "aucun visiteur"}</span></div>
-            <div>Revenu<b>{site ? euros(somme(a, "ca")) : "–"}</b><span className="doux">{site ? "avant frais Stripe" : "rien à encaisser"}</span></div>
+            <div>Visiteurs<b>{site ? nf(visiteurs) : "–"}</b><span className="doux">{site ? "sur ton site" : ailleurs ? `${ailleurs} pas encore branché` : "pas encore de site"}</span></div>
+            <div>Ventes<b>{site ? nf(ventes) : "–"}</b><span className="doux">{!site ? (ailleurs ? "pas encore branchées" : "pas encore de produit") : visiteurs ? `${virgule((ventes / visiteurs) * 100)} % des visiteurs` : "aucun visiteur"}</span></div>
+            <div>Revenu<b>{site ? euros(somme(a, "ca")) : "–"}</b><span className="doux">{site ? "avant frais Stripe" : ailleurs ? "pas encore branché" : "rien à encaisser"}</span></div>
           </div>
         </section>}
 

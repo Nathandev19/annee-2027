@@ -116,6 +116,8 @@ async function principal() {
       EMAIL_EXPEDITEUR: "Test <test@exemple.test>",
       BUFFER_API_KEY: "verification",
       BUFFER_API_KEY_BRUMEVILLE: "verification-brumeville",
+      BUFFER_API_KEY_NEGOSCORE: "verification-negoscore",
+      BUFFER_API_KEY_SNIPER: "verification-sniper",
       BUFFER_API_URL: `${faux.url}/buffer`,
       ADMIN_MOT_DE_PASSE: MDP_ADMIN,
       VERCEL_ENV: "",
@@ -598,6 +600,28 @@ async function tableau(navigateur, { etat }) {
   assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
   assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "249");
 
+  // NegoScore : la même vidéo a une légende par réseau, elle ne compte qu'une fois. La photo de profil Facebook n'est pas une vidéo.
+  const filmNego = "https://buffer-media-uploads.s3.amazonaws.com/o/nego";
+  const assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(filmNego)}`, source: filmNego }];
+  etat.buffer.negoscore.canaux = [{ id: "n1", name: "negoscore" }, { id: "n2", name: "NegoScore" }];
+  etat.buffer.negoscore.posts = [
+    { ...post("nego-i", "La marque s'est trompée de conversation. #ugc", 55, -3, "n1", "instagram"), assets },
+    { ...post("nego-f", "Vous auriez répondu quoi ?", 0, -3, "n2", "facebook"), assets, metrics: [{ type: "impressions", value: 20 }] },
+    { ...post("nego-profil", "", 0, -1, "n2", "facebook"), assets: [{ thumbnail: image("#13f"), source: image("#13f") }], metrics: [{ type: "impressions", value: 1 }] },
+  ];
+  etat.tables.lectures.length = 0;
+  await fetch(`${SITE}/api/releve`);
+  await page.reload();
+  await page.getByRole("button", { name: "NegoScore" }).click();
+  assert.equal(await page.locator(".couv").count(), 1, "NegoScore : vidéo en double ou photo de profil comptée");
+  assert.match((await page.locator(".couv").innerText()).replace(/\s+/g, " "), /75 .*2 réseaux/);
+  assert.match(await page.locator(".etapes").innerText(), /negoscore\.fr pas encore branché/);
+  assert.equal(await deborde(), false, "la vue de NegoScore déborde sur téléphone");
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-negoscore.png"), fullPage: true });
+  await page.getByRole("button", { name: "Aimera Sniper" }).click();
+  await page.getByText("ne sont pas encore reliés au tableau").waitFor();
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-sniper.png"), fullPage: true });
+
   // Pas plus d'une lecture toutes les 3 heures, même si on insiste.
   const appels = etat.buffer.appels;
   assert.equal((await fetch(`${SITE}/api/releve`)).status, 200);
@@ -611,7 +635,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 7);
+  assert.equal(await page.locator(".couv").count(), 8);
   assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
