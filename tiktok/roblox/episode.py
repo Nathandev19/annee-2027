@@ -18,7 +18,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3, lieux4 as X4
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -119,6 +119,7 @@ def construire_lieu(nom):
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
     elif nom == 'classe': X.classe()
+    elif nom in X4.CONSTRUIRE: X4.CONSTRUIRE[nom]()     # épisode 8 : chambre_zoe, salon, maison_zoe
     elif nom in X3.CONSTRUIRE: X3.CONSTRUIRE[nom]()     # épisode 7 : maison_lou, dentiste, boucherie, piscine, pont
     elif nom in X2.CONSTRUIRE: X2.CONSTRUIRE[nom]()   # épisode 6 : maison_tom, mercerie, chausseur, escalier, infirmerie
     else: raise SystemExit('lieu inconnu ' + nom)
@@ -161,6 +162,9 @@ def complements(Pj, d):
     if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
     if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X3.OBJETS[d['main_d']] if d['main_d'] in X3.OBJETS else A.objet_main)(Pj, d['main_d'])
     if d.get('souliers') and not Pj.get('souliers'): Pj['souliers'] = SO.porter(Pj, d['souliers'])   # ép. 6 : baskets portées d'une taille par pied ("grosses"), caillou ("bosse"), pied nu ("nus")
+    if d.get('cordon') and not Pj.get('cordon'):   # ép. 8 : anneau et cordon du porte-clés, au-dessus de la tête (unités du perso)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.62, minor_radius=0.14, location=(0, 0, 7.0), rotation=(math.radians(90), 0, 0)); o = bpy.context.object; o.name = pid + '_cordon_a'; o.data.materials.append(P.mat('laiton', P.hexc('#d8a640'), 0.25, metal=1.0)); o.parent = Pj['root']
+        P.boite(pid + '_cordon_b', (0.42, 0.2, 2.6), (0, 0, 8.6), P.mat('cordon_rouge', P.hexc('#e0322b'), 0.6), parent=Pj['root'], biseau=0.05); Pj['cordon'] = [o, bpy.data.objects[pid + '_cordon_b']]
     if d.get('montre') and not Pj.get('montre'): Pj['montre'] = X3.montre(Pj)
     if d.get('trottinette') and not Pj.get('trottinette'): Pj['trottinette'] = SO.trottinette(pid + '_trott', Pj['root'])
     if d.get('boites') and not Pj.get('boites'): Pj['boites'] = SO.boites_neuves(pid + '_boites', d['boites'], Pj['parts']['Torso'], (0, 1.75, -1.15))
@@ -291,9 +295,21 @@ def construire_props(i, p):
         elif typ == 'boite_lettres':
             o = A.boite_lettres(nom, a['pos'], a.get('cap', 180)); 
             if a.get('pied'): A.cylindre(nom + '_pied', 0.14, a['pos'][2] - 1.0, (0, 0.4, -(a['pos'][2] + 1.0) / 2), A.mat('reverbere_#1f4f47', P.hexc('#1f4f47'), 0.35, 0.3), 12, parent=o)
+        elif typ == 'smartphone':   # téléphone (ép. 8) : "vues": [[frac, vue], ...], "allume": [[touche, début, fin, couleur], ...], "debout": angle
+            TL = X4.smartphone(nom, a['pos'], a.get('cap', 0), a.get('taille', 1.0), a.get('vues', [[0, {}]]), a.get('couleur', '#8e63c7'), a.get('debout', 0.0)); _options(i, p, a, TL[0], face=False)
+            for q, (o, f0) in enumerate(TL[1]): PROPS_ANIM.setdefault(i, []).append(('visible', o, (f0, TL[1][q + 1][1] if q + 1 < len(TL[1]) else 9)))
+            for q, al in enumerate(a.get('allume', ())):
+                for o in X4.allume(f'{nom}_al{q}', TL, al[0], al[3] if len(al) > 3 else '#ffd23c'): PROPS_ANIM.setdefault(i, []).append(('visible', o, (al[1], al[2])))
+        elif typ in ('gomme', 'pois', 'bille', 'main_pouce', 'boite_ouverte'):
+            _options(i, p, a, getattr(X4, typ)(nom, a['pos'], **{k_: a[k_] for k_ in ('cap', 'paume', 'peau', 'manche') if k_ in a}, t=a.get('taille', 1.0)), face=False)
+            if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', bpy.data.objects[nom], a['tourne']))
+        elif typ in ('regle', 'ombre', 'poteau_boite'): _options(i, p, a, getattr(X4, typ)(nom, a['pos'], **({'haut': a['haut']} if 'haut' in a else {})), face=False)
         elif typ == 'boites': _options(i, p, a, SO.boites_neuves(nom, a.get('n', 3), pos=a['pos']), face=False)
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
+    for k, a in enumerate(p['props']):   # "echelle": accessoire réduit (gerbe de poussière, éclat, feuille) dans un plan au ras du sol
+        o = bpy.data.objects.get(f'prop{i}_{k}')
+        if o and a.get('echelle'): o.scale = [v * a['echelle'] for v in o.scale]; o['k'] = a['echelle']
 
 
 def interp0(v): return v['cles'][0][1] if isinstance(v, dict) else v[0][1] if isinstance(v, list) and isinstance(v[0], list) else (v[0] if isinstance(v, list) else v)
@@ -309,8 +325,11 @@ for i, p in enumerate(plans):
 STATUES = {d['id'] for p in plans for d in p['persos'] if 'fige' in d or 'fige_a' in d}
 for pid in STATUES & set(PERSOS): X3.rendre_petrifiable(PERSOS[pid])
 cam, cible = K.camera((0, 0, 5), (0, -10, 5), focale=35, fstop=1.6)
+MINI = {str(p['_i']): p['mini'] for p in plans if p.get('mini')}
+cam.data.clip_start = 0.004
 for o, (sx, sy, D), foc, fy in HUD:  # étiquettes fixes à l'écran : enfants de la caméra (face +Y du panneau, -Y de la bulle, vers l'objectif)
     from mathutils import Matrix
+    kp = MINI.get(o.name.split('_')[0][4:], 1.0); D *= kp; o['k'] = kp; o.scale = (kp, kp, kp)   # plan « mini » : même étiquette, plus petite et plus près de la caméra
     hh = D * 12 / foc; hw = hh * 9 / 16; o.parent = cam
     o.matrix_parent_inverse = Matrix.Identity(4); o.location = (sx * hw, sy * hh, -D); o.rotation_euler = Matrix(((-fy, 0, 0), (0, 0, 1), (0, fy, 0))).to_euler()
 LOOK_COURANT = [None]
@@ -408,11 +427,26 @@ def clignote(t):
     return 1.0 if s > 0.25 else (0.5 if s > -0.35 else 0.12)
 
 
+SOLS, LUMIERES = {}, {}
+def hauteur_sol(lieu, x, y, r):
+    from mathutils import Vector
+    if lieu not in SOLS: SOLS[lieu] = [o for o in LIEUX[lieu].all_objects if o.type == 'MESH' and any(m in o.name for m in ('paves', '_sol', '_marche', 'tapis', '_tap'))]
+    z = 0.0
+    for o in SOLS[lieu]:
+        inv = o.matrix_world.inverted()
+        for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)):
+            ok, loc, _, _ = o.ray_cast(inv @ Vector((x + dx, y + dy, 1.5)), inv.to_3x3() @ Vector((0, 0, -1)))
+            if ok: z = max(z, (o.matrix_world @ loc).z)
+    return z
+
+
 def poser_plan(p, t):
     f = max(0.0, min(1.0, (t - p['t0']) / max(1e-6, p['t1'] - p['t0'])))
     appliquer_look(p.get('look', 'dore'))
     for nom, col in LIEUX.items(): col.hide_render = nom != p['lieu']
     for i, col in PROPS.items(): col.hide_render = i != p['_i']
+    if p['lieu'] not in LUMIERES: LUMIERES[p['lieu']] = [(o.data, o.data.energy) for o in LIEUX[p['lieu']].all_objects if o.type == 'LIGHT']
+    for li, e0 in LUMIERES[p['lieu']]: li.energy = e0 * p.get('lum', 1.0)   # "lum": 0.1 = la même pièce, la nuit
     ids = {d['id'] for d in p['persos']}
     for pid, Pj in PERSOS.items(): Pj['col'].hide_render = pid not in ids
     f_plan, t_plan = f, t
@@ -438,7 +472,10 @@ def poser_plan(p, t):
             cap = math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1])); bouge = f not in (0.0, 1.0)
         else: x, y = pos; cap = 0
         if 'cap' in d: cap = interp(d['cap'], f) if isinstance(d['cap'], dict) else d['cap']
-        R.poser(Pj, x, y, cap, d.get('echelle', 1.0)); Pj['_xyc'] = (x, y, cap)
+        ec = interp(d.get('echelle', 1.0), f)
+        if 'rebond' in d:   # "rebond": [frac, avant, après] : change de taille d'un coup avec un petit dépassement élastique (0,35 s)
+            f0, e0, e1 = d['rebond']; u = (f - f0) * (p['t1'] - p['t0']) / 0.35; ec = e0 if u <= 0 else e1 if u >= 1 else e0 + (e1 - e0) * (1 - math.exp(-5 * u) * math.cos(9 * u))
+        R.poser(Pj, x, y, cap, max(1e-3, ec)); Pj['_xyc'] = (x, y, cap)
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
         R.changer_visage(Pj, expression(d, visage_f, visage_t))   # le visage d'une statue peut encore changer par paliers (Tom qui rigole)
         R.repos(Pj)
@@ -453,6 +490,7 @@ def poser_plan(p, t):
         saut = d.get('saut')
         if saut: Pj['root'].location.z += saut[0] * abs(math.sin((t - p['t0']) * math.pi * saut[1]))
         if d.get('z'): Pj['root'].location.z += interp(d['z'], f)
+        if d.get('au_sol'): Pj['root'].location.z += hauteur_sol(p['lieu'], x, y, 0.35 * ec)   # posé sur le vrai dessus des pavés (à petite échelle, 0,2 stud d'écart se voit)
         cote_b = 0.0
         if en_marche and boite:
             sg = -1 if boite == 'Left Leg' else 1; u = math.sin(t * 2 * math.pi * cad + ph); appui = max(0.0, u) ** 0.7   # u > 0 : appui sur la mauvaise jambe
@@ -486,6 +524,7 @@ def poser_plan(p, t):
         if Pj.get('cartable'):
             for o in [Pj['cartable']] + list(Pj['cartable'].children_recursive): o.hide_render = bool(d.get('sans_cartable'))
         for o in Pj.get('echarpe_objs', ()): o.hide_render = bool(d.get('sans_echarpe'))
+        for o in Pj.get('cordon', ()): o.hide_render = not d.get('cordon')
         for nom_o, ro in Pj.get('main_d', {}).items():
             for o in [ro] + list(ro.children_recursive): o.hide_render = d.get('main_d') != nom_o
         if Pj.get('oreilles'): A.regler_lueur(Pj['oreilles'], interp(d.get('oreilles', 0.0), f))
@@ -540,10 +579,11 @@ def poser_plan(p, t):
         elif typ == 'onde': A.animer_onde(o, f, v)
         elif typ == 'flotte': o.location.z = v[0] + v[1] * math.sin(t * 3.8)
         elif typ == 'eclat':
-            g = (f - v[0]) / max(1e-6, v[1]); k = math.sin(math.pi * g) ** 0.7 if 0 < g < 1 else 0.0; o.scale = (k, k, k)
+            g = (f - v[0]) / max(1e-6, v[1]); k = (math.sin(math.pi * g) ** 0.7 if 0 < g < 1 else 0.0) * o.get('k', 1.0); o.scale = (k, k, k)
         elif typ == 'pop':  # surgit avec un petit rebond
             g = (f - v) / 0.09; k = 0.0 if g < 0 else (1.0 if g > 1.6 else min(1.18, g * 1.18) if g < 1 else 1.18 - 0.18 * (g - 1) / 0.6)
-            o.scale = (k, k, k)
+            k *= o.get('k', 1.0); o.scale = (k, k, k)
+        elif typ == 'visible': o.hide_render = not v[0] <= f < v[1]
     c = p['cam']
     if 'cles' in c:  # trajet de caméra en plusieurs étapes : [[frac, [pos, vise]], ...]
         pos = chemin([[k[0], k[1][0]] for k in c['cles']], f); vise = chemin([[k[0], k[1][1]] for k in c['cles']], f)
@@ -552,7 +592,17 @@ def poser_plan(p, t):
         vise = interp([c['de'][1], c['a'][1]], f) if 'a' in c else c['de'][1]
     if 'a' not in c and 'cles' not in c and c.get('avance', 0.035):  # plan fixe : très lente avancée (l'image respire)
         g = c.get('avance', 0.035) * f; pos = [pos[i] + (vise[i] - pos[i]) * g for i in range(3)]
+    if 'secousse' in p:   # "secousse": [frac, amplitude en studs] : la caméra tremble quand la chaussure géante retombe
+        u = (f - p['secousse'][0]) * (p['t1'] - p['t0'])
+        if u >= 0: w = p['secousse'][1] * math.exp(-7 * u); pos = [pos[0] + 0.5 * w * math.sin(u * 61), pos[1], pos[2] + w * math.sin(u * 74 + 0.6)]
     cam.location = pos; cible.location = vise
+    for d in p['persos']:   # "accroche": {"a": perso, "part": "Torso", "pos": [x, y, z], "rot": [x, y, z], "balance": degrés} : pendu à un autre (le porte-clés sur le sac)
+        if 'accroche' not in d: continue
+        from mathutils import Matrix, Vector
+        q = d['accroche']; bpy.context.view_layer.update(); pw = PERSOS[q['a']]['parts'][q.get('part', 'Torso')].matrix_world; tt = t - p['t0']
+        ba = q.get('balance', 0.0); loc = pw @ Vector(interp(q['pos'], f)); e_ = interp(d.get('echelle', 1.0), f); hz = q.get('haut', 6.3) * e_
+        rot = Matrix.Rotation(math.atan2(pw[1][0], pw[0][0]) + math.radians(q.get('cap', 0)), 4, 'Z') @ Matrix.Rotation(math.radians(ba * math.sin(tt * 6.6)), 4, 'Y') @ Matrix.Rotation(math.radians(0.5 * ba * math.sin(tt * 5.1 + 1)), 4, 'X')
+        PERSOS[d['id']]['root'].matrix_world = Matrix.Translation(loc) @ rot @ Matrix.Translation((0, 0, -hz)) @ Matrix.Scale(e_, 4)
     suivis = [x for x in PROPS_ANIM.get(p['_i'], ()) if x[0] == 'suit']
     if suivis:  # accessoires accrochés à une lanterne tenue en main : on lit sa vraie position (contraintes) à cette image
         from mathutils import Vector
