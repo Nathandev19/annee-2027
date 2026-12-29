@@ -1,0 +1,23 @@
+{"titre":"Poissons, ta fiche complète","signe":"Poissons",
+"sons":[["eau", "surface", "chime", 0.35], ["eau", "monde", "swoosh_in", 0.5], ["dispute", "sens", "swoosh_in", 0.5], ["dispute", "dispute", "pop", 0.7], ["entendu", "lune", "pop", 0.5], ["entendu", "entendu", "chime", 0.4], ["chien", "choisi prénom", "pop", 0.6], ["enquete", "ok point l'heure l'absence", "pop", 0.5], ["vierge", "s'attire", "sparkle", 0.35], ["vierge", "liste dessines", "pop", 0.6], ["derniere", "va. attendu", "pop", 0.5], ["derniere", "repose", "chime", 0.45]],
+"scenes":[
+{"id": "dates", "phrases": [["Tu es Poissons si ton anniversaire tombe entre le 19 février et le 20 mars.", null]]},
+{"id": "promesse", "phrases": [["Voici ta fiche complète. Et la dernière ligne risque de te vexer un peu.", null]]},
+{"id": "eau", "phrases": [["Ton élément, c'est l'eau. L'océan, même : calme en surface, et tout un monde en dessous.", null]]},
+{"id": "planetes", "phrases": [["Tes planètes, Neptune et Jupiter.", null]]},
+{"id": "jour", "phrases": [["Ton jour de chance, le jeudi.", null]]},
+{"id": "couleurs", "phrases": [["Tes couleurs, le vert d'eau et le violet.", null]]},
+{"id": "pierre", "phrases": [["Ta pierre, l'aigue-marine.", null]]},
+{"id": "metal", "phrases": [["Ton métal, l'étain. Et ton chiffre, le onze.", null]]},
+{"id": "dispute", "phrases": [["Tu entres dans une pièce, et tu sens la dispute d'il y a dix minutes.", null]]},
+{"id": "entendu", "phrases": [["On te croit dans la lune. En vrai, tu as tout entendu, tu attends juste qu'on te le dise en face.", null]]},
+{"id": "chien", "phrases": [["Toi, quand tu aimes, tu as déjà choisi le prénom du chien.", null]]},
+{"id": "commentaire", "phrases": [["Si tu te reconnais, écris « Poissons » en commentaire.", null]]},
+{"id": "enquete", "phrases": [["Dans ta tête, un simple « ok » devient une enquête. Le point à la fin, l'heure d'envoi, et l'absence d'emoji.", null]]},
+{"id": "compat", "phrases": [["En amour, ça colle avec le Cancer, le Scorpion, le Taureau et le Capricorne.", null]]},
+{"id": "vierge", "phrases": [["Avec la Vierge, ton opposé, ça s'attire. Elle fait une liste, et toi, tu dessines dessus.", null]]},
+{"id": "metiers", "phrases": [["Tes métiers : musicien, infirmier, photographe, écrivain. Tout ce qui se ressent.", null]]},
+{"id": "ciel", "phrases": [["En 2027, note le 16 septembre : c'est la pleine lune dans ton signe.", null]]},
+{"id": "derniere", "phrases": [["Et la dernière ligne, la voilà. Tu dis que ça va. Mais tu as attendu tout l'après-midi qu'on te repose la question.", null]]},
+{"id": "fin", "phrases": [["Enregistre ta fiche, et envoie-la à ton Poissons. Ton portrait 2027 est offert, lien en bio.", null]]}
+]}

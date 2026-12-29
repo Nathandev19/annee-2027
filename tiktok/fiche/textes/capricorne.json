@@ -1,0 +1,23 @@
+{"titre":"Capricorne, ta fiche complète","signe":"Capricorne",
+"sons":[["terre", "montagne", "swoosh_in", 0.5], ["terre", "sommet", "chime", 0.4], ["telephone", "sonne problème", "pop", 0.6], ["telephone", "gère", "chime", 0.4], ["blague", "blague ratent", "pop", 0.5], ["sacs", "sacs conduis", "pop", 0.6], ["vacances", "l'heure b, c.", "pop", 0.5], ["cancer", "s'attire", "sparkle", 0.35], ["cancer", "câlin mail", "pop", 0.6], ["derniere", "reposeras ajoutes", "pop", 0.5], ["derniere", "liste", "chime", 0.45]],
+"scenes":[
+{"id": "dates", "phrases": [["Tu es Capricorne si ton anniversaire tombe entre le 22 décembre et le 19 janvier.", null]]},
+{"id": "promesse", "phrases": [["Voici ta fiche complète. Et la dernière ligne, tu vas la lire deux fois.", null]]},
+{"id": "terre", "phrases": [["Ton élément, c'est la terre. Version montagne : ça ne bouge pas, et ça finit au sommet.", null]]},
+{"id": "planetes", "phrases": [["Ta planète, Saturne. Celle du temps.", null]]},
+{"id": "jour", "phrases": [["Ton jour de chance, le samedi.", null]]},
+{"id": "couleurs", "phrases": [["Tes couleurs, le noir et le marron.", null]]},
+{"id": "pierre", "phrases": [["Ta pierre, l'onyx.", null]]},
+{"id": "metal", "phrases": [["Ton métal, le plomb. Et ton chiffre, le huit.", null]]},
+{"id": "telephone", "phrases": [["Ton téléphone sonne, c'est encore quelqu'un qui a un problème. Et toi, tu réponds : je gère.", null]]},
+{"id": "blague", "phrases": [["On te croit sans humour. En vrai, tu fais ta blague sans sourire, et la moitié des gens la ratent.", null]]},
+{"id": "sacs", "phrases": [["Toi, quand tu aimes, pas de grand discours : tu portes les sacs, et tu conduis au retour.", null]]},
+{"id": "commentaire", "phrases": [["Si tu te reconnais, écris « Capricorne » en commentaire.", null]]},
+{"id": "vacances", "phrases": [["Même en vacances, tu as un programme. L'heure de départ, le plan B, et le plan C.", null]]},
+{"id": "compat", "phrases": [["En amour, ça colle avec le Taureau, la Vierge, le Scorpion et les Poissons.", null]]},
+{"id": "cancer", "phrases": [["Avec le Cancer, ton opposé, ça s'attire. Lui veut un câlin, toi tu veux d'abord finir ton mail.", null]]},
+{"id": "metiers", "phrases": [["Tes métiers : architecte, médecin, comptable, chef d'entreprise. Tout ce qui se construit.", null]]},
+{"id": "ciel", "phrases": [["En 2027, note le 18 juillet : c'est la pleine lune dans ton signe.", null]]},
+{"id": "derniere", "phrases": [["Et la dernière ligne, la voilà. Tu dis que tu te reposeras quand tu auras fini. Mais tu ajoutes toujours une ligne à la liste.", null]]},
+{"id": "fin", "phrases": [["Enregistre ta fiche, et envoie-la à ton Capricorne. Ton portrait 2027 est offert, lien en bio.", null]]}
+]}
