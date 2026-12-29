@@ -45,7 +45,7 @@ export const PROJETS: Projet[] = [
     teinte: "#a9bd84",
     icone: "/tableau/sniper-icone.jpg",
     image: "/tableau/sniper.jpg",
-    canaux: [], // à remplir avec les noms que donne son compte Buffer
+    canaux: ["sniper.cv", "sniper.toncv", "Sniper CV"], // TikTok, Instagram, Facebook
     site: false,
     adresse: "aimera.fr",
   },
