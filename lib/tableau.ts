@@ -159,6 +159,7 @@ export async function chargerTableau(): Promise<Donnees> {
   d.videos.sort((a, b) => b.vues - a.vues);
   d.avenir.sort((a, b) => a.date.localeCompare(b.date));
   d.fil.sort((a, b) => b.quand.localeCompare(a.quand));
-  d.fil = d.fil.slice(0, 40);
+  // La même vidéo sortie sur trois réseaux ne fait qu'une ligne.
+  d.fil = d.fil.filter((f, i) => f.vente || !f.texte.startsWith("Vidéo publiée") || d.fil.findIndex((g) => g.projet === f.projet && g.texte === f.texte) === i).slice(0, 40);
   return d;
 }
