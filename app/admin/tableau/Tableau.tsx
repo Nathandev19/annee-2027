@@ -8,6 +8,9 @@ import type { Donnees, Jour, Video } from "@/lib/tableau";
 const TOUT = { cle: "tout", nom: "Tout", teinte: "#b4bdca", icone: "/tableau/tout-icone.jpg", image: "/tableau/tout.jpg" };
 const PERIODES = [7, 30, 90];
 const RESEAUX: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
+const nomReseau = (r: string) => RESEAUX[r] ?? r;
+// Une teinte par réseau : on voit d'un coup d'œil dans quelle vue on est.
+const TEINTES: Record<string, string> = { tiktok: "#8fb5b3", instagram: "#c092ac", facebook: "#93a7cc", youtube: "#c48f86" };
 type Mesure = "vues" | "visiteurs" | "ca";
 const MESURES: [Mesure, string][] = [["vues", "Vues"], ["visiteurs", "Visiteurs"], ["ca", "Revenu"]];
 
@@ -37,6 +40,24 @@ function Vignette({ v }: { v: Video }) {
   return v.vignette && !cassee ? <img src={v.vignette} alt="" referrerPolicy="no-referrer" onError={() => setCassee(true)} /> : <span className="sans-image">{v.titre}</span>;
 }
 
+// La même vidéo sort sur plusieurs réseaux : dans la vue d'ensemble elle ne compte qu'une fois, avec le total de ses vues.
+function regrouper(videos: Video[]): (Video & { reseaux: string[] })[] {
+  const groupes = new Map<string, Video & { reseaux: string[] }>();
+  for (const v of videos) {
+    const cle = `${v.projet} ${v.jour} ${v.titre}`;
+    const g = groupes.get(cle);
+    if (!g) groupes.set(cle, { ...v, reseaux: [v.reseau] });
+    else if (g.reseaux.includes(v.reseau)) groupes.set(`${cle} ${v.id}`, { ...v, reseaux: [v.reseau] });
+    else {
+      g.reseaux.push(v.reseau);
+      g.vues += v.vues;
+      g.lien ??= v.lien;
+    }
+  }
+  return [...groupes.values()].sort((x, y) => y.vues - x.vues || x.date.localeCompare(y.date));
+}
+const ouSortie = (r: string[]) => (r.length > 1 ? `${r.length} réseaux` : nomReseau(r[0]));
+
 const Rond = ({ icone }: { icone?: string }) => <img className="ic" src={icone} alt="" />;
 
 export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donnees }) {
@@ -44,10 +65,14 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
   const [cle, setCle] = useState(TOUT.cle);
   const [periode, setPeriode] = useState(30);
   const [choix, setChoix] = useState<Mesure | null>(null);
-  const [filtre, setFiltre] = useState<string | null>(null); // réseau regardé, null pour tous
+  const [filtre, setFiltre] = useState<string | null>(null); // onglet choisi, null pour la vue d'ensemble
 
   const projet = projets.find((p) => p.cle === cle);
-  const teinte = projet?.teinte ?? TOUT.teinte;
+  const aMoi = (x: { projet: string | null }) => !projet || x.projet === projet.cle;
+  const reseaux = Object.keys(RESEAUX).filter((r) => [...donnees.videos, ...donnees.avenir].some((v) => aMoi(v) && v.reseau === r));
+  // Un projet présent sur un seul réseau n'a pas besoin d'onglets : sa vue d'ensemble dit déjà tout.
+  const reseau = reseaux.length > 1 && filtre && reseaux.includes(filtre) ? filtre : null;
+  const teinte = reseau ? TEINTES[reseau] : (projet?.teinte ?? TOUT.teinte);
   const brute: Jour[] = projet
     ? donnees.series[projet.cle]
     : jours.map((_, i) =>
@@ -57,34 +82,29 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
         }, { vues: 0, sorties: 0, visiteurs: 0, ventes: 0, ca: 0 }),
       );
   const { parSortie } = donnees;
-  const serie = parSortie ? brute.map((d) => ({ ...d, vues: d.sorties })) : brute;
-  const aMoi = (x: { projet: string | null }) => !projet || x.projet === projet.cle;
-  const aMoiProjet = (p: Projet) => !projet || p.cle === projet.cle;
-  const site = !projet || projet.site;
+  const serie = brute.map((d, i) => {
+    if (!reseau) return parSortie ? { ...d, vues: d.sorties } : d;
+    return { ...d, ventes: 0, vues: projets.filter((p) => !projet || p.cle === projet.cle).reduce((s, p) => s + (donnees.parReseau[p.cle][reseau]?.[i][parSortie ? "sorties" : "vues"] ?? 0), 0) };
+  });
+  const site = !reseau && (!projet || projet.site); // visites et ventes n'ont pas de réseau
   const relie = !projet || projet.canaux.length > 0;
-  const videos = donnees.videos.filter(aMoi);
-  const avenir = donnees.avenir.filter(aMoi);
+  const dansLaVue = (v: Video) => aMoi(v) && (!reseau || v.reseau === reseau);
+  const videos = regrouper(donnees.videos.filter(dansLaVue));
+  const avenir = regrouper(donnees.avenir.filter(dansLaVue)).sort((x, y) => x.date.localeCompare(y.date));
+  const mot = reseau === "facebook" ? "affichage" : "vue"; // Buffer ne donne pas les lectures de Facebook
   const fil = donnees.fil.filter(aMoi).slice(0, 6);
   const total = videos.reduce((s, v) => s + v.vues, 0);
-  const reseaux = [...new Set(videos.map((v) => v.reseau))]
-    .map((r) => {
-      const siennes = videos.filter((v) => v.reseau === r);
-      return { cle: r, vues: siennes.reduce((s, v) => s + v.vues, 0), nb: siennes.length, releve: siennes.reduce((m, v) => (v.releve && v.releve > m ? v.releve : m), "") };
-    })
-    .sort((x, y) => y.vues - x.vues);
-  const reseau = reseaux.some((r) => r.cle === filtre) ? filtre : null;
-  const montrees = reseau ? videos.filter((v) => v.reseau === reseau) : videos;
   const a = serie.slice(-periode);
   const auj = serie[serie.length - 1];
   const hier = serie[serie.length - 2];
 
   // Le gros chiffre : les vues si on en a, sinon les visiteurs. Les vues datent du dernier relevé, jamais « en direct ».
-  const releve = donnees.dernierReleve;
+  const releve = reseau ? donnees.videos.filter(dansLaVue).reduce<string | null>((m, v) => (v.releve && (!m || v.releve > m) ? v.releve : m), null) : donnees.dernierReleve;
   const gagnees = releve && !parSortie ? (serie[jours.indexOf(releve)]?.vues ?? 0) : 0;
   const gros = videos.length
     ? gagnees
-      ? { n: gagnees, quoi: "vues gagnées", quand: `relevé du ${dateJour(releve!)}` }
-      : { n: total, quoi: "vues sur toutes tes vidéos", quand: releve ? `relevé du ${dateJour(releve)}` : "en attente du premier relevé" }
+      ? { n: gagnees, quoi: `${mot}s ${reseau === "facebook" ? "gagnés" : "gagnées"}`, quand: `relevé du ${dateJour(releve!)}` }
+      : { n: total, quoi: reseau ? `${mot}s sur ${nomReseau(reseau)}` : "vues sur toutes tes vidéos", quand: releve ? `relevé du ${dateJour(releve)}` : "en attente du premier relevé" }
     : site
       ? { n: auj.visiteurs, quoi: auj.visiteurs > 1 ? "visiteurs" : "visiteur", quand: "aujourd'hui" }
       : null;
@@ -94,31 +114,30 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
         `${pluriel(auj.ventes + hier.ventes, "vente")} depuis hier`,
         ...(auj.ca + hier.ca ? [euros(auj.ca + hier.ca)] : []),
       ]
-    : [];
+    : reseau
+      ? [
+          pluriel(videos.length, "vidéo"),
+          ...(videos.length ? [`${court(total / videos.length)} en moyenne`] : []),
+          ...(avenir.length ? [`${nf(avenir.length)} à venir`] : []),
+        ]
+      : [];
 
   const mesures = MESURES.filter(([m]) => (m === "vues" ? relie : site));
-  const mesure = reseau ? "vues" : choix && mesures.some(([m]) => m === choix) ? choix : (mesures.find(([m]) => a.some((d) => d[m]))?.[0] ?? mesures[0]?.[0]);
+  const mesure = choix && mesures.some(([m]) => m === choix) ? choix : (mesures.find(([m]) => a.some((d) => d[m]))?.[0] ?? mesures[0]?.[0]);
   // La courbe des vues commence au premier jour connu, plutôt que sur de faux zéros.
   const debut = parSortie ? jours[serie.findIndex((d) => d.vues)] : donnees.debutVues;
   const connus = mesure === "vues" && debut ? Math.max(7, jours.length - jours.indexOf(debut)) : periode;
   const montres = Math.min(periode, connus);
-  // Un réseau choisi ne change que la courbe des vues et la liste des vidéos : visites et ventes n'ont pas de réseau.
-  const tracee = !reseau
-    ? serie
-    : serie.map((d, i) => ({
-        ...d,
-        vues: projets.filter(aMoiProjet).reduce((s, p) => s + (donnees.parReseau[p.cle][reseau]?.[i][parSortie ? "sorties" : "vues"] ?? 0), 0),
-      }));
   const vues = somme(a, "vues");
   const visiteurs = somme(a, "visiteurs");
   const ventes = somme(a, "ventes");
   const partiel = parSortie ? "des vidéos sorties" : debut && debut > jours[jours.length - periode] ? `depuis le ${dateJour(debut)}` : "sur les réseaux";
-  const moyenne = montrees.length ? montrees.reduce((s, v) => s + v.vues, 0) / montrees.length : 0;
+  const moyenne = videos.length ? total / videos.length : 0;
   const ca30 = somme(serie.slice(-30), "ca") / 100;
   const vis30 = somme(serie.slice(-30), "visiteurs");
   const paliers = [
     ...(site ? [["Revenu sur 30 jours", ca30, palier(ca30), " €"], ["Visiteurs sur 30 jours", vis30, palier(vis30), ""]] : []),
-    ...(videos.length ? [["Vues en tout", total, palier(total), ""], ["Meilleure vidéo", videos[0].vues, palier(videos[0].vues), ""]] : []),
+    ...(videos.length ? [[reseau === "facebook" ? "Affichages en tout" : "Vues en tout", total, palier(total), ""], ["Meilleure vidéo", videos[0].vues, palier(videos[0].vues), ""]] : []),
   ] as [string, number, number, string][];
 
   const message = !relie
@@ -129,23 +148,33 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
         ? "La dernière lecture de Buffer a échoué. Les vues affichées sont celles d'avant."
         : null;
 
+  const calendrier = relie && (donnees.buffer === "ok" || avenir.length > 0) && <Avenir jours={jours} videos={avenir} reseau={reseau} />;
+
   return (
     <div style={{ "--ac": teinte } as React.CSSProperties}>
       <nav className="bulles" aria-label="Projets">
         {[TOUT, ...projets].map((p) => (
-          <button key={p.cle} aria-pressed={cle === p.cle} onClick={() => { setCle(p.cle); setChoix(null); setFiltre(null); }}>
+          <button key={p.cle} aria-pressed={cle === p.cle} onClick={() => { setCle(p.cle); setChoix(null); }}>
             <span className="r"><Rond icone={p.icone} /></span>
             {p.nom}
           </button>
         ))}
       </nav>
 
+      {reseaux.length > 1 && (
+        <div className="onglets" role="group" aria-label="Réseaux">
+          <div className="seg">
+            {[null, ...reseaux].map((r) => <button key={r} aria-pressed={r === reseau} onClick={() => setFiltre(r)}>{r ? nomReseau(r) : "Ensemble"}</button>)}
+          </div>
+        </div>
+      )}
+
       <div className="ouverture">
         <div className="art">
           <img key={cle} className={cle} src={(projet ?? TOUT).image} alt="" />
         </div>
         <div className="w">
-          <div className="quand">{projet?.nom ?? "Tous tes projets"}{gros ? `, ${gros.quand}` : ""}</div>
+          <div className="quand">{projet?.nom ?? "Tous tes projets"}{reseau && ` sur ${nomReseau(reseau)}`}{gros ? `, ${gros.quand}` : ""}</div>
           <h1 className="gros">{gros ? nf(gros.n) : "–"}</h1>
           <p>{gros?.quoi ?? "Pas encore de chiffres"}</p>
           {pastilles.length > 0 && <div className="pastilles">{pastilles.map((t) => <span key={t}>{t}</span>)}</div>}
@@ -155,46 +184,24 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
       <main className="w grille">
         {message && <p className="info s12">{message}</p>}
 
-        {reseaux.length > 0 && (
-          <section className="s12">
-            <div className="titre-bloc">
-              <h2>Vues par réseau</h2>
-              <span className="doux">{reseaux.length > 1 ? "Touche un réseau pour voir sa courbe et ses vidéos" : `${RESEAUX[reseaux[0].cle] ?? reseaux[0].cle} est le seul réseau relevé ici`}</span>
-            </div>
-            <div className="reseaux" role="group" aria-label="Réseau">
-              {reseaux.length > 1 && (
-                <button aria-pressed={!reseau} onClick={() => setFiltre(null)}>
-                  Tous<b>{court(total)}</b><span className="doux">{pluriel(videos.length, "publication")}</span>
-                </button>
-              )}
-              {reseaux.map((r) => (
-                <button key={r.cle} aria-pressed={reseau === r.cle} disabled={reseaux.length < 2} onClick={() => setFiltre(r.cle)}>
-                  {RESEAUX[r.cle] ?? r.cle}<b>{r.releve ? court(r.vues) : "–"}</b>
-                  <span className="doux">{pluriel(r.nb, "publication")}, {r.releve ? `relevé du ${dateJour(r.releve)}` : "en attente du premier relevé"}</span>
-                </button>
-              ))}
-            </div>
-            {reseaux.some((r) => r.cle === "facebook") && <p className="doux note">Pour Facebook, Buffer compte les affichages à l&apos;écran, pas les lectures de la vidéo.</p>}
-          </section>
-        )}
-
         {mesure && (
           <section className="s12">
             <div className="titre-bloc">
               <div>
-                <h2>{mesure === "vues" ? (parSortie ? "Vues selon le jour de sortie" : "Vues par jour") + (reseau ? `, ${RESEAUX[reseau] ?? reseau}` : "") : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
+                <h2>{reseau === "facebook" ? (parSortie ? "Affichages selon le jour de sortie" : "Affichages par jour") : mesure === "vues" ? (parSortie ? "Vues selon le jour de sortie" : "Vues par jour") : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
                 <div className="doux">
                   {mesure === "vues" && parSortie
                     ? "Les vues gagnées chaque jour s'afficheront ici après une semaine de relevés. "
                     : videos.length > 0 && "Chaque miniature est posée le jour où la vidéo est sortie. "}
                   {videos.length > 1 && "+2 : deux autres vidéos au même endroit. "}
-                  {ventes > 0 && "Les points verts sont les ventes."}
+                  {reseau === "facebook" && "Buffer compte ici les passages à l'écran, pas les lectures de la vidéo. "}
+                  {site && ventes > 0 && "Les points verts sont les ventes."}
                 </div>
               </div>
               <div className="reglages">
                 {mesures.length > 1 && (
                   <div className="seg" role="group" aria-label="Mesure">
-                    {mesures.map(([m, l]) => <button key={m} aria-pressed={m === mesure} onClick={() => { setChoix(m); if (m !== "vues") setFiltre(null); }}>{l}</button>)}
+                    {mesures.map(([m, l]) => <button key={m} aria-pressed={m === mesure} onClick={() => setChoix(m)}>{l}</button>)}
                   </div>
                 )}
                 <div className="seg" role="group" aria-label="Période">
@@ -202,11 +209,11 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
                 </div>
               </div>
             </div>
-            <Courbe jours={jours.slice(-montres)} serie={tracee.slice(-montres)} mesure={mesure} parSortie={parSortie} teinte={teinte} videos={montrees} />
+            <Courbe jours={jours.slice(-montres)} serie={serie.slice(-montres)} mesure={mesure} parSortie={parSortie} teinte={teinte} videos={videos} mot={mot} />
           </section>
         )}
 
-        <section className="s12">
+        {!reseau && <section className="s12">
           <div className="titre-bloc"><h2>De la vue à l&apos;argent</h2><span className="doux">{periode} derniers jours</span></div>
           <div className="etapes">
             <div>Vues<b>{debut && relie ? court(vues) : "–"}</b><span className="doux">{!relie ? "compte pas relié" : debut ? partiel : "en attente de Buffer"}</span></div>
@@ -214,22 +221,22 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
             <div>Ventes<b>{site ? nf(ventes) : "–"}</b><span className="doux">{!site ? "pas encore de produit" : visiteurs ? `${virgule((ventes / visiteurs) * 100)} % des visiteurs` : "aucun visiteur"}</span></div>
             <div>Revenu<b>{site ? euros(somme(a, "ca")) : "–"}</b><span className="doux">{site ? "avant frais Stripe" : "rien à encaisser"}</span></div>
           </div>
-        </section>
+        </section>}
 
         {videos.length > 0 && (
           <section className="s8">
-            <div className="titre-bloc"><h2>Tes vidéos{reseau && ` ${RESEAUX[reseau] ?? reseau}`}</h2><span className="doux">Les plus vues d&apos;abord</span></div>
+            <div className="titre-bloc"><h2>Tes vidéos</h2><span className="doux">Les plus vues d&apos;abord</span></div>
             <div className="couvertures" tabIndex={0} role="group" aria-label="Vidéos">
-              {montrees.slice(0, 20).map((v) => {
+              {videos.slice(0, 20).map((v) => {
                 const carte = (
                   <>
                     <div className="p">
                       <Vignette v={v} />
-                      {montrees.length > 2 && v.vues > moyenne * 1.3 && <span className="x">×{virgule(v.vues / moyenne)} ta moyenne</span>}
+                      {videos.length > 2 && v.vues > moyenne * 1.3 && <span className="x">×{virgule(v.vues / moyenne)} ta moyenne</span>}
                       <div className="v">{court(v.vues)}</div>
                     </div>
                     <p>{v.titre}</p>
-                    <span className="doux">{RESEAUX[v.reseau] ?? v.reseau}, {dateJour(v.jour)}</span>
+                    <span className="doux">{!reseau && `${ouSortie(v.reseaux)}, `}{dateJour(v.jour)}</span>
                   </>
                 );
                 return v.lien ? <a key={v.id} className="couv" href={v.lien} target="_blank" rel="noreferrer">{carte}</a> : <div key={v.id} className="couv">{carte}</div>;
@@ -238,7 +245,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
           </section>
         )}
 
-        <section className={videos.length ? "s4" : "s6"}>
+        {!reseau && <section className={videos.length ? "s4" : "s6"}>
           <div className="titre-bloc"><h2>Depuis hier</h2></div>
           <ul className="fil">
             {fil.map((f, i) => (
@@ -250,9 +257,9 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
             ))}
             {!fil.length && <li className="doux">Rien de nouveau depuis hier.</li>}
           </ul>
-        </section>
+        </section>}
 
-        {relie && (donnees.buffer === "ok" || avenir.length > 0) && <Avenir jours={jours} videos={avenir} />}
+        {!reseau && calendrier}
 
         {paliers.length > 0 && (
           <section className={videos.length ? "s4" : "s6"}>
@@ -267,16 +274,18 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
             </ul>
           </section>
         )}
+
+        {reseau && calendrier}
       </main>
     </div>
   );
 }
 
-function Avenir({ jours, videos }: { jours: string[]; videos: Video[] }) {
+function Avenir({ jours, videos, reseau }: { jours: string[]; videos: (Video & { reseaux: string[] })[]; reseau: string | null }) {
   const base = new Date(`${jours[jours.length - 1]}T12:00:00Z`);
   const semaine = Array.from({ length: 7 }, (_, i) => new Date(+base + i * 86400000).toISOString().slice(0, 10));
   return (
-    <section className="s8">
+    <section className={reseau ? "s12" : "s8"}>
       <div className="titre-bloc"><h2>À venir</h2><span className="doux">7 prochains jours</span></div>
       <div className="semaine" tabIndex={0} role="group" aria-label="Calendrier">
         {semaine.map((j, i) => {
@@ -287,7 +296,7 @@ function Avenir({ jours, videos }: { jours: string[]; videos: Video[] }) {
               {du.length ? (
                 <>
                   <div className="c"><Vignette v={du[0]} /></div>
-                  {du.map((v) => <small key={v.id}><strong>{heure(v.date)}</strong> {RESEAUX[v.reseau] ?? v.reseau}</small>)}
+                  {du.map((v) => <small key={v.id}><strong>{heure(v.date)}</strong> {reseau ? v.titre : ouSortie(v.reseaux)}</small>)}
                 </>
               ) : (
                 <div className="e">Rien de prévu</div>
@@ -300,7 +309,7 @@ function Avenir({ jours, videos }: { jours: string[]; videos: Video[] }) {
   );
 }
 
-function Courbe({ jours, serie, mesure, parSortie, teinte, videos }: { jours: string[]; serie: Jour[]; mesure: Mesure; parSortie: boolean; teinte: string; videos: Video[] }) {
+function Courbe({ jours, serie, mesure, parSortie, teinte, videos, mot }: { jours: string[]; serie: Jour[]; mesure: Mesure; parSortie: boolean; teinte: string; videos: Video[]; mot: string }) {
   const boite = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0);
   const [vise, setVise] = useState<number | null>(null);
@@ -355,7 +364,7 @@ function Courbe({ jours, serie, mesure, parSortie, teinte, videos }: { jours: st
   const q = vise === null ? null : serie[vise];
   const duJour = vise === null ? [] : videos.filter((v) => v.jour === jours[vise]);
   const legende = !q ? "" : mesure === "ca" ? euros(q.ca) : mesure === "visiteurs" ? pluriel(q.visiteurs, "visiteur")
-    : parSortie && !q.vues ? (duJour.length ? "En attente de Buffer" : "Pas de vidéo") : pluriel(q.vues, "vue");
+    : parSortie && !q.vues ? (duJour.length ? "En attente de Buffer" : "Pas de vidéo") : pluriel(q.vues, mot);
   return (
     <div className="graphe" ref={boite} style={{ height: H }} onPointerMove={(e) => viser(e.clientX)} onPointerDown={(e) => viser(e.clientX)} onPointerLeave={() => setVise(null)}>
       {W > 0 && (

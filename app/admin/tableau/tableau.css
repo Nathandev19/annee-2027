@@ -17,6 +17,10 @@
 .tdb .bulles [aria-pressed=true] .r { border-color: var(--ink); }
 .tdb .ic { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; filter: saturate(.75); }
 
+.tdb .onglets { position: sticky; top: 0; z-index: 10; display: flex; justify-content: center; padding: 8px max(8px, 3vw); background: #141517f2; }
+.tdb .onglets .seg { background: var(--pan); max-width: 100%; }
+.tdb .onglets .seg [aria-pressed=true] { background: var(--ac); }
+
 .tdb .ouverture { position: relative; overflow: hidden; }
 .tdb .art { position: absolute; inset: 0 0 0 auto; width: min(54%, 900px); }
 .tdb .art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; filter: saturate(.5) brightness(.8); mask-image: linear-gradient(90deg, transparent, #000 38%); }
@@ -62,14 +66,6 @@
 .tdb .etapes div:last-child { background: var(--ac); color: var(--creux); }
 .tdb .etapes div:last-child .doux { color: #2b2e33; }
 
-.tdb .reseaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.tdb .reseaux button { border: 2px solid transparent; border-radius: 18px; padding: 16px; background: var(--creux); text-align: left; }
-.tdb .reseaux button:disabled { cursor: default; }
-.tdb .reseaux [aria-pressed=true] { border-color: var(--ac); }
-.tdb .reseaux b { display: block; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -.02em; }
-.tdb .reseaux .doux { display: block; font-size: 14px; }
-.tdb .note { margin-top: 12px; font-size: 14px; }
-
 .tdb .couvertures { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -22px; padding: 4px 22px 8px; scrollbar-width: thin; scrollbar-color: #fff4 transparent; }
 .tdb .couv { flex: none; width: 172px; scroll-snap-align: start; scroll-margin-left: 22px; }
 .tdb .couv .p { position: relative; aspect-ratio: 9/16; border-radius: 16px; overflow: hidden; }
@@ -97,6 +93,8 @@
 .tdb .semaine .auj .d { color: var(--ink); font-weight: 600; }
 .tdb .semaine .c { aspect-ratio: 9/15; border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
 .tdb .semaine small { font-size: 13px; display: block; line-height: 1.35; }
+.tdb .semaine small + small { margin-top: 6px; }
+.tdb .semaine small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tdb .semaine .e { display: grid; place-items: center; height: 150px; border: 2px dashed var(--ligne); border-radius: 10px; font-size: 13px; color: var(--mut); text-align: center; padding: 4px; }
 
 @media (min-width: 760px) { .tdb .bulles { justify-content: center; } }
@@ -112,5 +110,7 @@
   .tdb section { border-radius: 20px; padding: 18px; }
   .tdb .mini { width: 34px; height: 48px; }
   .tdb .seg button { padding: 0 12px; }
+  .tdb .onglets { padding-inline: 8px; }
+  .tdb .onglets button { padding: 0 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .tdb * { transition: none !important; } }

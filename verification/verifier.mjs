@@ -560,23 +560,38 @@ async function tableau(navigateur, { etat }) {
   await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
   etat.tables.releves.unshift(vieuxReleve);
 
-  // Chaque réseau a son chiffre, sa courbe et ses vidéos, même quand TikTok écrase tout. Facebook ne donne que des affichages.
+  // Un onglet par réseau, avec seulement ses chiffres, ses vidéos et son calendrier. L'ensemble compte une vidéo une seule fois.
   etat.buffer.canaux.push({ id: "i1", name: "ton.annee.2027" }, { id: "f1", name: "Ton année 2027" });
   etat.buffer.posts.push(
-    post("insta", "Sur Instagram", 300, -0.5, "i1", "instagram"),
-    { ...post("face", "Sur Facebook", 0, -0.5, "f1", "facebook"), metrics: [{ type: "impressions", value: 40 }] },
+    post("insta", "Sur trois réseaux", 300, -0.01, "i1", "instagram"),
+    { ...post("face", "Sur trois réseaux", 0, -0.01, "f1", "facebook"), metrics: [{ type: "impressions", value: 40 }] },
+    post("tik", "Sur trois réseaux", 60, -0.01),
+    post("insta2", "Bientôt sur Instagram", 0, 1, "i1", "instagram"),
   );
   etat.tables.lectures.length = 0;
   await fetch(`${SITE}/api/releve`);
   await page.reload();
-  const parReseau = (await page.locator(".reseaux").innerText()).replace(/\s+/g, " ");
-  assert.match(parReseau, /Tous 12 K .*TikTok 12 K .*Instagram 300 1 publication, relevé du .*Facebook 40 1 publication, relevé du/);
-  assert.equal(await deborde(), false, "les réseaux débordent sur téléphone");
-  await page.locator(".reseaux button", { hasText: "Instagram" }).click();
-  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Sur Instagram"], "le filtre laisse passer un autre réseau");
-  await page.getByRole("heading", { name: "Vues par jour, Instagram" }).waitFor();
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-reseaux.png"), fullPage: true });
-  await page.locator(".reseaux button", { hasText: "Tous" }).click();
+  const onglet = (nom) => page.locator(".onglets").getByRole("button", { name: nom }).click();
+  const gros = async () => (await page.locator(".gros").innerText()).replace(/\s/g, "");
+  assert.deepEqual(await page.locator(".onglets button").allInnerTexts(), ["Ensemble", "TikTok", "Instagram", "Facebook"]);
+  const commune = page.locator(".couv", { hasText: "Sur trois réseaux" });
+  assert.equal(await commune.count(), 1, "la même vidéo apparaît plusieurs fois dans l'ensemble");
+  assert.match((await commune.innerText()).replace(/\s+/g, " "), /400 .*3 réseaux/);
+  assert.equal(await page.locator(".fil li", { hasText: "Sur trois réseaux" }).count(), 1);
+  assert.equal(await deborde(), false, "les onglets débordent sur téléphone");
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-ensemble.png"), fullPage: true });
+  await onglet("Instagram");
+  assert.equal(await gros(), "300");
+  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Sur trois réseaux"], "l'onglet laisse passer un autre réseau");
+  assert.match(await page.locator(".semaine").innerText(), /Bientôt sur Instagram/);
+  assert.equal(await page.locator(".semaine small").count(), 1, "le calendrier montre un autre réseau");
+  assert.equal(await page.getByRole("heading", { name: "De la vue à l'argent" }).count(), 0);
+  assert.equal(await deborde(), false, "la vue d'un réseau déborde sur téléphone");
+  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-reseau.png"), fullPage: true });
+  await onglet("Facebook");
+  assert.equal(await gros(), "40");
+  await page.getByRole("heading", { name: "Affichages par jour" }).waitFor();
+  await onglet("Ensemble");
 
   // Brumeville : ses vidéos viennent du deuxième compte Buffer, et seulement les siennes.
   await page.getByRole("button", { name: "Brumeville" }).click();
@@ -596,7 +611,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 8);
+  assert.equal(await page.locator(".couv").count(), 7);
   assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
