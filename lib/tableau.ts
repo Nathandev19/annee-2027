@@ -7,11 +7,13 @@ import { titreVideo } from "@/lib/titres";
 export const NB_JOURS = 90;
 
 export type Jour = { vues: number; sorties: number; visiteurs: number; ventes: number; ca: number }; // vues : gagnées ce jour-là ; sorties : vues à ce jour des vidéos publiées ce jour-là ; ca en centimes
-export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; film: string | null; lien: string | null; vues: number };
+export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; film: string | null; lien: string | null; vues: number; releve: string | null }; // releve : jour de ses derniers chiffres
+export type VuesJour = Pick<Jour, "vues" | "sorties">;
 export type Fait = { projet: string; vente: boolean; texte: string; quand: string };
 export type Donnees = {
   jours: string[]; // du plus ancien à aujourd'hui
   series: Record<string, Jour[]>;
+  parReseau: Record<string, Record<string, VuesJour[]>>; // projet, puis réseau : la part de chacun dans les vues de series
   videos: Video[];
   avenir: Video[];
   fil: Fait[];
@@ -101,7 +103,7 @@ export async function chargerTableau(): Promise<Donnees> {
     if (e.etape === "paiement") fil.push({ projet: site, vente: false, texte: "Quelqu'un a cliqué sur payer", quand: e.cree_le });
   }
 
-  const d: Donnees = { jours, series, videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null, parSortie: true };
+  const d: Donnees = { jours, series, parReseau: Object.fromEntries(PROJETS.map((p) => [p.cle, {}])), videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null, parSortie: true };
   try {
     const [publications, releves, { data: lectures, error }] = await Promise.all([
       toutLire<Publication>("publications", "id,canal,reseau,texte,vignette,lien,statut,date,maj_le", ["id"]),
@@ -131,7 +133,7 @@ export async function chargerTableau(): Promise<Donnees> {
       const projet = projetDuCanal(p.canal)?.cle ?? null;
       const jour = jourParis(new Date(p.date));
       const siens = parPublication.get(p.id) ?? [];
-      const v: Video = { id: p.id, projet, reseau: p.reseau, titre: titreVideo(p.texte), date: p.date, jour, vignette: p.vignette, film: filmDe(p.vignette), lien: p.lien, vues: Math.max(0, ...siens.map((r) => r.vues)) };
+      const v: Video = { id: p.id, projet, reseau: p.reseau, titre: titreVideo(p.texte), date: p.date, jour, vignette: p.vignette, film: filmDe(p.vignette), lien: p.lien, vues: Math.max(0, ...siens.map((r) => r.vues)), releve: siens.at(-1)?.jour ?? null };
       if (p.statut === "scheduled") {
         if (p.maj_le === derniereLecture && Date.parse(p.date) > Date.now()) d.avenir.push(v);
         continue;
@@ -140,12 +142,13 @@ export async function chargerTableau(): Promise<Donnees> {
       d.videos.push(v);
       if (projet && p.date >= recent) fil.push({ projet, vente: false, texte: `Vidéo publiée : ${v.titre}`, quand: p.date });
       if (!projet) continue;
-      const sortie = series[projet][rang.get(jour) ?? -1];
-      if (sortie) sortie.sorties += v.vues;
+      const reseau = (d.parReseau[projet][p.reseau] ??= jours.map(() => ({ vues: 0, sorties: 0 })));
+      const sortie = rang.get(jour);
+      if (sortie !== undefined) for (const s of [series[projet], reseau]) s[sortie].sorties += v.vues;
       for (const [j, n] of vuesGagnees(siens, jour, premier.get(p.canal) ?? "")) {
         if (!d.debutVues || j < d.debutVues) d.debutVues = j;
-        const c = series[projet][rang.get(j) ?? -1];
-        if (c) c.vues += n;
+        const i = rang.get(j);
+        if (i !== undefined) for (const s of [series[projet], reseau]) s[i].vues += n;
       }
     }
   } catch (e) {

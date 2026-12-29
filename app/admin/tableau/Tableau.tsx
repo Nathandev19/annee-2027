@@ -44,6 +44,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
   const [cle, setCle] = useState(TOUT.cle);
   const [periode, setPeriode] = useState(30);
   const [choix, setChoix] = useState<Mesure | null>(null);
+  const [filtre, setFiltre] = useState<string | null>(null); // réseau regardé, null pour tous
 
   const projet = projets.find((p) => p.cle === cle);
   const teinte = projet?.teinte ?? TOUT.teinte;
@@ -58,12 +59,21 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
   const { parSortie } = donnees;
   const serie = parSortie ? brute.map((d) => ({ ...d, vues: d.sorties })) : brute;
   const aMoi = (x: { projet: string | null }) => !projet || x.projet === projet.cle;
+  const aMoiProjet = (p: Projet) => !projet || p.cle === projet.cle;
   const site = !projet || projet.site;
   const relie = !projet || projet.canaux.length > 0;
   const videos = donnees.videos.filter(aMoi);
   const avenir = donnees.avenir.filter(aMoi);
   const fil = donnees.fil.filter(aMoi).slice(0, 6);
   const total = videos.reduce((s, v) => s + v.vues, 0);
+  const reseaux = [...new Set(videos.map((v) => v.reseau))]
+    .map((r) => {
+      const siennes = videos.filter((v) => v.reseau === r);
+      return { cle: r, vues: siennes.reduce((s, v) => s + v.vues, 0), nb: siennes.length, releve: siennes.reduce((m, v) => (v.releve && v.releve > m ? v.releve : m), "") };
+    })
+    .sort((x, y) => y.vues - x.vues);
+  const reseau = reseaux.some((r) => r.cle === filtre) ? filtre : null;
+  const montrees = reseau ? videos.filter((v) => v.reseau === reseau) : videos;
   const a = serie.slice(-periode);
   const auj = serie[serie.length - 1];
   const hier = serie[serie.length - 2];
@@ -87,16 +97,23 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
     : [];
 
   const mesures = MESURES.filter(([m]) => (m === "vues" ? relie : site));
-  const mesure = choix && mesures.some(([m]) => m === choix) ? choix : (mesures.find(([m]) => a.some((d) => d[m]))?.[0] ?? mesures[0]?.[0]);
+  const mesure = reseau ? "vues" : choix && mesures.some(([m]) => m === choix) ? choix : (mesures.find(([m]) => a.some((d) => d[m]))?.[0] ?? mesures[0]?.[0]);
   // La courbe des vues commence au premier jour connu, plutôt que sur de faux zéros.
   const debut = parSortie ? jours[serie.findIndex((d) => d.vues)] : donnees.debutVues;
   const connus = mesure === "vues" && debut ? Math.max(7, jours.length - jours.indexOf(debut)) : periode;
   const montres = Math.min(periode, connus);
+  // Un réseau choisi ne change que la courbe des vues et la liste des vidéos : visites et ventes n'ont pas de réseau.
+  const tracee = !reseau
+    ? serie
+    : serie.map((d, i) => ({
+        ...d,
+        vues: projets.filter(aMoiProjet).reduce((s, p) => s + (donnees.parReseau[p.cle][reseau]?.[i][parSortie ? "sorties" : "vues"] ?? 0), 0),
+      }));
   const vues = somme(a, "vues");
   const visiteurs = somme(a, "visiteurs");
   const ventes = somme(a, "ventes");
   const partiel = parSortie ? "des vidéos sorties" : debut && debut > jours[jours.length - periode] ? `depuis le ${dateJour(debut)}` : "sur les réseaux";
-  const moyenne = videos.length ? total / videos.length : 0;
+  const moyenne = montrees.length ? montrees.reduce((s, v) => s + v.vues, 0) / montrees.length : 0;
   const ca30 = somme(serie.slice(-30), "ca") / 100;
   const vis30 = somme(serie.slice(-30), "visiteurs");
   const paliers = [
@@ -116,7 +133,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
     <div style={{ "--ac": teinte } as React.CSSProperties}>
       <nav className="bulles" aria-label="Projets">
         {[TOUT, ...projets].map((p) => (
-          <button key={p.cle} aria-pressed={cle === p.cle} onClick={() => { setCle(p.cle); setChoix(null); }}>
+          <button key={p.cle} aria-pressed={cle === p.cle} onClick={() => { setCle(p.cle); setChoix(null); setFiltre(null); }}>
             <span className="r"><Rond icone={p.icone} /></span>
             {p.nom}
           </button>
@@ -138,11 +155,34 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
       <main className="w grille">
         {message && <p className="info s12">{message}</p>}
 
+        {reseaux.length > 0 && (
+          <section className="s12">
+            <div className="titre-bloc">
+              <h2>Vues par réseau</h2>
+              <span className="doux">{reseaux.length > 1 ? "Touche un réseau pour voir sa courbe et ses vidéos" : `${RESEAUX[reseaux[0].cle] ?? reseaux[0].cle} est le seul réseau relevé ici`}</span>
+            </div>
+            <div className="reseaux" role="group" aria-label="Réseau">
+              {reseaux.length > 1 && (
+                <button aria-pressed={!reseau} onClick={() => setFiltre(null)}>
+                  Tous<b>{court(total)}</b><span className="doux">{pluriel(videos.length, "publication")}</span>
+                </button>
+              )}
+              {reseaux.map((r) => (
+                <button key={r.cle} aria-pressed={reseau === r.cle} disabled={reseaux.length < 2} onClick={() => setFiltre(r.cle)}>
+                  {RESEAUX[r.cle] ?? r.cle}<b>{r.releve ? court(r.vues) : "–"}</b>
+                  <span className="doux">{pluriel(r.nb, "publication")}, {r.releve ? `relevé du ${dateJour(r.releve)}` : "en attente du premier relevé"}</span>
+                </button>
+              ))}
+            </div>
+            {reseaux.some((r) => r.cle === "facebook") && <p className="doux note">Pour Facebook, Buffer compte les affichages à l&apos;écran, pas les lectures de la vidéo.</p>}
+          </section>
+        )}
+
         {mesure && (
           <section className="s12">
             <div className="titre-bloc">
               <div>
-                <h2>{mesure === "vues" ? (parSortie ? "Vues selon le jour de sortie" : "Vues par jour") : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
+                <h2>{mesure === "vues" ? (parSortie ? "Vues selon le jour de sortie" : "Vues par jour") + (reseau ? `, ${RESEAUX[reseau] ?? reseau}` : "") : mesure === "ca" ? "Revenu par jour" : "Visiteurs par jour"}</h2>
                 <div className="doux">
                   {mesure === "vues" && parSortie
                     ? "Les vues gagnées chaque jour s'afficheront ici après une semaine de relevés. "
@@ -154,7 +194,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
               <div className="reglages">
                 {mesures.length > 1 && (
                   <div className="seg" role="group" aria-label="Mesure">
-                    {mesures.map(([m, l]) => <button key={m} aria-pressed={m === mesure} onClick={() => setChoix(m)}>{l}</button>)}
+                    {mesures.map(([m, l]) => <button key={m} aria-pressed={m === mesure} onClick={() => { setChoix(m); if (m !== "vues") setFiltre(null); }}>{l}</button>)}
                   </div>
                 )}
                 <div className="seg" role="group" aria-label="Période">
@@ -162,7 +202,7 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
                 </div>
               </div>
             </div>
-            <Courbe jours={jours.slice(-montres)} serie={serie.slice(-montres)} mesure={mesure} parSortie={parSortie} teinte={teinte} videos={videos} />
+            <Courbe jours={jours.slice(-montres)} serie={tracee.slice(-montres)} mesure={mesure} parSortie={parSortie} teinte={teinte} videos={montrees} />
           </section>
         )}
 
@@ -178,14 +218,14 @@ export function Tableau({ projets, donnees }: { projets: Projet[]; donnees: Donn
 
         {videos.length > 0 && (
           <section className="s8">
-            <div className="titre-bloc"><h2>Tes vidéos</h2><span className="doux">Les plus vues d&apos;abord</span></div>
+            <div className="titre-bloc"><h2>Tes vidéos{reseau && ` ${RESEAUX[reseau] ?? reseau}`}</h2><span className="doux">Les plus vues d&apos;abord</span></div>
             <div className="couvertures" tabIndex={0} role="group" aria-label="Vidéos">
-              {videos.slice(0, 20).map((v) => {
+              {montrees.slice(0, 20).map((v) => {
                 const carte = (
                   <>
                     <div className="p">
                       <Vignette v={v} />
-                      {videos.length > 2 && v.vues > moyenne * 1.3 && <span className="x">×{virgule(v.vues / moyenne)} ta moyenne</span>}
+                      {montrees.length > 2 && v.vues > moyenne * 1.3 && <span className="x">×{virgule(v.vues / moyenne)} ta moyenne</span>}
                       <div className="v">{court(v.vues)}</div>
                     </div>
                     <p>{v.titre}</p>
