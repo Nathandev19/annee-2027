@@ -18,7 +18,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3, lieux4 as X4
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3, lieux4 as X4, lieux5 as X5
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -119,6 +119,7 @@ def construire_lieu(nom):
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
     elif nom == 'classe': X.classe()
+    elif nom in X5.CONSTRUIRE: X5.CONSTRUIRE[nom]()     # épisode 9 : boulangerie
     elif nom in X4.CONSTRUIRE: X4.CONSTRUIRE[nom]()     # épisode 8 : chambre_zoe, salon, maison_zoe
     elif nom in X3.CONSTRUIRE: X3.CONSTRUIRE[nom]()     # épisode 7 : maison_lou, dentiste, boucherie, piscine, pont
     elif nom in X2.CONSTRUIRE: X2.CONSTRUIRE[nom]()   # épisode 6 : maison_tom, mercerie, chausseur, escalier, infirmerie
@@ -160,7 +161,9 @@ def complements(Pj, d):
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
     if d.get('coiffe') and not Pj.get('coiffe'): Pj['coiffe'] = A.coiffe(Pj, d['coiffe'])
     if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
-    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X3.OBJETS[d['main_d']] if d['main_d'] in X3.OBJETS else A.objet_main)(Pj, d['main_d'])
+    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X5.OBJETS.get(d['main_d']) or X3.OBJETS.get(d['main_d']) or A.objet_main)(Pj, d['main_d'])
+    if d.get('front') is not None and d['front'] not in Pj.setdefault('fronts', {}): Pj['fronts'][d['front']] = X5.front(Pj, d['front'], d.get('avatar', pid))   # ép. 9 : papier collé sur le front ("" = vierge)
+    if d.get('chapeau') and d['chapeau'] not in Pj.setdefault('chapeaux', {}): Pj['chapeaux'][d['chapeau']] = X5.chapeau(Pj, d['chapeau'])   # "leve": 0 à 1 (il le soulève)
     if d.get('souliers') and not Pj.get('souliers'): Pj['souliers'] = SO.porter(Pj, d['souliers'])   # ép. 6 : baskets portées d'une taille par pied ("grosses"), caillou ("bosse"), pied nu ("nus")
     if d.get('cordon') and not Pj.get('cordon'):   # ép. 8 : anneau et cordon du porte-clés, au-dessus de la tête (unités du perso)
         bpy.ops.mesh.primitive_torus_add(major_radius=0.62, minor_radius=0.14, location=(0, 0, 7.0), rotation=(math.radians(90), 0, 0)); o = bpy.context.object; o.name = pid + '_cordon_a'; o.data.materials.append(P.mat('laiton', P.hexc('#d8a640'), 0.25, metal=1.0)); o.parent = Pj['root']
@@ -304,6 +307,12 @@ def construire_props(i, p):
             _options(i, p, a, getattr(X4, typ)(nom, a['pos'], **{k_: a[k_] for k_ in ('cap', 'paume', 'peau', 'manche') if k_ in a}, t=a.get('taille', 1.0)), face=False)
             if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', bpy.data.objects[nom], a['tourne']))
         elif typ in ('regle', 'ombre', 'poteau_boite'): _options(i, p, a, getattr(X4, typ)(nom, a['pos'], **({'haut': a['haut']} if 'haut' in a else {})), face=False)
+        elif typ == 'nuee': PROPS_ANIM.setdefault(i, []).append(('nuee', X5.nuee(nom, a['pos'], a['dims'], a.get('n', 40), a.get('taille', 1.0), i * 7 + k, a.get('vitesse', 3.2), a.get('genre', 'papier')), None))   # papiers ou neige
+        elif typ in ('bol_pose', 'croissant_pose', 'epinards', 'papier', 'miroir_pied'):
+            o = X5.feuille_volante(nom, a.get('texte', ''), a['pos'], a.get('taille', 1.0)) if typ == 'papier' else X5.miroir_pied(nom, a['pos'], a.get('cap', 180)) if typ == 'miroir_pied' else getattr(X5, typ)(nom, a['pos'], a.get('taille', 1.0))
+            if 'cap' in a: o.rotation_euler.z = math.radians(a['cap'])
+            _options(i, p, a, o, face=False)
+            if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', o, a['tourne']))
         elif typ == 'boites': _options(i, p, a, SO.boites_neuves(nom, a.get('n', 3), pos=a['pos']), face=False)
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
@@ -529,6 +538,12 @@ def poser_plan(p, t):
         for o in Pj.get('cordon', ()): o.hide_render = not d.get('cordon')
         for nom_o, ro in Pj.get('main_d', {}).items():
             for o in [ro] + list(ro.children_recursive): o.hide_render = d.get('main_d') != nom_o
+        for tx, ro in Pj.get('fronts', {}).items():
+            vu = d.get('front') == tx and X5.animer_front(ro, d, t_plan, p['t0'], p['t1'], f)
+            for o in ro.children_recursive: o.hide_render = not vu
+        for g, ro in Pj.get('chapeaux', {}).items():
+            lv = interp(d.get('leve', 0.0), f); ro.location = (0.25 * lv, 0.1 * lv, 1.35 * lv); ro.rotation_euler = (math.radians(-14 * lv), math.radians(16 * lv), 0)
+            for o in ro.children_recursive: o.hide_render = d.get('chapeau') != g
         if Pj.get('oreilles'): A.regler_lueur(Pj['oreilles'], interp(d.get('oreilles', 0.0), f))
         if d['id'] in LANTERNES:
             if LANTERNES[d['id']].get('prise') is not None:   # "lanterne_droite": true = tenue de la main droite pendant ce plan (plan à deux : le bras côté caméra ne cache plus le visage)
@@ -576,6 +591,7 @@ def poser_plan(p, t):
             from mathutils import Matrix
             Pd = PERSOS[v['de']]; x0, y0, c0 = Pd.get('_xyc') or (*Pd['root'].location[:2], math.degrees(Pd['root'].rotation_euler.z)); e = v.get('echelle', 1.0)   # modèle absent du plan et jamais posé par ce processus (relance en plein plan)
             o.matrix_world = Matrix.Translation((v['pos'][0], v['pos'][1], 0)) @ Matrix.Rotation(math.radians(v.get('cap', 0)), 4, 'Z') @ Matrix.Scale(e, 4) @ Matrix.Rotation(-math.radians(c0), 4, 'Z') @ Matrix.Translation((-x0, -y0, 0))
+        elif typ == 'nuee': X5.animer_nuee(o, t)
         elif typ == 'lucioles': X.animer_lucioles(o, t)
         elif typ == 'particules': A.animer_particules(o, t, p['t0'])
         elif typ == 'onde': A.animer_onde(o, f, v)

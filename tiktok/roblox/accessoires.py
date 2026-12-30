@@ -48,7 +48,7 @@ def _police(px):
 
 
 def _mat_im(nom, im, emission=0.0, rough=0.8):
-    chemin = os.path.join('/tmp', nom + '.png'); im.save(chemin)
+    chemin = os.path.join('/tmp', nom + '.png'); tmp_ = f'{chemin[:-4]}.{os.getpid()}.png'; im.save(tmp_); os.replace(tmp_, chemin)   # d'un coup : un autre processus peut lire le même fichier
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(chemin, check_existing=False)
     nt.links.new(t.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = rough

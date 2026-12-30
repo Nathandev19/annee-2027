@@ -38,6 +38,10 @@ def devanture(lieu, mur='#f1d9a8', etage='#d98a70', porte='#c8553d', enseigne=No
                 x = f[0] + 0.95 + (q % 3) * (lf - 1.9) / 2; z = f[1] + 0.2 if q < 3 else cz + 0.2; c = cs[(q + k * 2) % 6]
                 if vitrine == 'viandes':   # boucherie : jambons, saucissons et rôtis ficelés
                     import lieux3; lieux3.viande(f'{n}_via{k}{q}', R, (x, 1.0, z + 0.55), (q + k) % 3)
+                elif vitrine == 'pains':   # boulangerie : miches et croissants
+                    import lieux5
+                    if q % 2: _sphere(f'{n}_pain{k}{q}', 0.72, (x, 1.0, z + 0.42), mat('baguette', hexc('#d39a4e'), 0.7, grain=0.08, noise_scale=3), (1.1, 0.9, 0.62), R, 18)
+                    else: lieux5._croissant(f'{n}_cr{k}{q}', R, 1.0, (x, 0.9, z + 0.5), (-90, 0, 0))
                 elif vitrine == 'chaussures': o = S.chaussure(f'{n}_vc{k}{q}', (x + W * 0, 0.9, z), cap=150 + 20 * (q % 3), t=0.78, couleur=c)['root']; o.parent = R
                 else:
                     cylindre(f'{n}_bob{k}{q}', 0.55, 1.1, (x, 1.0, z + 0.62), mat('laine_' + c, hexc(c), 0.95, grain=0.1, noise_scale=9), 18, parent=R)
