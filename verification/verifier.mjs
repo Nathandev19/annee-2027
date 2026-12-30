@@ -502,7 +502,7 @@ async function tableau(navigateur, { etat }) {
   etat.buffer.brumeville.canaux = [{ id: "b1", name: "brumeville.fr" }, { id: "b2", name: "Brumeville" }];
   etat.buffer.brumeville.posts = [post("malo", "Dans ma ville, chaque enfant porte une lanterne. Et toi, tu penserais à qui ? #histoire", 249, -12, "b1")];
   const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
-  etat.buffer.posts.find((p) => p.id === "bientot").assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
+  for (const id of ["bientot", "neuve"]) etat.buffer.posts.find((p) => p.id === id).assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
   // Déjà relevées avant : la vieille à 10 000 vues depuis neuf jours, la neuve à 200 hier.
   etat.tables.releves.push(
     { publication_id: "vieille", jour: jour(-9), vues: 10000 },
@@ -521,51 +521,114 @@ async function tableau(navigateur, { etat }) {
   const attente = new Promise((r) => (rendreFilm = r));
   await page.route("https://buffer-media-uploads.s3.amazonaws.com/**", async (r) => { await attente; await r.fulfill({ status: 200, contentType: "video/mp4", body: "" }); });
   await page.route("https://images.buffer.com/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 16"/>' }));
+  const lire = async (selecteur) => (await page.locator(selecteur).first().innerText()).replace(/\s+/g, " ").trim();
+  const gros = async () => (await lire(".gros")).replace(/\s/g, "");
+  const aller = async (ecran) => {
+    await page.goto(`${SITE}/admin/tableau#${ecran}`);
+    await page.locator(ecran === "accueil" ? ".cartes" : ecran === "videos" ? ".couvertures" : ecran === "calendrier" ? ".mois" : ".bascule").waitFor();
+  };
+  const relire = async () => {
+    etat.tables.lectures.length = 0;
+    await fetch(`${SITE}/api/releve`);
+    await page.reload();
+  };
+  const choisir = (nom) => page.getByRole("button", { name: nom, exact: true }).click();
+  const titres = () => page.locator(".couv p").allInnerTexts();
+  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.querySelector(".gros")?.scrollWidth > innerWidth);
+  const capture = (nom) => page.screenshot({ path: path.join(CAPTURES, `3-tableau${nom}.png`), fullPage: true });
+  // Touche la barre d'il y a n jours, sur 30.
+  const toucher = async (n) => {
+    await page.locator(".graphe").scrollIntoViewIfNeeded();
+    const b = await page.locator(".graphe").boundingBox();
+    await page.mouse.move(b.x + ((29.5 - n) / 30) * b.width, b.y + 60);
+    return lire(".lecture");
+  };
+
   await page.goto(`${SITE}/admin/tableau`);
-  assert.equal(await page.getByRole("heading", { name: "Tes vidéos" }).count(), 0, "le tableau s'ouvre sans mot de passe");
+  await page.getByPlaceholder("Mot de passe").waitFor();
+  assert.equal(await page.locator(".cartes").count(), 0, "le tableau s'ouvre sans mot de passe");
   await page.getByPlaceholder("Mot de passe").fill(MDP_ADMIN);
   await page.getByRole("button", { name: "Entrer" }).click();
-  await page.getByRole("heading", { name: "Tes vidéos" }).waitFor();
+  await page.locator(".cartes").waitFor();
   assert.ok(page.url().endsWith("/admin/tableau"));
 
-  // Gagnées aujourd'hui : 1 000 pour la neuve, et la moitié des 500 de la vieille (deux jours d'écart).
-  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "1250");
-  const cases = (await page.locator(".etapes").innerText()).replace(/\s+/g, " ");
-  assert.match(cases, /Vues 1,7 K/); // 1 250 + 250 + 200 : le cumul de départ de la vieille ne compte pas
-  assert.match(cases, /Visiteurs 2 .*Ventes 1 .*Revenu 6,99 €/);
-  const titres = await page.locator(".couv p").allInnerTexts();
-  assert.deepEqual(titres, ["La vieille vidéo", "La vidéo neuve", "La lanterne de Malo", "Pas à moi", "Sortie le même jour"], "titres nettoyés, les plus vues d'abord");
-  assert.equal(await page.locator(".semaine .c").count(), 1, "la vidéo programmée manque au calendrier");
-  // Couverture prise dans la vidéo, et celle de Buffer si le fichier n'est plus là.
-  assert.equal(await page.locator(".semaine video").getAttribute("src"), `${film}#t=2`);
-  rendreFilm();
-  await page.locator(".semaine .c img").waitFor();
-  assert.match(await page.locator(".fil").innerText(), /Nouvelle vente, 6,99 €/);
-  const trace = await page.locator(".graphe path").last().boundingBox();
-  assert.ok(trace.width > 300 && trace.height > 100, "la courbe est écrasée");
-  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  assert.equal(await deborde(), false, "la page déborde sur téléphone");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau.png"), fullPage: true });
+  // Accueil : un seul total, une carte par projet, et leur somme tombe juste (le compte inconnu n'en fait pas partie).
+  assert.equal(await gros(), "11999");
+  assert.equal(await page.locator(".carte").count(), 4);
+  assert.match(await lire(".carte[href='#astro']"), /Ton année 2027 12 K 3 vidéos TikTok 12 K/);
+  assert.match(await lire(".carte[href='#brumeville']"), /Brumeville 249 1 vidéo TikTok 249/);
+  assert.match(await lire(".argent"), /6,99 € 1 vente et 2 visiteurs sur Ton année 2027 .*Nouvelle vente, 6,99 €/);
+  assert.match(await lire(".meilleure"), /11 K La vieille vidéo/);
+  await choisir("7 jours");
+  assert.equal(await gros(), "1250");
+  await choisir("30 jours");
+  assert.equal(await deborde(), false, "l'accueil déborde sur téléphone");
+  await capture("");
 
-  // Moins d'une semaine de relevés : les vues sont rangées au jour de sortie, sans faux zéro.
+  // Vidéos : tous les comptes, les plus vues d'abord.
+  await page.getByRole("link", { name: "Vidéos", exact: true }).click();
+  await page.locator(".couvertures").waitFor();
+  assert.deepEqual(await titres(), ["La vieille vidéo", "La vidéo neuve", "La lanterne de Malo", "Pas à moi", "Sortie le même jour"], "titres nettoyés, les plus vues d'abord");
+  // Couverture prise dans la vidéo, et celle de Buffer si le fichier n'est plus là.
+  const neuve = page.locator(".couv", { hasText: "La vidéo neuve" });
+  assert.equal(await neuve.locator("video").getAttribute("src"), `${film}#t=2`);
+  rendreFilm();
+  await neuve.locator(".image > img:not(.pastille)").waitFor();
+  assert.equal(await deborde(), false, "la page Vidéos déborde sur téléphone");
+  await capture("-videos");
+  await choisir("Brumeville");
+  assert.deepEqual(await titres(), ["La lanterne de Malo"], "le filtre laisse passer un autre projet");
+  // Le bouton retour du téléphone ramène à l'accueil.
+  await page.goBack();
+  await page.locator(".cartes").waitFor();
+
+  // Page d'un projet, ouverte depuis sa carte.
+  await page.locator(".carte[href='#astro']").click();
+  await page.locator(".graphe").waitFor();
+  assert.equal(await gros(), "11750");
+  assert.match(await lire(".etapes"), /Visiteurs 2 Ventes 1 .*6,99 €/);
+  assert.equal(await page.locator(".avenir .t").count(), 1, "la vidéo programmée manque");
+  assert.match(await toucher(2), /: 1 250 vues, 2 vidéos$/);
+  assert.match(await toucher(10), /: 0 vue, 0 vidéo$/);
+  const trace = await page.locator(".graphe").boundingBox();
+  assert.ok(trace.width > 300 && trace.height > 100, "le graphique est écrasé");
+  // Vues gagnées : 1 000 pour la neuve aujourd'hui, et la moitié des 500 de la vieille (deux jours d'écart).
+  await choisir("Gagnées");
+  assert.match(await toucher(0), /: 1 250 vues$/);
+  assert.match(await toucher(1), /: 450 vues$/);
+  assert.match(await toucher(9), /: 0 vue$/); // le cumul de départ de la vieille ne compte pas
+  await choisir("90 jours");
+  await choisir("Jour de sortie");
+  await page.getByRole("heading", { name: "Vues par semaine de sortie" }).waitFor();
+  assert.equal(await page.locator(".graphe > i").count(), 13);
+
+  // Moins d'une semaine de relevés : on ne propose pas les vues gagnées, elles seraient fausses.
   const vieuxReleve = etat.tables.releves.shift();
   await page.reload();
-  await page.getByRole("heading", { name: "Vues selon le jour de sortie" }).waitFor();
-  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "12076");
-  assert.match((await page.locator(".etapes").innerText()).replace(/\s+/g, " "), /Vues 12 K des vidéos sorties/);
-  await page.locator(".graphe").scrollIntoViewIfNeeded();
-  const boite = await page.locator(".graphe").boundingBox();
-  const survoler = async (n, total) => {
-    await page.mouse.move(boite.x + 6 + ((total - 1 - n) / (total - 1)) * (boite.width - 12), boite.y + 60);
-    return (await page.locator(".bulle").innerText()).replace(/\s+/g, " ");
-  };
-  assert.match(await survoler(2, 21), /^1 250 vues .*La vidéo neuve 1,2 K.*Sortie le même jour 50/);
-  assert.match(await survoler(10, 21), /^Pas de vidéo/);
-  assert.deepEqual(await page.locator(".mini .autres").allInnerTexts(), ["+1"], "les vidéos cachées ne sont pas comptées");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-debut.png") });
+  await page.getByRole("heading", { name: "Vues par jour de sortie" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Gagnées" }).count(), 0);
+  assert.equal(await gros(), "11750");
   etat.tables.releves.unshift(vieuxReleve);
 
-  // Un onglet par réseau, avec seulement ses chiffres, ses vidéos et son calendrier. L'ensemble compte une vidéo une seule fois.
+  // Calendrier : ce qui est sorti et ce qui est programmé, jour par jour.
+  await aller("calendrier");
+  const ouvrirJour = async (n) => {
+    const d = new Date(`${jour(n)}T12:00:00Z`);
+    const mois = d.toLocaleDateString("fr-FR", { month: "short" });
+    await choisir(mois[0].toUpperCase() + mois.slice(1));
+    const c = page.locator(".mois button").nth(d.getUTCDate() - 1);
+    await c.click();
+    return c;
+  };
+  assert.match(await (await ouvrirJour(-2)).getAttribute("aria-label"), /2 vidéos, 1\s250 vues$/);
+  assert.match(await lire(".du-jour"), /La vidéo neuve/);
+  assert.match(await lire(".du-jour"), /Sortie le même jour/);
+  assert.equal(await deborde(), false, "le calendrier déborde sur téléphone");
+  await capture("-calendrier");
+  assert.match(await (await ouvrirJour(1)).getAttribute("class"), /prevu/, "la vidéo programmée manque au calendrier");
+  assert.equal(await page.locator(".du-jour .ligne").count(), 1);
+
+  // Un bouton par réseau dans le projet, avec seulement ses chiffres. L'ensemble compte une vidéo une seule fois.
   etat.buffer.canaux.push({ id: "i1", name: "ton.annee.2027" }, { id: "f1", name: "Ton année 2027" });
   etat.buffer.posts.push(
     post("insta", "Sur trois réseaux", 300, -0.01, "i1", "instagram"),
@@ -573,45 +636,38 @@ async function tableau(navigateur, { etat }) {
     post("tik", "Sur trois réseaux", 60, -0.01),
     post("insta2", "Bientôt sur Instagram", 0, 1, "i1", "instagram"),
   );
-  etat.tables.lectures.length = 0;
-  await fetch(`${SITE}/api/releve`);
-  await page.reload();
-  const onglet = (nom) => page.locator(".onglets").getByRole("button", { name: nom }).click();
-  const gros = async () => (await page.locator(".gros").innerText()).replace(/\s/g, "");
-  assert.deepEqual(await page.locator(".onglets button").allInnerTexts(), ["Ensemble", "TikTok", "Instagram", "Facebook"]);
+  await relire();
+  await aller("astro");
+  const reseau = (nom) => page.locator(".onglets").getByRole("button", { name: nom }).click();
+  assert.deepEqual(await page.locator(".onglets button span").allInnerTexts(), ["Tous les réseaux", "TikTok", "Instagram", "Facebook"]);
   const commune = page.locator(".couv", { hasText: "Sur trois réseaux" });
   assert.equal(await commune.count(), 1, "la même vidéo apparaît plusieurs fois dans l'ensemble");
-  assert.match((await commune.innerText()).replace(/\s+/g, " "), /400 .*3 réseaux/);
-  assert.equal(await page.locator(".fil li", { hasText: "Sur trois réseaux" }).count(), 1);
-  assert.equal(await deborde(), false, "les onglets débordent sur téléphone");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-ensemble.png"), fullPage: true });
-  await onglet("Instagram");
+  const detail = (await commune.innerText()).replace(/\s+/g, " ");
+  assert.match(detail, /^400 /);
+  for (const n of ["TikTok 60", "Instagram 300", "Facebook 40"]) assert.ok(detail.includes(n), `il manque « ${n} » sous la vidéo`);
+  assert.equal(await deborde(), false, "la page d'un projet déborde sur téléphone");
+  await capture("-projet");
+  await reseau("Instagram");
   assert.equal(await gros(), "300");
-  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Sur trois réseaux"], "l'onglet laisse passer un autre réseau");
-  assert.match(await page.locator(".semaine").innerText(), /Bientôt sur Instagram/);
-  assert.equal(await page.locator(".semaine small").count(), 1, "le calendrier montre un autre réseau");
-  assert.equal(await page.getByRole("heading", { name: "De la vue à l'argent" }).count(), 0);
-  assert.equal(await deborde(), false, "la vue d'un réseau déborde sur téléphone");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-reseau.png"), fullPage: true });
-  await onglet("Facebook");
+  assert.deepEqual(await titres(), ["Sur trois réseaux"], "le réseau choisi laisse passer un autre réseau");
+  assert.deepEqual(await page.locator(".avenir .t").allInnerTexts(), ["Bientôt sur Instagram"], "les vidéos à venir montrent un autre réseau");
+  assert.equal(await page.locator(".etapes").count(), 0, "les ventes n'ont pas de réseau");
+  await reseau("Facebook");
   assert.equal(await gros(), "40");
-  await page.getByRole("heading", { name: "Affichages par jour" }).waitFor();
-  await onglet("Ensemble");
+  await page.getByRole("heading", { name: "Affichages par jour de sortie" }).waitFor();
 
   // Brumeville : ses vidéos viennent du deuxième compte Buffer, et seulement les siennes.
-  await page.getByRole("button", { name: "Brumeville" }).click();
-  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
-  assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "249");
+  await page.locator(".bascule").getByRole("link", { name: "Brumeville" }).click();
+  await page.getByRole("heading", { name: "Brumeville", exact: true }).waitFor();
+  assert.deepEqual(await titres(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
+  assert.equal(await gros(), "249");
 
-  // Son premier Short arrive de YouTube, par le même compte : un onglet de plus, et un lien vers YouTube.
+  // Son premier Short arrive de YouTube, par le même compte : un réseau de plus, et un lien vers YouTube.
   const short = "https://www.youtube.com/shorts/caillou";
   etat.buffer.brumeville.posts.push({ ...post("caillou", "Dans ma ville, quand tu dois un pardon à quelqu'un, un caillou pousse dans ta chaussure.", 31, -1, "b2", "youtube"), assets: [{ thumbnail: image("#543"), source: short }] });
-  etat.tables.lectures.length = 0;
-  await fetch(`${SITE}/api/releve`);
-  await page.reload();
-  await page.getByRole("button", { name: "Brumeville" }).click();
-  await onglet("YouTube");
-  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Le caillou"]);
+  await relire();
+  await reseau("YouTube");
+  assert.deepEqual(await titres(), ["Le caillou"]);
   assert.equal(await page.locator("a.couv").getAttribute("href"), short);
 
   // NegoScore : la même vidéo a une légende par réseau, elle ne compte qu'une fois. La photo de profil Facebook n'est pas une vidéo.
@@ -623,29 +679,30 @@ async function tableau(navigateur, { etat }) {
     { ...post("nego-f", "Vous auriez répondu quoi ?", 0, -3, "n2", "facebook"), assets, metrics: [{ type: "impressions", value: 20 }] },
     { ...post("nego-profil", "", 0, -1, "n2", "facebook"), assets: [{ thumbnail: image("#13f"), source: image("#13f") }], metrics: [{ type: "impressions", value: 1 }] },
   ];
-  etat.tables.lectures.length = 0;
-  await fetch(`${SITE}/api/releve`);
-  await page.reload();
-  await page.getByRole("button", { name: "NegoScore" }).click();
+  await relire();
+  await aller("negoscore");
   assert.equal(await page.locator(".couv").count(), 1, "NegoScore : vidéo en double ou photo de profil comptée");
-  assert.match((await page.locator(".couv").innerText()).replace(/\s+/g, " "), /75 .*2 réseaux/);
-  assert.match(await page.locator(".etapes").innerText(), /negoscore\.fr pas encore branché/);
-  assert.equal(await deborde(), false, "la vue de NegoScore déborde sur téléphone");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-negoscore.png"), fullPage: true });
-  await page.getByRole("button", { name: "Aimera Sniper" }).click();
+  assert.match(await lire(".couv"), /^75 .*Instagram 55 Facebook 20/);
+  await page.getByText("Les visites et les ventes de negoscore.fr ne sont pas encore branchées").waitFor();
   // Un compte relié mais encore sans aucune publication.
-  await page.getByText("Pas encore de chiffres").waitFor();
+  await aller("sniper");
+  await page.getByText("Aucune vidéo sortie sur cette période").waitFor();
   assert.equal(await page.locator(".couv").count(), 0, "Sniper montre les vidéos d'un autre projet");
-  await page.screenshot({ path: path.join(CAPTURES, "3-tableau-sniper.png"), fullPage: true });
 
   // Sa première vidéo arrive avec sa propre clé.
   etat.buffer.sniper.canaux = [{ id: "s1", name: "sniper.cv" }, { id: "s2", name: "sniper.toncv" }, { id: "s3", name: "Sniper CV" }];
   etat.buffer.sniper.posts = [post("cv", "Ton CV passe-t-il les filtres ? #cv", 30, -1, "s1")];
-  etat.tables.lectures.length = 0;
-  await fetch(`${SITE}/api/releve`);
-  await page.reload();
-  await page.getByRole("button", { name: "Aimera Sniper" }).click();
-  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Ton CV passe-t-il les filtres ?"]);
+  await relire();
+  await page.locator(".couv").waitFor();
+  assert.deepEqual(await titres(), ["Ton CV passe-t-il les filtres ?"]);
+
+  // Sur ordinateur aussi.
+  await page.setViewportSize({ width: 1280, height: 860 });
+  for (const ecran of ["accueil", "astro", "videos", "calendrier"]) {
+    await aller(ecran);
+    assert.equal(await deborde(), false, `${ecran} déborde sur ordinateur`);
+    await capture(`-ordi-${ecran}`);
+  }
 
   // Pas plus d'une lecture toutes les 3 heures, même si on insiste.
   const appels = etat.buffer.appels;
@@ -655,13 +712,12 @@ async function tableau(navigateur, { etat }) {
   // Une panne de Buffer se voit, sans perdre les chiffres d'avant. Elle ne touche ici que le compte principal :
   // la vidéo sortie entre-temps sur l'autre compte doit quand même arriver.
   etat.buffer.brumeville.posts.push(post("rose", "Dans ma ville, quand tu es amoureux, ta lanterne devient rose. #histoire", 12, -0.5, "b1"));
-  etat.tables.lectures.length = 0;
   etat.buffer.panne = true;
-  await fetch(`${SITE}/api/releve`);
-  await page.reload();
+  await relire();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
+  await aller("videos");
   assert.equal(await page.locator(".couv").count(), 10);
-  assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
+  assert.ok((await titres()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();
 }

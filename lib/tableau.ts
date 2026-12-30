@@ -6,21 +6,20 @@ import { titreVideo } from "@/lib/titres";
 
 export const NB_JOURS = 90;
 
-export type Jour = { vues: number; sorties: number; visiteurs: number; ventes: number; ca: number }; // vues : gagnées ce jour-là ; sorties : vues à ce jour des vidéos publiées ce jour-là ; ca en centimes
+export type Jour = { visiteurs: number; ventes: number; ca: number }; // ca en centimes
 export type Video = { id: string; projet: string | null; reseau: string; titre: string; date: string; jour: string; vignette: string | null; film: string | null; lien: string | null; vues: number; releve: string | null }; // releve : jour de ses derniers chiffres
-export type VuesJour = Pick<Jour, "vues" | "sorties">;
-export type Fait = { projet: string; vente: boolean; texte: string; quand: string };
+export type Fait = { texte: string; quand: string };
 export type Donnees = {
   jours: string[]; // du plus ancien à aujourd'hui
-  series: Record<string, Jour[]>;
-  parReseau: Record<string, Record<string, VuesJour[]>>; // projet, puis réseau : la part de chacun dans les vues de series
+  site: Jour[]; // visites et ventes de ton2027.app
+  gains: Record<string, Record<string, number[]>>; // projet, puis réseau : vues gagnées chaque jour
   videos: Video[];
   avenir: Video[];
-  fil: Fait[];
+  fil: Fait[]; // ventes et signes d'intérêt sur le site depuis deux jours
   buffer: "absent" | "attente" | "erreur" | "ok";
   dernierReleve: string | null; // jour des derniers chiffres de Buffer
   debutVues: string | null; // premier jour où l'on connaît les vues gagnées
-  parSortie: boolean; // pas encore une semaine de relevés : on montre les vues selon le jour de sortie
+  parSortie: boolean; // pas encore une semaine de relevés : on ne montre les vues que selon le jour de sortie
 };
 
 type Releve = { publication_id: string; jour: string; vues: number };
@@ -77,18 +76,16 @@ export async function chargerTableau(): Promise<Donnees> {
   const debut = ajouterJours(aujourdhui, 1 - NB_JOURS);
   const jours = Array.from({ length: NB_JOURS }, (_, i) => ajouterJours(debut, i));
   const rang = new Map(jours.map((j, i) => [j, i]));
-  const vide = (): Jour[] => jours.map(() => ({ vues: 0, sorties: 0, visiteurs: 0, ventes: 0, ca: 0 }));
-  const series: Record<string, Jour[]> = Object.fromEntries(PROJETS.map((p) => [p.cle, vide()]));
+  const site: Jour[] = jours.map(() => ({ visiteurs: 0, ventes: 0, ca: 0 }));
 
   // Un jour de marge : minuit à Paris tombe la veille en UTC.
   const evenements = await toutLire<Evenement>("evenements", "visiteur,etape,montant,cree_le", ["cree_le", "id"], ["cree_le", `${ajouterJours(debut, -1)}T00:00:00Z`]);
-  const site = PROJETS.find((p) => p.site)!.cle;
   const vus = new Set<string>();
   const fil: Fait[] = [];
   const recent = new Date(Date.now() - 2 * 86400000).toISOString();
   for (const e of evenements) {
     const jour = jourParis(new Date(e.cree_le));
-    const c = series[site][rang.get(jour) ?? -1];
+    const c = site[rang.get(jour) ?? -1];
     if (!c) continue;
     if (e.etape === "achat") {
       c.ventes++;
@@ -98,12 +95,12 @@ export async function chargerTableau(): Promise<Donnees> {
       c.visiteurs++;
     }
     if (e.cree_le < recent) continue;
-    if (e.etape === "achat") fil.push({ projet: site, vente: true, texte: `Nouvelle vente, ${((e.montant ?? 0) / 100).toFixed(2).replace(".", ",")} €`, quand: e.cree_le });
-    if (e.etape === "cadeau") fil.push({ projet: site, vente: false, texte: "Un email laissé pour l'aperçu gratuit", quand: e.cree_le });
-    if (e.etape === "paiement") fil.push({ projet: site, vente: false, texte: "Quelqu'un a cliqué sur payer", quand: e.cree_le });
+    if (e.etape === "achat") fil.push({ texte: `Nouvelle vente, ${((e.montant ?? 0) / 100).toFixed(2).replace(".", ",")} €`, quand: e.cree_le });
+    if (e.etape === "cadeau") fil.push({ texte: "Un email laissé pour l'aperçu gratuit", quand: e.cree_le });
+    if (e.etape === "paiement") fil.push({ texte: "Quelqu'un a cliqué sur payer", quand: e.cree_le });
   }
 
-  const d: Donnees = { jours, series, parReseau: Object.fromEntries(PROJETS.map((p) => [p.cle, {}])), videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null, parSortie: true };
+  const d: Donnees = { jours, site, gains: Object.fromEntries(PROJETS.map((p) => [p.cle, {}])), videos: [], avenir: [], fil, buffer: bufferBranche() ? "attente" : "absent", dernierReleve: null, debutVues: null, parSortie: true };
   try {
     const [publications, releves, { data: lectures, error }] = await Promise.all([
       toutLire<Publication>("publications", "id,canal,reseau,texte,vignette,lien,statut,date,maj_le", ["id"]),
@@ -141,15 +138,12 @@ export async function chargerTableau(): Promise<Donnees> {
       // Photo de profil ou de couverture, pas une vidéo. Facebook lui compte quand même des affichages.
       if (!p.texte && !v.film && (p.reseau === "facebook" || !v.vues)) continue;
       d.videos.push(v);
-      if (projet && p.date >= recent) fil.push({ projet, vente: false, texte: `Vidéo publiée : ${v.titre}`, quand: p.date });
       if (!projet) continue;
-      const reseau = (d.parReseau[projet][p.reseau] ??= jours.map(() => ({ vues: 0, sorties: 0 })));
-      const sortie = rang.get(jour);
-      if (sortie !== undefined) for (const s of [series[projet], reseau]) s[sortie].sorties += v.vues;
+      const gains = (d.gains[projet][p.reseau] ??= jours.map(() => 0));
       for (const [j, n] of vuesGagnees(siens, jour, premier.get(p.canal) ?? "")) {
         if (!d.debutVues || j < d.debutVues) d.debutVues = j;
         const i = rang.get(j);
-        if (i !== undefined) for (const s of [series[projet], reseau]) s[i].vues += n;
+        if (i !== undefined) gains[i] += n;
       }
     }
   } catch (e) {
@@ -160,7 +154,5 @@ export async function chargerTableau(): Promise<Donnees> {
   d.videos.sort((a, b) => b.vues - a.vues);
   d.avenir.sort((a, b) => a.date.localeCompare(b.date));
   d.fil.sort((a, b) => b.quand.localeCompare(a.quand));
-  // La même vidéo sortie sur trois réseaux ne fait qu'une ligne.
-  d.fil = d.fil.filter((f, i) => f.vente || !f.texte.startsWith("Vidéo publiée") || d.fil.findIndex((g) => g.projet === f.projet && g.texte === f.texte) === i).slice(0, 40);
   return d;
 }
