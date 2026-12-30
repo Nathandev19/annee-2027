@@ -117,7 +117,7 @@ PL(5, 1, SAL, IJ, C14, [mam(main_d="index", expr=[[0, "concentre"], [0.6, "deter
 # 15 : c… co… cou… les heures passent
 C15 = CS((0.0, -4.4, 3.3), (0.0, 0.0, 3.0), (0.0, -3.9, 3.25), f=28)
 def vmam(s): return dict(titre="Papi", messages=[["Papi", "Coucou ma chérie !"]], clavier=True, saisie=s, px=92)
-PL(5, 2, SAL, IJ, C15, [], props=[tel([[0, vmam("c")], [0.36, vmam("co")], [0.7, vmam("cou")]], pos=(0.0, 0.0, 3.55), debout=84, taille=1.35, couleur="#c2185b", allume=[["o", 0.36, 0.5], ["u", 0.7, 0.84]]), heure(C15, "14:00", 0.0, fin=0.35, D=2.6), heure(C15, "15:30", 0.36, fin=0.69, D=2.6), heure(C15, "17:00", 0.7, D=2.6)])
+PL(5, 2, SAL, IJ, C15, [], props=[tel([[0, vmam("c")], [0.36, vmam("co")], [0.7, vmam("cou")]], pos=(0.0, 0.0, 3.55), debout=84, taille=1.35, couleur="#c2185b", allume=[["o", 0.36, 0.5], ["u", 0.7, 0.84]]), heure(C15, "14:00", 0.0, fin=0.35, D=2.6, sy=0.44), heure(C15, "15:30", 0.36, fin=0.69, D=2.6, sy=0.44), heure(C15, "17:00", 0.7, D=2.6, sy=0.44)])
 # 16 : entre deux coussins, une main minuscule
 PX, PY, PZP = -1.86, 1.35, 2.02
 C16 = mc(PX, PY, 180, 0.14, d=5.2, az=-10, h=7.5, vh=3.6, f=28, z=PZP, d2=4.2)
@@ -156,7 +156,7 @@ V8 = dict(titre="Zoé", messages=[["moi", LOU_MSG]], px=104, px_vu=104)
 def inser(z=4.0): return dict(pos=(0.0, 0.0, z), debout=86, taille=1.5, couleur=ORANGE)
 MAIN8 = [{"type": "main_pouce", "pos": [0.42, -0.12, 2.75], "cap": 0, "taille": 0.92}]
 PL(8, 2, GR, NU, CS((0.0, -4.6, 4.5), (0.05, 0.0, 4.3), (0.1, -3.9, 4.5), (0.12, 0.0, 4.35), f=28), [], props=[tel(V8, **inser())])
-PL(8, 3, GR, NU, CS((0.0, -3.9, 4.75), (0.05, 0.0, 4.6), (0.1, -2.6, 4.6), (0.22, 0.0, 4.52), f=28), [], props=[tel([[0, V8], [0.04, dict(V8, vu="Vu 20:02")]], **inser())])
+PL(8, 3, GR, NU, CS((0.0, -3.9, 4.5), (0.05, 0.0, 4.12), (0.1, -2.7, 4.4), (0.2, 0.0, 4.12), f=28), [], props=[tel([[0, V8], [0.04, dict(V8, vu="Vu 20:02")]], **inser())])
 f26 = 0.35
 # 26 : il rapetisse assis sur son lit
 PL(8, 4, GR, NU, CS((1.6, 0.2, 5.9), (LX8 + 0.5, LY8, 4.6), (1.0, 0.8, 5.6), (LX8 + 0.5, LY8, 4.2), f=28), [lit(expr=[[0, "triste"], [f26, "choc"]], echelle=K((0, 1.0), (f26, 1.0), (1, 0.62)), z=K((0, 0.72), (f26, 0.72), (1, 1.5)))], props=[LUM8])
@@ -307,9 +307,9 @@ PL(19, 3, CZ, INT, CKC((0, (0.5, -3.05, 0.55), (0.62, -1.5, 0.45)), (1, (0.58, -
 # ================= 20 « « Samedi, c'est mon anniversaire. Qui vient ? » Vu par vingt-six personnes. »
 scene(20, "Qui", "Vu")
 G0 = dict(V_GRP, messages=[["moi", ANNIV]], px=104, px_vu=112)
-PL(20, 0, CZ, INT, CKC((0, (0.62, -2.5, 1.5), (0.62, -1.3, 0.25)), (1, (0.62, -2.1, 1.35), (0.62, -1.24, 0.25)), f=28), [], props=[tel(G0)])
+PL(20, 0, CZ, INT, CKC((0, (0.63, -2.6, 1.5), (0.63, -1.44, 0.25)), (1, (0.64, -2.32, 1.4), (0.64, -1.41, 0.25)), f=28), [], props=[tel(G0)])
 PL(20, 1, CZ, INT, mc(0.6, -1.35, 180, EZ, d=3.2, az=8, h=4.6, vh=3.7, f=28, z=TZ - 0.018, d2=2.7), [zp(pos=[0.6, -1.35], cap=180, z=TZ - 0.018, expr=[[0, "espoir"], [0.5, "timide"]], bras={"Left Arm": [30, 0, -20], "Right Arm": [30, 0, 20]})], props=[tel(G0)], mini=EZ)
-PL(20, 2, CZ, INT, CKC((0, (0.74, -2.3, 1.5), (0.74, -1.5, 0.25)), (0.4, (0.78, -2.1, 1.2), (0.78, -1.52, 0.25)), (1, (0.79, -2.05, 1.1), (0.79, -1.52, 0.25)), f=28), [], props=[tel([[0, G0], [0.06, dict(G0, vu="Vu par 26")]])])
+PL(20, 2, CZ, INT, CKC((0, (0.74, -2.3, 1.5), (0.74, -1.5, 0.25)), (0.4, (0.74, -2.12, 1.25), (0.74, -1.52, 0.25)), (1, (0.75, -2.08, 1.2), (0.75, -1.52, 0.25)), f=28), [], props=[tel([[0, G0], [0.06, dict(G0, vu="Vu par 26")]])])
 
 # ================= 21 « Dans les vingt-six, il y avait moi. »
 scene(21, ("il", 0))
@@ -343,7 +343,7 @@ PL(23, 4, CZ, INT, CKC((0, (0.64, -2.6, 1.55), (0.63, -1.56, 0.25)), (1, (0.655,
 # ================= 24 « Et j'ai regrandi d'un coup. »
 scene(24)
 f95 = fr(BORNES[24][0], T(24, "regrandi"))
-PL(24, 0, CZ, INT, CKC((0, (0.12, -3.5, 0.34), (0.03, -2.9, 0.22)), (f95 - 0.03, (0.14, -3.6, 0.4), (0.03, -2.9, 0.24)), (min(0.9, f95 + 0.17), (1.2, -11.8, 4.4), (-0.2, -2.6, 3.6)), (1, (1.2, -11.9, 4.4), (-0.2, -2.6, 3.6)), f=26), [lp(E3, pos=[0.0, -2.9], cap=182, rebond=[f95, E3, 1.0], expr=[[0, "ebloui"], [f95, "beant_rire"], [0.85, "joie"]], bras=JOIE, cligne=False)], props=[tel(VOUI), gp(0.0, -2.9, 0.2, 0.8, f95, 18, 0.7), eclat([1.6, -4.0, 5.4], f95 + 0.1, 1.0), eclat([-1.9, -4.0, 4.2], f95 + 0.14, 0.8)])
+PL(24, 0, CZ, INT, CKC((0, (0.12, -3.5, 0.34), (0.03, -2.9, 0.22)), (f95 - 0.03, (0.14, -3.6, 0.4), (0.03, -2.9, 0.24)), (min(0.9, f95 + 0.17), (1.2, -11.8, 4.4), (-0.2, -2.6, 3.6)), (1, (1.2, -11.9, 4.4), (-0.2, -2.6, 3.6)), f=26), [lp(E3, pos=[0.0, -2.9], cap=182, rebond=[f95, E3, 1.0], expr=[[0, "ebloui"], [f95, "beant_rire"], [0.85, "joie"]], bras=JOIE, cligne=False)], props=[tel(VOUI), gp(0.0, -2.9, 0.2, 0.1, f95, 18, 0.7), eclat([1.6, -4.0, 5.4], f95 + 0.1, 1.0), eclat([-1.9, -4.0, 4.2], f95 + 0.14, 0.8)])
 
 # ================= 25 « Zoé, elle, tenait sur mon pouce. Alors j'ai écrit au groupe : « Moi, je viens. Et vous ? » »
 scene(25, ("tenait", 0), "Alors", "Moi", ("Et", 0))
@@ -390,7 +390,7 @@ def SO(i, frac, son, niveau=-27, ton=0):
     return d
 # motif de l'épisode : « bloop » grave = on rétrécit, « rebond » + « scintille2 » = on regrandit, « tinte2 » = message, « etiquette » grave = « Vu »
 SONS = [SO(0, 0.36, "bong", -25.5, -6), SO(1, 0.05, "etiquette", -27, -3), SO(2, f2, "bloop", -26.5, -3), SO(3, 0.2, "bulle2", -29), SO(3, 0.52, "bulle2", -28.5, -2), SO(3, 0.82, "bulle2", -28, -4), SO(4, 0.3, "oups2", -28.5),
-        SO(5, 0.3, "rebond", -28.5, 3), SO(7, 0.1, "oh", -28.5), SO(9, 0.02, "bulle", -28.5, 2), SO(9, 0.38, "bulle", -28.5, 4), SO(10, 0.3, "coeur2", -28.5), SO(11, 0.3, "question2", -29.5), SO(12, 0.15, "bulle", -28, -3),
+        SO(5, 0.1, "rebond", -28.5, 3), SO(7, 0.1, "oh", -28.5), SO(9, 0.02, "bulle", -28.5, 2), SO(9, 0.38, "bulle", -28.5, 4), SO(10, 0.3, "coeur2", -28.5), SO(11, 0.3, "question2", -29.5), SO(12, 0.15, "bulle", -28, -3),
         SO(13, 0.4, "tinte2", -29.5), SO(14, 0.4, "clin2", -28), SO(15, 0.0, "clac", -29), SO(15, 0.36, "clac", -29, 1), SO(15, 0.7, "clac", -29, 2), SO(16, 0.4, "oups2", -29, 3), SO(17, 0.35, "souffle3", -30),
         SO(18, 0.48, "tinte2", -27.5), SO(19, f19, "rebond", -26, -2), SO(19, min(0.95, f19 + 0.1), "scintille2", -28.5), SO(20, 0.15, "question2", -29.5, -2), SO(21, 0.5, "froisse", -27.5),
         SO(22, 0.05, "lueur_douce", -30), SO(23, 0.5, "coeur2", -29.5), SO(24, 0.06, "tinte2", -28.5), SO(25, 0.05, "etiquette", -27, -4), SO(26, f26, "bloop", -27, -3),
