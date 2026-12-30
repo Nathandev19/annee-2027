@@ -499,7 +499,7 @@ async function tableau(navigateur, { etat }) {
     post("bientot", "Tu es dans le top 3 ? Et les Poissons, on en parle en commentaire. #amour", 0, 1),
   ];
   // Brumeville a son propre compte Buffer, lu avec une autre clé.
-  etat.buffer.brumeville.canaux = [{ id: "b1", name: "brumeville.fr" }];
+  etat.buffer.brumeville.canaux = [{ id: "b1", name: "brumeville.fr" }, { id: "b2", name: "Brumeville" }];
   etat.buffer.brumeville.posts = [post("malo", "Dans ma ville, chaque enfant porte une lanterne. Et toi, tu penserais à qui ? #histoire", 249, -12, "b1")];
   const film = "https://buffer-media-uploads.s3.amazonaws.com/o/film";
   etat.buffer.posts.find((p) => p.id === "bientot").assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(film)}`, source: film }];
@@ -603,6 +603,17 @@ async function tableau(navigateur, { etat }) {
   assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["La lanterne de Malo"], "un projet montre les vidéos d'un autre");
   assert.equal((await page.locator(".gros").innerText()).replace(/\s/g, ""), "249");
 
+  // Son premier Short arrive de YouTube, par le même compte : un onglet de plus, et un lien vers YouTube.
+  const short = "https://www.youtube.com/shorts/caillou";
+  etat.buffer.brumeville.posts.push({ ...post("caillou", "Dans ma ville, quand tu dois un pardon à quelqu'un, un caillou pousse dans ta chaussure.", 31, -1, "b2", "youtube"), assets: [{ thumbnail: image("#543"), source: short }] });
+  etat.tables.lectures.length = 0;
+  await fetch(`${SITE}/api/releve`);
+  await page.reload();
+  await page.getByRole("button", { name: "Brumeville" }).click();
+  await onglet("YouTube");
+  assert.deepEqual(await page.locator(".couv p").allInnerTexts(), ["Le caillou"]);
+  assert.equal(await page.locator("a.couv").getAttribute("href"), short);
+
   // NegoScore : la même vidéo a une légende par réseau, elle ne compte qu'une fois. La photo de profil Facebook n'est pas une vidéo.
   const filmNego = "https://buffer-media-uploads.s3.amazonaws.com/o/nego";
   const assets = [{ thumbnail: `https://images.buffer.com/thumbnail/x?url=${encodeURIComponent(filmNego)}`, source: filmNego }];
@@ -649,7 +660,7 @@ async function tableau(navigateur, { etat }) {
   await fetch(`${SITE}/api/releve`);
   await page.reload();
   await page.getByText("La dernière lecture de Buffer a échoué").waitFor();
-  assert.equal(await page.locator(".couv").count(), 9);
+  assert.equal(await page.locator(".couv").count(), 10);
   assert.ok((await page.locator(".couv p").allInnerTexts()).includes("La lanterne rose"), "la panne d'un compte fait perdre le relevé de l'autre");
   assert.deepEqual(erreurs, [], "erreurs dans le navigateur");
   await contexte.close();

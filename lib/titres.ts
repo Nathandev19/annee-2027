@@ -16,6 +16,8 @@ const CLASSEMENTS: [RegExp, string][] = [
 const EPISODES: [RegExp, string][] = [
   [/^Dans ma ville, chaque enfant porte une lanterne/, "La lanterne de Malo"],
   [/^Dans ma ville, quand tu es amoureux, ta lanterne devient rose/, "La lanterne rose"],
+  [/^Dans ma ville, quand tu dois un pardon à quelqu'un, un caillou/, "Le caillou"],
+  [/^Si tu fais attendre quelqu'un ici, tu te figes/, "Cent douze jours"],
 ];
 
 export function titreVideo(texte: string): string {
