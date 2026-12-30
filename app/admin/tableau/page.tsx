@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Figtree, Gabarito } from "next/font/google";
+import { Geist } from "next/font/google";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { estAdmin } from "@/lib/admin";
@@ -16,8 +16,7 @@ export const metadata: Metadata = { title: "Mes projets", robots: { index: false
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const texte = Figtree({ subsets: ["latin"], weight: ["400", "600"], variable: "--t-texte" });
-const titre = Gabarito({ subsets: ["latin"], weight: ["500", "700"], variable: "--t-titre" });
+const texte = Geist({ subsets: ["latin"], variable: "--t-texte" });
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ refus?: string }> }) {
   const { refus } = await searchParams;
@@ -32,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     after(relever);
   }
   return (
-    <div className={`tdb ${texte.variable} ${titre.variable}`}>
+    <div className={`tdb ${texte.variable}`}>
       <Exclure />
       <Tableau projets={PROJETS} donnees={donnees} />
     </div>
