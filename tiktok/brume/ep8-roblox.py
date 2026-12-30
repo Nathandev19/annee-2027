@@ -59,13 +59,13 @@ Y0 = -34.0
 PL(0, 0, PLACE, J, CKC((0, (0.3, Y0 - 2.2, 0.52), (-0.06, Y0 + 0.9, 0.95)), (0.5, (0.24, Y0 - 2.75, 0.5), (-0.07, Y0 + 0.6, 1.0)), (1, (0.18, Y0 - 3.2, 0.62), (-0.08, Y0 + 0.2, 1.25)), f=20),
    [lp(E8 * 1.25, pos=suivi(-0.12, Y0 - 0.35, -0.02, Y0 - 1.75), lineaire=True, court=True, expr=[[0, "peur"], [0.5, "beant"]], bras=PEUR),
     tom(pos=[0.42, Y0 + 1.1], cap=180, z=K((0, 2.1), (0.36, 0.0), (1, 0.0)), jambes={"Left Leg": K((0, [44, 0, 0]), (0.36, [16, 0, 0])), "Right Leg": [-14, 0, 0]}, expr="sourire")],
-   props=[FONT, gp(0.0, Y0 + 0.3, 0.25, 0.28, 0.36, 22, 0.9)], mini=0.07, secousse=[0.36, 0.09])
+   props=[FONT, gp(0.0, Y0 + 0.3, 0.25, 0.13, 0.36, 34, 1.3)], mini=0.07, secousse=[0.36, 0.09])
 # 1 : son message reste « Vu » : Ben, en pleine rue, le regard sur son téléphone
 C1 = cam(0.0, -46.0, 180, d=3.6, az=8, h=4.4, vh=3.6, f=28, fs=0, d2=3.2)
 PL(0, 1, PLACE, J, C1, [ben(pos=st(0.0, -46.0), cap=180, main_d="telephone", bras=TELEPH, tete=BAS_TEL, expr=[[0, "espoir-bas"], [0.5, "triste"]]), marche(lea, 1.7, -42.0, "sourire", d=1.0)], props=[etiq(C1, "VU 20:02", 0.05, px=130, k=0.56, sy=0.84)])
 # 2 : et il rétrécit d'un coup
 f2 = fr(BORNES[0][2], T(0, "rétrécis"))
-PL(0, 2, PLACE, J, CK((0, (-0.35, -49.2, 4.3), (0.0, -46.0, 3.5)), (f2, (-0.35, -49.2, 4.3), (0.0, -46.0, 3.3)), (1, (-0.12, -47.3, 0.95), (0.0, -46.0, 0.5)), f=28), [ben(pos=st(0.0, -46.0), cap=180, au_sol=True, rebond=[f2, 1.0, 0.11], main_d="telephone", bras=PEUR, expr=[[0, "inquiet"], [f2, "beant"]], cligne=False)], props=[gp(0.0, -46.0 * M, 0.25, 0.6, f2, 16, 0.7)])
+PL(0, 2, PLACE, J, CK((0, (-0.35, -49.2, 4.3), (0.0, -46.0, 3.5)), (f2, (-0.35, -49.2, 4.3), (0.0, -46.0, 3.3)), (min(0.8, f2 + 0.36), (-0.12, -46.72, 0.62), (0.0, -46.0, 0.42)), (1, (-0.10, -46.64, 0.58), (0.0, -46.0, 0.42)), f=28), [ben(pos=st(0.0, -46.0), cap=180, au_sol=True, rebond=[f2, 1.0, 0.11], main_d="telephone", bras=PEUR, expr=[[0, "inquiet"], [f2, "beant"]], cligne=False)], props=[gp(0.0, -46.0 * M, 0.25, 0.13, f2, 20, 0.9)])
 
 # ================= 1 « Plus on t'ignore, plus tu es petit. »
 scene(1, ("plus", 1))
@@ -80,7 +80,7 @@ SHX, SHY = 0.9, -1.2; ZSH = 0.98
 SOUL = {"type": "chaussure", "pos": [SHX, SHY, 0.12], "cap": 75, "taille": 1.15, "couleur": ORANGE}
 C5 = CKC((0, (SHX - 0.5, SHY - 2.3, 1.75), (SHX, SHY, 1.15)), (1, (SHX - 0.35, SHY - 1.75, 1.62), (SHX, SHY, 1.22)), f=28)
 # 5 : une tête sort d'une basket
-PL(2, 0, GR, IJ, C5, [lou(echelle=E12 * 1.15, pos=[SHX, SHY], cap=185, z=K((0, 0.34), (0.2, 0.34), (0.36, ZSH), (1, ZSH)), expr=[[0, "endormi"], [0.42, "surpris"], [0.75, "sourire"]], bras={"Right Arm": salue(4), "Left Arm": [70, 0, 10]})], props=[SOUL, etiq(C5, "LOU, 10 ANS", 0.32, px=100, k=0.62, sy=0.84)], jour=True, mini=0.2)
+PL(2, 0, GR, IJ, C5, [lou(echelle=E12 * 1.15, pos=[SHX, SHY], cap=185, z=K((0, 0.42), (0.05, 0.42), (0.17, ZSH), (1, ZSH)), expr=[[0, "endormi"], [0.3, "surpris"], [0.75, "sourire"]], bras={"Right Arm": salue(4), "Left Arm": [70, 0, 10]})], props=[SOUL, etiq(C5, "LOU, 10 ANS", 0.2, px=100, k=0.62, sy=0.84)], jour=True, mini=0.2)
 # 6 : la chambre immense autour de la chaussure
 PL(2, 1, GR, IJ, CKC((0, (0.7, -4.4, 1.7), (0.8, -0.8, 1.3)), (1, (2.4, -7.6, 3.4), (0.0, 1.5, 3.4)), f=22), [lou(echelle=E12 * 1.15, pos=[SHX, SHY], cap=150, z=ZSH, expr="choc", tete=K((0, [0, 0, 40]), (0.5, [14, 0, 0]), (1, [10, 0, -40])), bras={"Left Arm": [70, 0, 10], "Right Arm": [70, 0, -10]})], props=[SOUL], jour=True)
 # 7 : il hurle, vu d'au-dessus de la chaussure
@@ -117,7 +117,7 @@ PL(5, 1, SAL, IJ, C14, [mam(main_d="index", expr=[[0, "concentre"], [0.6, "deter
 # 15 : c… co… cou… les heures passent
 C15 = CS((0.0, -4.4, 3.3), (0.0, 0.0, 3.0), (0.0, -3.9, 3.25), f=28)
 def vmam(s): return dict(titre="Papi", messages=[["Papi", "Coucou ma chérie !"]], clavier=True, saisie=s, px=92)
-PL(5, 2, SAL, IJ, C15, [], props=[tel([[0, vmam("c")], [0.36, vmam("co")], [0.7, vmam("cou")]], pos=(0.0, 0.0, 3.55), debout=84, taille=1.35, couleur="#c2185b", allume=[["o", 0.36, 0.5], ["u", 0.7, 0.84]]), heure(C15, "14:00", 0.0, fin=0.35), heure(C15, "15:30", 0.36, fin=0.69), heure(C15, "17:00", 0.7)])
+PL(5, 2, SAL, IJ, C15, [], props=[tel([[0, vmam("c")], [0.36, vmam("co")], [0.7, vmam("cou")]], pos=(0.0, 0.0, 3.55), debout=84, taille=1.35, couleur="#c2185b", allume=[["o", 0.36, 0.5], ["u", 0.7, 0.84]]), heure(C15, "14:00", 0.0, fin=0.35, D=2.6), heure(C15, "15:30", 0.36, fin=0.69, D=2.6), heure(C15, "17:00", 0.7, D=2.6)])
 # 16 : entre deux coussins, une main minuscule
 PX, PY, PZP = -1.86, 1.35, 2.02
 C16 = mc(PX, PY, 180, 0.14, d=5.2, az=-10, h=7.5, vh=3.6, f=28, z=PZP, d2=4.2)
@@ -204,7 +204,7 @@ PL(11, 1, PLACE, J, C39, [lp(E8, pos=[-0.05, Q0], cap=180, expr=[[0, "inquiet"],
 def tombe(f): return dict(pos=[0.35, Q0 + 1.35], cap=180, z=f, jambes={"Left Leg": [30, 0, 0], "Right Leg": [-10, 0, 0]}, expr="sourire")
 PL(11, 2, PLACE, J, mc(0.0, Q0, 180, E8, d=4.4, az=-10, h=8.5, vh=3.0, f=27, z=0.2, d2=3.8), [lp(E8, pos=[0.0, Q0], cap=180, expr=[[0, "curieux-h"], [0.5, "peur"]], tete=K((0, [0, 0, 0]), (0.5, [34, 0, 0])), cligne=False)], props=[{"type": "ombre", "pos": [-1.5, Q0 - 1.55, 2.6], "trajet": K((0, [-4.0, Q0 - 3.0, 2.6]), (0.45, [-1.6, Q0 - 1.6, 2.6]), (1, [-1.5, Q0 - 1.55, 2.6]))}], mini=E8)
 # 41 : la chaussure géante s'écrase à côté de lui
-PL(11, 3, PLACE, J, CKC((0, (-0.55, Q0 - 2.6, 0.45), (0.12, Q0 + 0.4, 1.5)), (0.4, (-0.55, Q0 - 2.6, 0.45), (0.12, Q0 + 0.4, 0.9)), (1, (-0.45, Q0 - 2.2, 0.42), (0.12, Q0 + 0.4, 0.85)), f=22), [lp(E8, pos=suivi(-0.1, Q0 - 0.2, -0.32, Q0 - 0.75), lineaire=True, court=True, expr="beant", bras=PEUR), tom(**tombe(K((0, 3.2), (0.4, 0.0), (1, 0.0))))], props=[FONT, gp(0.0, Q0 - 0.1, 0.25, 0.3, 0.4, 22, 0.9)], mini=0.06, secousse=[0.4, 0.08])
+PL(11, 3, PLACE, J, CKC((0, (-0.55, Q0 - 2.6, 0.45), (0.12, Q0 + 0.4, 1.5)), (0.4, (-0.55, Q0 - 2.6, 0.45), (0.12, Q0 + 0.4, 0.9)), (1, (-0.45, Q0 - 2.2, 0.42), (0.12, Q0 + 0.4, 0.85)), f=22), [lp(E8, pos=suivi(-0.1, Q0 - 0.2, -0.32, Q0 - 0.75), lineaire=True, court=True, expr="beant", bras=PEUR), tom(**tombe(K((0, 3.2), (0.4, 0.0), (1, 0.0))))], props=[FONT, gp(0.0, Q0 - 0.1, 0.25, 0.13, 0.4, 34, 1.3)], mini=0.06, secousse=[0.4, 0.08])
 # 42 : tout en haut : Tom
 PL(11, 4, PLACE, J, CKC((0, (-0.5, Q0 - 3.6, 0.5), (0.1, Q0 + 1.0, 1.6)), (1, (-0.5, Q0 - 3.9, 0.55), (0.2, Q0 + 1.4, 4.6)), f=22), [lp(E8 * 1.1, pos=[-0.3, Q0 - 1.5], cap=-12, expr="choc", tete=[30, 0, 0]), tom_sac(pos=[0.35, Q0 + 1.5], cap=182, expr="curieux-bas", tete=[-12, 0, 0])], props=[FONT], mini=0.06)
 # 43 : il se penche sur nous
@@ -249,7 +249,7 @@ PL(14, 0, MZ, J, C55, [tom_sac(pos=[0.0, -15.0], cap=0, expr="curieux"), pendu(e
 C56 = CS((0.55, -19.2, 3.2), (0.42, -16.7, 3.15), (0.5, -18.5, 3.25), f=29)
 PL(14, 1, MZ, J, C56, [tom_sac(pos=[0.0, -15.0], cap=0), pendu(e=K((0, 0.07), (0.3, 0.07), (0.55, 0.036), (1, 0.036)), expr=[[0, "inquiet"], [0.4, "beant"]], bras=PEUR)], props=[cmt(C56, 3, 0.3)], mini=0.3)
 # 57 : le grand saut
-PL(14, 2, MZ, J, CKC((0, (0.9, -18.3, 2.5), (0.42, -16.9, 2.3)), (1, (0.8, -18.3, 0.75), (0.42, -16.9, 0.5)), f=28), [tom_sac(pos=[0.0, -15.0], cap=0), lou(echelle=0.036, pos=[0.42, -17.0], cap=180, z=K((0, 2.6), (0.12, 2.65), (0.75, 0.24), (1, 0.24)), expr="beant", bras=JOIE, tete=[-10, 0, 0])], props=[gp(0.42, -17.0, 0.26, 0.12, 0.72, 16, 0.8)], mini=0.036)
+PL(14, 2, MZ, J, CKC((0, (0.9, -18.3, 2.5), (0.42, -16.9, 2.3)), (1, (0.8, -18.3, 0.75), (0.42, -16.9, 0.5)), f=28), [tom_sac(pos=[0.0, -15.0], cap=0), lou(echelle=0.036, pos=[0.42, -17.0], cap=180, z=K((0, 2.6), (0.12, 2.65), (0.75, 0.24), (1, 0.24)), expr="beant", bras=JOIE, tete=[-10, 0, 0])], props=[gp(0.42, -17.0, 0.26, 0.055, 0.72, 20, 0.9)], mini=0.036)
 # 58 : la porte, immense
 PL(14, 3, MZ, J, CKC((0, (0.5, -4.6, 0.5), (0.1, 0.0, 2.2)), (1, (0.4, -4.1, 0.5), (0.1, 0.0, 2.0)), f=20), [lou(echelle=0.036, pos=suivi(0.3, -3.7, 0.26, -2.5), z=0.36, lineaire=True, court=True, expr="determine")], mini=0.036)
 # 59 : la lumière sous la porte

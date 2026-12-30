@@ -475,6 +475,8 @@ def poser_plan(p, t):
         ec = interp(d.get('echelle', 1.0), f)
         if 'rebond' in d:   # "rebond": [frac, avant, après] : change de taille d'un coup avec un petit dépassement élastique (0,35 s)
             f0, e0, e1 = d['rebond']; u = (f - f0) * (p['t1'] - p['t0']) / 0.35; ec = e0 if u <= 0 else e1 if u >= 1 else e0 + (e1 - e0) * (1 - math.exp(-5 * u) * math.cos(9 * u))
+            if e1 < e0:   # on rétrécit : en rapport de tailles (sinon le dépassement passe sous zéro et il disparaît), en 5 images environ puis petit rebond
+                u = (f - f0) * (p['t1'] - p['t0']) / 0.6; ec = e0 if u <= 0 else e1 if u >= 1.4 else e0 * (e1 / e0) ** (1 - math.exp(-4 * u) * math.cos(6 * u))
         R.poser(Pj, x, y, cap, max(1e-3, ec)); Pj['_xyc'] = (x, y, cap)
         if d.get('couche'): Pj['root'].rotation_euler = (math.radians(90), 0, math.radians(cap)); Pj['root'].location = (x, y, d['couche'])
         R.changer_visage(Pj, expression(d, visage_f, visage_t))   # le visage d'une statue peut encore changer par paliers (Tom qui rigole)
