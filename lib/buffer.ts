@@ -21,6 +21,9 @@ type Post = {
   metricsUpdatedAt: string | null;
 };
 
+// Pour une vidéo envoyée par Buffer, la source est le fichier : seule une page publique sert de lien.
+const PAGE_PUBLIQUE = /^https:\/\/(www\.tiktok\.com|(www\.)?youtube\.com|youtu\.be)\//;
+
 async function demander<T>(cle: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch(ADRESSE(), {
     method: "POST",
@@ -85,7 +88,7 @@ async function lireCompte(cle: string, maintenant: string, lu: Lu) {
           reseau: p.channelService,
           texte: p.text ?? "",
           vignette: media?.thumbnail ?? null,
-          lien: media?.source?.startsWith("https://www.tiktok.com/") ? media.source : null,
+          lien: media?.source && PAGE_PUBLIQUE.test(media.source) ? media.source : null,
           statut,
           date,
           maj_le: maintenant,

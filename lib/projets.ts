@@ -26,7 +26,7 @@ export const PROJETS: Projet[] = [
     teinte: "#c39a82",
     icone: "/tableau/brumeville-icone.jpg",
     image: "/tableau/brumeville.jpg",
-    canaux: ["brumeville.fr"],
+    canaux: ["brumeville.fr", "Brumeville"], // TikTok, YouTube
     site: false,
   },
   {
