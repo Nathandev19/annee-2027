@@ -283,7 +283,30 @@ scene(25, "C'est…")
 PL(25, 0, PONT, NUITP, camS(0.0, 0.2, 180, d=4.6, az=5, h=4.7, vh=4.0, f=27, fs=0, d2=4.0), [zd(pos=[-1.8, 0.2], cap=-138, expr=[[0, "timide"], [0.5, "ebloui"]], penche=5), ln(pos=[1.8, 0.2], cap=138, expr=[[0, "timide"], [0.5, "ebloui"]], penche=5)], props=[NP] + LAMP)
 PL(25, 1, PONT, NUITP, camS(0.0, 0.2, 180, d=3.7, az=0, h=4.7, vh=4.1, f=28, fs=0, d2=3.3), [zd(pos=[-1.55, 0.2], cap=-146, parle=True, expr=[[0, "espoir"], [0.6, "beant"]], cligne=False), ln(pos=[1.55, 0.2], cap=146, parle=True, expr=[[0, "espoir"], [0.6, "beant"]], cligne=False)], props=[NP] + LAMP)
 
-SONS, TRANSITIONS = [], []
+def SO(i, frac, son, niveau=-27, ton=0):
+    d = dict(plan=i, frac=frac, son=son, niveau=niveau); av = {"bulle": 0.12, "bulle2": 0.05}.get(son)   # ces deux sons ont leur sommet après le début
+    if ton: d["ton"] = ton
+    if av: d["avance"] = av
+    return d
+# motif de l'épisode : « clac » + « etiquette » = un papier se colle, « tinte2 » = l'heure, « scintille2 » = un papier se décroche, « question2 » = le papier blanc
+SONS = [SO(0, 0.05, "souffle3", -29), SO(0, 0.6, "clac", -29, 3), SO(0, 0.86, "clac", -28, 1), SO(1, 0.25, "souffle4", -29.5, 2), SO(2, f2, "clac", -27), SO(2, min(0.95, f2 + 0.08), "etiquette", -28, 2),
+        SO(3, 0.4, "rires", -29.5), SO(4, 0.3, "question2", -29), SO(5, 0.45, "coeur2", -29.5), SO(7, 0.5, "question2", -29.5, 2), SO(8, f8, "bong", -26.5, 4),
+        SO(9, 0.4, "clin2", -28.5), SO(10, 0.45, "clac", -26.5, -1), SO(11, 0.55, "oups2", -28.5), SO(12, f12, "rebond", -28, 3),
+        SO(13, 0.2, "souffle3", -29.5), SO(14, 0.4, "oups2", -28.5, 2), SO(15, 0.1, "tinte2", -28, -3), SO(15, 0.55, "froisse", -28), SO(16, 0.02, "bong", -26.5, -5), SO(16, 0.4, "oups2", -29, -2),
+        SO(18, 0.05, "etiquette", -28), SO(19, f18, "clin2", -28), SO(20, 0.3, "question2", -29.5), SO(21, 0.4, "lueur_douce", -30), SO(22, 0.35, "question2", -28, -3), SO(24, 0.08, "bulle", -28, 2),
+        SO(25, 0.4, "clac", -27, 1), SO(25, 0.55, "oups2", -28.5), SO(26, 0.05, "tinte2", -28), SO(27, 0.7, "oh", -29), SO(28, 0.1, "rebond", -29.5, 4), SO(28, 0.55, "rebond", -29.5, 4), SO(29, 0.05, "etiquette", -28, -2), SO(29, 0.4, "rebond", -29.5, 5), SO(30, 0.6, "oups2", -29, -2),
+        SO(31, 0.05, "tinte2", -28, 2), SO(32, 0.4, "question2", -29.5, 1), SO(33, 0.45, "scintille2", -29), SO(34, 0.1, "oh", -28.5), SO(35, 0.55, "question2", -29.5, -2),
+        SO(36, 0.05, "tinte2", -28, 4), SO(36, 0.4, "sifflote", -29.5), SO(38, 0.55, "oh", -29.5, -2), SO(39, 0.14, "souffle4", -30), SO(39, 0.24, "bulle2", -30), SO(39, 0.33, "bulle2", -30, -2),
+        SO(40, 0.5, "clin2", -28.5), SO(41, 0.25, "rebond", -29.5, 2), SO(41, 0.7, "rebond", -29.5, 3), SO(42, 0.45, "oups2", -28.5), SO(43, 0.2, "bulle", -28), SO(44, 0.55, "oups2", -28, -3),
+        SO(45, 0.2, "tinte2", -28), SO(46, 0.3, "souffle3", -29.5, -3), SO(47, 0.3, "question2", -30), SO(48, 0.2, "question2", -29.5, 2), SO(49, 0.4, "clin2", -28, -3), SO(50, 0.3, "bulle", -28, -3),
+        SO(51, 0.3, "etiquette", -28.5, 3), SO(53, 0.08, "bulle", -28, -3), SO(54, 0.05, "etiquette", -28, -3), SO(55, 0.1, "souffle4", -28.5), SO(55, f52, "eclosion2", -26.5, -5), SO(55, min(0.95, f52 + 0.04), "bloop", -26, -4),
+        SO(56, 0.2, "bloop", -28, 1), SO(56, 0.65, "question2", -29, -3), SO(57, 0.02, "etiquette", -27.5, 2), SO(57, 0.35, "rires", -29), SO(58, 0.45, "clin2", -29), SO(59, 0.35, "lueur_douce", -30), SO(60, 0.3, "oups2", -29, -2),
+        SO(61, 0.55, "clin2", -28.5), SO(62, 0.2, "oh", -29.5, -2), SO(63, 0.5, "coeur2", -30), SO(64, 0.1, "bulle", -28, 2), SO(65, 0.15, "souffle3", -28.5), SO(65, f61, "bloop", -26, -4), SO(66, f62, "scintille2", -27), SO(66, min(0.95, f62 + 0.2), "coeur2", -28.5),
+        SO(67, 0.25, "tinte2", -28, 2), SO(69, 0.3, "froisse", -29.5), SO(70, 0.6, "question2", -29.5), SO(71, 0.5, "oups2", -29.5), SO(72, 0.05, "bulle", -28, 4), SO(73, 0.4, "bulle", -28), SO(74, 0.1, "souffle4", -28.5),
+        SO(75, 0.15, "tinte2", -28, -3), SO(76, 0.55, "oh", -30), SO(78, 0.4, "question2", -29.5, -2), SO(79, 0.3, "souffle3", -30), SO(81, 0.3, "question2", -29.5), SO(82, 0.55, "clin2", -29),
+        SO(83, 0.28, "souffle4", -29), SO(84, 0.7, "oh", -28.5), SO(86, 0.12, "lueur2", -27), SO(86, 0.55, "coeur2", -28), SO(87, 0.4, "clin2", -29, 2), SO(88, 0.3, "coeur2", -28.5, 2),
+        SO(89, 0.1, "bong", -26.5, -3), SO(91, 0.5, "coeur2", -30), SO(92, 0.4, "question2", -29.5, 3), SO(93, 0.1, "bulle", -28, 2), SO(94, 0.3, "coeur2", -28.5, 3), SO(95, 0.75, "clac", -25.5, 2)]
+TRANSITIONS = [dict(scene=s_, son="souffle3" if k % 2 == 0 else "souffle4", niveau=-30) for k, s_ in enumerate((2, 5, 7, 10, 13, 17, 19, 23))]
 if __name__ == '__main__':
     json.dump({"plans": plans, "sons": SONS, "ambiances": [], "transitions": TRANSITIONS, "soustitres": {"y": 0.56, "taille": 132}, "motsCles": []}, open(out, 'w'), ensure_ascii=False)
     d = sorted(p['poids'] for p in plans); print(len(plans), 'plans, médiane', round(d[len(d) // 2], 2), 's, min', round(d[0], 2), 'max', round(d[-1], 2), {l: sum(p['lieu'] == l for p in plans) for l in {p['lieu'] for p in plans}})
