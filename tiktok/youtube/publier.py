@@ -5,7 +5,9 @@
     publier.py --video ep.mp4 --titre "..." --description texte.txt                    (reste privée)
     publier.py --video ep.mp4 --titre "..." --description texte.txt --le 2027-01-02T12:30+01:00
     publier.py --video ep.mp4 --titre "..." --description texte.txt --publique
-    publier.py --etat IDVIDEO
+    publier.py --etat IDVIDEO [--miniature image.jpg]
+
+--miniature s'ajoute aussi à un envoi.
 
 Les accès viennent des variables YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET et
 YOUTUBE_REFRESH_TOKEN. Ce dépôt est public : ne jamais les écrire ici.
@@ -147,6 +149,22 @@ def envoyer(a, acces, publication):
                 sys.exit(f"Envoi refusé en cours de route ({code}) : {erreur(rep)}")
 
 
+def miniature(ident, chemin, acces):
+    # Pour un Short, YouTube n'accepte la miniature qu'une fois la vidéo traitée.
+    with open(chemin, "rb") as f:
+        image = f.read()
+    genre = "image/png" if image.startswith(b"\x89PNG") else "image/jpeg"
+    for _ in range(20):
+        items = lire("videos", {"part": "status", "id": ident}, acces)
+        if items and items[0]["status"].get("uploadStatus") == "processed":
+            break
+        time.sleep(20)
+    code, _, rep = requete("POST", f"{API}/upload/youtube/v3/thumbnails/set?uploadType=media&videoId={ident}", image,
+                           {"Authorization": f"Bearer {acces}", "Content-Type": genre})
+    # La vidéo est déjà en ligne : on signale l'échec sans arrêter, pour ne jamais la renvoyer.
+    print("Miniature en place." if code == 200 else f"MINIATURE REFUSÉE ({code}) : {erreur(rep)}")
+
+
 def etat(ident, acces):
     items = lire("videos", {"part": "snippet,status,processingDetails", "id": ident}, acces)
     if not items:
@@ -166,6 +184,7 @@ def main():
     p.add_argument("--video")
     p.add_argument("--titre")
     p.add_argument("--description", help="fichier texte")
+    p.add_argument("--miniature", help="image JPG ou PNG")
     p.add_argument("--contenu-ia", action="store_true", help="déclarer un contenu réaliste modifié ou généré")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--le")
@@ -176,13 +195,19 @@ def main():
             p.error("--video, --titre et --description sont nécessaires")
         if len(a.titre) > 100 or "<" in a.titre or ">" in a.titre:
             p.error("titre : 100 caractères au plus, sans < ni >")
+    for chemin in (a.video, a.description, a.miniature):
+        if chemin and not os.path.isfile(chemin):
+            p.error(f"fichier introuvable : {chemin}")
     publication = heure(a.le) if a.le else None
     acces = jeton()
     verifier_chaine(acces)
-    if a.etat:
-        etat(a.etat, acces)
-    elif not a.verifier:
-        etat(envoyer(a, acces, publication), acces)
+    if a.verifier:
+        return
+    ident = a.etat or envoyer(a, acces, publication)
+    print("Vidéo :", ident, flush=True)
+    if a.miniature:
+        miniature(ident, a.miniature, acces)
+    etat(ident, acces)
 
 
 if __name__ == "__main__":

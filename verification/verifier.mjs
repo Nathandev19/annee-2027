@@ -388,6 +388,9 @@ async function pagesPubliques() {
     return r.text();
   };
   const [accueil, signe, exemple, cgv] = await Promise.all(["/", "/?signe=scorpion", "/exemple", "/cgv", "/mentions-legales"].map(lire));
+  // Google coupe la publication sur YouTube si ces deux pages disparaissent.
+  assert.match(await lire("/brumeville"), /Brumeville Publication/);
+  assert.match(await lire("/brumeville/confidentialite"), /API YouTube/);
   assert.match(accueil, /Divertissement fondé sur l(&#x27;|')astrologie/, "la mention divertissement manque sur l'accueil");
   assert.match(accueil, /6,99 €/);
   assert.match(signe, /Scorpion<\/span>, quel est ton mois de l(&#x27;|')amour en 2027/);
