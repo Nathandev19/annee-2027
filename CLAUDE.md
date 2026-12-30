@@ -50,6 +50,7 @@ Ce fichier dit ce qu'il faut savoir pour décider sans redemander à Nathan. S'i
 | Relevé quotidien des vues dans Buffer | `lib/buffer.ts`, `app/api/releve/`, horaire dans `vercel.json` |
 | Tables de la base | `supabase/schema.sql` |
 | Vérification avant livraison | `verification/` |
+| Pages exigées par Google pour publier sur la chaîne YouTube Brumeville (sans lien avec le produit) | `app/brumeville/`, outil d'envoi dans `tiktok/youtube/publier.py` |
 | Images et vidéos TikTok | `tiktok/` (indépendant du site) |
 
 ## Conventions du code
