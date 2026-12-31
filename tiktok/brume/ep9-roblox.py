@@ -170,7 +170,7 @@ scene(12, "Il", "Plonger", "Un", ("J'ai", 1))
 PL(12, 0, PLACE, J, cam(0.0, -9.3, 180, d=4.5, az=4, h=4.4, vh=3.7, f=26, fs=0, d2=4.2), [ll(main_d="sac_billes", expr="triste", bras={"Right Arm": [80, 0, 0]}), tt(expr="joie", bras={"Right Arm": [70, 0, 0], "Left Arm": [70, 0, 0]})], props=[FONT])
 PL(12, 1, PLACE, J, CT(2.9, 2.6, 10), [tt(cap=-168, main_d="sac_billes", parle=True, expr="malicieux", bras={"Right Arm": [70, 0, 20], "Left Arm": K((0, [20, 0, 0]), (0.5, [70, 0, 0]), (1, [40, 0, 0]))})], props=[FONT])
 C51 = C((0.4, -15.0, 5.6), (0.0, -8.6, 4.0), (0.3, -14.4, 5.6), f=26)
-PL(12, 2, PLACE, J, C51, [lou(pos=st(0.75, -9.4), cap=160, expr=[[0, "surpris"], [0.4, "choc"]]), tom(pos=st(-0.7, -9.6), cap=-150, main_d="sac_billes", parle=True, expr="malicieux", bras={"Left Arm": [10, 0, 0], "Right Arm": [40, 0, 0]})], props=[FONT, dit(C51, "Plonger dans la fontaine.", 0.03, sy=0.86, D=8.0, px=84, larg=0.86)])
+PL(12, 2, PLACE, J, C51, [lou(pos=st(0.75, -9.4), cap=160, expr=[[0, "surpris"], [0.4, "choc"]]), tom(pos=st(-0.7, -9.6), cap=-150, main_d="sac_billes", parle=True, expr="malicieux", bras={"Left Arm": [10, 0, 0], "Right Arm": [68, 0, 0]})], props=[FONT, dit(C51, "Plonger dans la fontaine.", 0.03, sy=0.86, D=8.0, px=84, larg=0.86)])
 C51b = cam(0.0, -9.0, 180, d=2.9, az=8, h=4.7, vh=4.1, f=29, fs=0, d2=2.5)
 PL(12, 3, PLACE, J, C51b, [lou(pos=st(0.0, -9.0), cap=180, expr=[[0, "peur"], [0.5, "gene"]], tete=K((0, [0, 0, -6]), (0.25, [0, 0, 6]), (0.5, [0, 0, -6]), (0.75, [0, 0, 6]), (1, [0, 0, -6])), bras=CROISE)], props=[FONT, etiq(C51b, "- 3 °C", 0.05, fond="#1f6fb5", px=150, k=0.46, sy=0.86), neige(0, -30, (18, 20, 14), 90)])
 FX, FY = 1.3, -5.4 * M - 2.3; f52 = 0.6

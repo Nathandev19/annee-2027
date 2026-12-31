@@ -95,7 +95,14 @@ def fourchette(Pj, q):
     for k in range(5): _sphere(f'{R.name}_e{k}', 0.3, (0.18 * math.cos(k * 1.3), 1.3 + 0.16 * math.sin(k * 1.3), 0.12 * (k % 3)), v, (1, 1, 0.75), R, 10)
     return R
 def sac_billes(Pj, q):
-    R = _main(Pj, q, -1.2); m = mat('sac_billes', hexc('#8e63c7'), 0.9, grain=0.08, noise_scale=6); _sphere(R.name + '_s', 0.72, (0, 0.2, -0.55), m, (1, 1, 1.05), R, 20); cylindre(R.name + '_c', 0.2, 0.4, (0, 0.2, 0.2), m, 14, r2=0.42, parent=R); cylindre(R.name + '_l', 0.24, 0.1, (0, 0.2, 0.08), mat('lien_or', hexc('#f2c230'), 0.6), 14, parent=R); return R
+    """Sac ouvert qui déborde de billes, droit quand le bras est à l'horizontale devant (x = 75) ; un sac fermé se lisait comme un ballon."""
+    R = _main(Pj, q, -1.2); R.rotation_euler = (math.radians(-75), 0, 0); V = _vide(R.name + '_v', (0, 0.42, 0.05), parent=R); n = V.name
+    m = mat('sac_billes', hexc('#a9743f'), 0.95, grain=0.1, noise_scale=6); cylindre(n + '_f', 0.52, 0.34, (0, 0, -0.42), m, 24, r2=0.68, parent=V); cylindre(n + '_c', 0.68, 0.42, (0, 0, -0.05), m, 24, r2=0.6, parent=V)
+    cylindre(n + '_l', 0.63, 0.1, (0, 0, 0.14), mat('lien_or', hexc('#f2c230'), 0.6), 24, parent=V); cylindre(n + '_r', 0.62, 0.14, (0, 0, 0.25), m, 24, r2=0.74, parent=V)
+    coul = [mat(f'bille_{c}', hexc('#' + c), 0.12, spec=0.8) for c in ('e23b3b', '2f7de0', 'f5c518', '2fae5b', 'f07ab5', '35c4d0', 'ff8a2a')]; k = 0
+    for nb, r, z in ((9, 0.5, 0.36), (6, 0.31, 0.55), (3, 0.13, 0.72)):
+        for a in range(nb): t = a * 2 * math.pi / nb + z * 3; _sphere(f'{n}_b{k}', 0.185, (r * math.cos(t), r * math.sin(t), z), coul[(k * 3 + nb) % 7], parent=V, seg=14); k += 1
+    return R
 OBJETS = {'croissant': croissant, 'bol': bol, 'perceuse': perceuse, 'fourchette': fourchette, 'sac_billes': sac_billes}
 
 
