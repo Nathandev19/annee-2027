@@ -47,11 +47,11 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
     const signature = Stripe.webhooks.generateTestHeaderString({ payload: corps, secret: secretWebhook });
     return fetch(`${site}/api/stripe-webhook`, { method: "POST", headers: { "stripe-signature": signature }, body: corps });
   }
-  function payer(id) {
+  function payer(id, emailSaisi) {
     const s = etat.sessions.get(id);
     s.payment_status = "paid";
     s.status = "complete";
-    s.customer_details = { email: s.customer_email };
+    s.customer_details = { email: emailSaisi || s.customer_email };
     return envoyerWebhook(id);
   }
 
@@ -171,10 +171,10 @@ export async function demarrerFauxServices({ port, site, secretWebhook }) {
       if (paiement) {
         const s = etat.sessions.get(paiement[1]);
         if (req.method === "POST") {
-          await payer(s.id);
+          await payer(s.id, new URLSearchParams(corps).get("email"));
           return aller(s.success_url.replace("{CHECKOUT_SESSION_ID}", s.id));
         }
-        return page(`<h1>Faux Stripe</h1><p id="montant">${s.amount_total}</p><form method="post"><button>Payer</button></form><a href="${s.cancel_url}">Annuler</a>`);
+        return page(`<h1>Faux Stripe</h1><p id="montant">${s.amount_total}</p><form method="post"><input name="email" value="${s.customer_email ?? ""}"><button>Payer</button></form><a href="${s.cancel_url}">Annuler</a>`);
       }
       let rep;
       if (u.pathname.startsWith("/v1/checkout/")) rep = stripe(req, u.pathname, corps);

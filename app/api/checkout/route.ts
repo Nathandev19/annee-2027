@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const attente = Object.hasOwn(ATTENTES, attenteBrute) ? attenteBrute : "";
   const approche = Object.hasOwn(APPROCHES, approcheBrute) ? approcheBrute : "";
 
-  if (!prenom || !email.includes("@") || !accord) {
+  if (!prenom || !accord) {
     return NextResponse.redirect(`${SITE_URL}/?erreur=formulaire`, 303);
   }
   let profil;
@@ -33,7 +33,8 @@ export async function POST(req: Request) {
 
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
-    customer_email: email,
+    // Sans adresse valide, Stripe la demande sur sa page de paiement.
+    customer_email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : undefined,
     locale: "fr",
     line_items: [
       {

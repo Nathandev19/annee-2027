@@ -204,13 +204,20 @@ async function faireLeQuiz(page, prenom) {
 
 async function commander(page, email) {
   const offre = page.locator("#commande");
-  await offre.locator("input[name=email]").fill(email);
-  await offre.locator("input[name=accord]").check();
-  const bouton = offre.getByRole("button", { name: /Découvrir mon jour/ });
+  const ouvrir = offre.getByRole("button", { name: /Découvrir mes dates/ });
+  if (await ouvrir.count()) {
+    assert.match(await ouvrir.innerText(), /6,99\s€/, "le prix affiché n'est pas 6,99 €");
+    await ouvrir.click();
+  }
+  const accord = offre.locator("input[name=accord]");
+  assert.equal(await accord.isChecked(), false, "la case doit être décochée par défaut");
+  await accord.check();
+  const bouton = offre.getByRole("button", { name: /Payer/ });
   assert.match(await bouton.innerText(), /6,99\s€/, "le prix affiché n'est pas 6,99 €");
   await bouton.click();
   await page.getByRole("heading", { name: "Faux Stripe" }).waitFor();
   assert.equal(await page.locator("#montant").innerText(), String(PRIX), "le montant envoyé à Stripe n'est pas le prix affiché");
+  await page.locator("input[name=email]").fill(email); // l'adresse se donne chez Stripe
 }
 
 async function achatComplet(navigateur, { etat }) {
@@ -220,11 +227,15 @@ async function achatComplet(navigateur, { etat }) {
   assert.equal((await page.locator(".resultat .carte-nom-mois").innerText()).toLowerCase(), "mai");
   assert.match(await page.locator(".resultat").innerText(), /Tu attends un signe de l'autre/, "la réponse du quiz n'est pas reprise");
   assert.match(await page.locator("#commande").innerText(), /provoquer une rencontre/, "l'offre ne répond pas à l'attente");
-  const cache = await page.locator(".jour-cache").innerText();
-  assert.match(cache, /\?\?\s*mai/, "le jour vendu doit être annoncé dans le mois du rapport");
-  assert.doesNotMatch(cache, /\d/, "le jour vendu est montré avant l'achat");
+  assert.match(await page.locator(".dates-cachees .cle").innerText(), /\?\?\s*mai/, "le jour vendu doit être annoncé dans le mois du rapport");
+  assert.equal(await page.locator(".dates-cachees li").count(), 5);
+  assert.deepEqual((await page.locator(".dates-cachees").innerText()).match(/\d+/g), ["14"], "seul l'anniversaire se montre avant l'achat");
   const ecrans = await page.evaluate(() => (document.querySelector("#commande").getBoundingClientRect().top - document.querySelector(".resultat").getBoundingClientRect().top) / innerHeight);
   assert.ok(ecrans < 1.6, `l'offre est à ${ecrans.toFixed(1)} écrans du haut de l'aperçu`);
+  // Le prix et le bouton doivent tenir sur le même écran que le début de l'offre, sans formulaire avant eux.
+  const bas = await page.evaluate(() => (document.querySelector("#achat .bouton").getBoundingClientRect().bottom - document.querySelector("#commande").getBoundingClientRect().top) / innerHeight);
+  assert.ok(bas < 1, `le bouton d'achat finit à ${bas.toFixed(2)} écran du début de l'offre`);
+  assert.equal(await page.locator("#achat input:visible").count(), 0, "un champ est demandé avant l'appui sur le bouton");
   const longueur = await page.evaluate(() => document.querySelector(".resultat").offsetHeight / innerHeight);
   assert.ok(longueur < 5.6, `l'aperçu fait ${longueur.toFixed(1)} écrans`);
   assert.equal(await page.locator(".barre-achat").count(), 0, "la barre d'achat apparaît avant l'offre");
@@ -235,8 +246,10 @@ async function achatComplet(navigateur, { etat }) {
   await page.locator("#cadeau").scrollIntoViewIfNeeded();
   await page.locator(".barre-achat").waitFor({ state: "detached" });
   // Bouton touché trop tôt : la personne voit ce qui manque.
-  await page.locator("#commande button[type=submit]").click();
-  await page.getByText("Il manque ton email").waitFor();
+  await page.locator("#commande").getByRole("button", { name: /Découvrir mes dates/ }).click();
+  await page.locator("#commande").getByRole("button", { name: /Payer/ }).click();
+  await page.getByText("Coche la case pour continuer").waitFor();
+  await page.locator("#commande").screenshot({ path: path.join(CAPTURES, "1-commande.png") });
   await commander(page, "zoe@exemple.test");
   await page.getByRole("button", { name: "Payer" }).click();
   await page.getByRole("heading", { name: "Ton rapport s'écrit" }).waitFor();
@@ -316,7 +329,7 @@ async function cadeau(navigateur, { etat }) {
   const vieux = await ouvrir(navigateur);
   await vieux.page.goto(`${SITE}/#offre=${Buffer.from(JSON.stringify(["Lou", "2001-03-14", "argent", "couple", ""])).toString("base64url")}`);
   await vieux.page.getByRole("heading", { name: "Lou, voici ton mois de l'amour" }).waitFor();
-  assert.match(await vieux.page.locator(".jour-cache").innerText(), /mars/);
+  assert.match(await vieux.page.locator(".dates-cachees .cle").innerText(), /mars/);
   await vieux.contexte.close();
 
   // Signe inconnu : la date le révèle. En couple, les questions changent.
@@ -409,7 +422,8 @@ const generer = (sessionId) =>
 
 async function refus(faux) {
   assert.match((await creerCommande(faux, "Refus", { accord: "" })).ou, /erreur=formulaire/);
-  assert.match((await creerCommande(faux, "Refus", { email: "" })).ou, /erreur=formulaire/);
+  const sansEmail = await creerCommande(faux, "Sansemail", { email: "pas-une-adresse" });
+  assert.ok(sansEmail.session && !sansEmail.session.customer_email, "une adresse mal écrite doit être redemandée par Stripe");
   assert.match((await creerCommande(faux, "Refus", { date_naissance: "2001-02-31" })).ou, /erreur=date/);
   const { session } = await creerCommande(faux, "Impayé");
   assert.equal((await generer(session.id)).statut, "non_paye", "un rapport est livré sans paiement");
@@ -455,13 +469,14 @@ async function suivi({ etat }) {
     envoyer("vrai", vraiSite),
     envoyer("vrai-portrait", vraiSite, "portrait"),
     envoyer("vrai-offre", vraiSite, "offre"),
+    envoyer("vrai-prix", vraiSite, "prix"),
     envoyer("ailleurs", { origin: "https://autre.exemple" }),
     envoyer("equipe", { ...vraiSite, cookie: "annee2027-exclu=1" }),
     envoyer("robot", { ...vraiSite, "user-agent": "HeadlessChrome" }),
     envoyer("inconnue", vraiSite, "etape-inventee"),
   ]);
-  const vus = etat.tables.evenements.filter((e) => ["vrai", "vrai-portrait", "vrai-offre", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
-  assert.deepEqual(vus.map((e) => e.visiteur).sort(), ["vrai", "vrai-offre", "vrai-portrait"]);
+  const vus = etat.tables.evenements.filter((e) => ["vrai", "vrai-portrait", "vrai-offre", "vrai-prix", "ailleurs", "equipe", "robot", "inconnue"].includes(e.visiteur));
+  assert.deepEqual(vus.map((e) => e.visiteur).sort(), ["vrai", "vrai-offre", "vrai-portrait", "vrai-prix"]);
 }
 
 async function admin(navigateur) {

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { APPROCHES, Approche, ATTENTES, Attente, ENVIES, Envie, GLYPHES, moisCle, moisCleCalcule, moisDe2027, profilDepuis, Profil, QUESTIONS_AMOUR, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
+import { APPROCHES, Approche, ATTENTES, Attente, datesCles, ENVIES, Envie, GLYPHES, moisCle, moisCleCalcule, moisDe2027, profilDepuis, Profil, QUESTIONS_AMOUR, SENS_ANNEE, SITUATIONS, Situation } from "@/lib/astro";
 import { EXTRAIT_DATE, FACON_D_AIMER, lectureMoisCle, promesses } from "@/lib/lectures";
 import { lireAncre } from "@/lib/lien-offre";
 import { PORTRAITS } from "@/lib/portraits";
@@ -316,6 +316,13 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   }, []);
   const [email, setEmail] = useState("");
   const [manque, setManque] = useState("");
+  // Le bouton d'achat vient avant toute formalité : la case à cocher n'apparaît qu'après l'appui.
+  const [commande, setCommande] = useState(!!annule || !!erreur);
+  function ouvrirCommande() {
+    suivre("bouton");
+    setCommande(true);
+  }
+  const prixInsecable = prix.replace(" ", "\u00a0");
   const envie: Envie = etat.envie ?? "amour";
   const { moisDe } = ENVIES[envie];
   const cle = moisCle(profil.dateNaissance, envie);
@@ -333,12 +340,15 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
     let vue = false;
     const mesurer = () => {
       const o = offre.getBoundingClientRect();
+      const achat = document.getElementById("achat")!.getBoundingClientRect();
       const c = cadeau.getBoundingClientRect();
       if (!vue && o.top < innerHeight - o.height * 0.2 && o.bottom > o.height * 0.2) {
         vue = true;
         suivre("offre");
       }
-      setBarre(o.bottom < o.height * 0.2 && c.top > innerHeight - c.height * 0.2);
+      // Compté à part : le haut de l'offre peut être vu sans que le prix le soit.
+      if (achat.top >= 0 && achat.top < innerHeight - 60) suivre("prix");
+      setBarre(achat.bottom < 0 && c.top > innerHeight - c.height * 0.2);
     };
     mesurer();
     addEventListener("scroll", mesurer, { passive: true });
@@ -361,22 +371,25 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
 
       <div id="commande" className="offre">
         <h3>{profil.prenom}, un jour ressort dans ton {moisDe}</h3>
-        <p className="jour-cache"><Cadenas /> <span aria-hidden>??</span> {cle}</p>
-        <p>Ton rapport te donne ce jour, quoi en faire, et tes 4 autres dates clés. Dans celui de Léa (exemple)&nbsp;:</p>
-        <blockquote className="extrait-date">«&nbsp;{EXTRAIT_DATE[envie === "argent" ? "argent" : "amour"]}&nbsp;»</blockquote>
-        <p className="etiquette">Aussi dans ton rapport</p>
-        <ul className="inclus">
-          {promesses(envie, etat.situation, cle, etat.attente).filter((t) => !t.startsWith("Le jour à retenir")).map((t) => <li key={t}>{t}</li>)}
+        <ul className="dates-cachees">
+          {datesCles(profil.dateNaissance, envie).map((d) => (
+            <li key={d.date} className={d.raison === "cle" ? "cle" : undefined}>
+              {/* Son anniversaire, la personne le connaît : le cacher ferait passer les autres jours pour un faux secret. */}
+              <span>{d.raison === "anniversaire" ? d.date : <><span aria-hidden>??</span> {MOIS_LONGS[d.mois - 1]}</>}</span>
+              <small>{d.raison === "cle" ? <><Cadenas /> ton {moisDe}</> : d.raison === "anniversaire" ? "ton anniversaire" : "un mois fort"}</small>
+            </li>
+          ))}
         </ul>
+        <p>Tes 5 dates clés sont calculées. Ton rapport te donne les jours cachés, pourquoi chacun compte et quoi en faire.</p>
         {erreur && (
-          <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "Il manque ton email, ou la case n'est pas cochée."}</p>
+          <p className="erreur">{erreur === "date" ? "La date de naissance n'est pas valide." : "La case n'est pas cochée."}</p>
         )}
         {annule && <p className="petit">Paiement annulé. Tout est resté là, tu peux reprendre quand tu veux.</p>}
-        <form className="commande" action="/api/checkout" method="post"
-          onInvalidCapture={(e) => {
+        <form id="achat" className="commande" action="/api/checkout" method="post"
+          onInvalidCapture={() => {
             // Le navigateur bloque l'envoi : sans ça, l'essai ne se verrait ni à l'écran (navigateur de TikTok) ni dans le suivi.
             suivre("incomplet");
-            if (!manque) setManque((e.target as HTMLInputElement).name === "email" ? "Il manque ton email, ou il est mal écrit." : "Coche la case pour continuer.");
+            setManque("Coche la case pour continuer.");
           }}
           onChange={() => setManque("")}
           onSubmit={() => { setEnvoi(true); suivre("paiement"); }}>
@@ -388,24 +401,33 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           <input type="hidden" name="approche" value={etat.approche ?? ""} />
           <input type="hidden" name="visiteur" value={visiteur} />
           <input type="hidden" name="relance" value={relance} />
-          <label>
-            Ton email, pour recevoir ton rapport
-            <input type="email" name="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr"
-              value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="case">
-            <input type="checkbox" name="accord" required />
-            <span>
-              J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon droit de rétractation.
-            </span>
-          </label>
-          {manque && <p className="erreur" role="alert">{manque}</p>}
-          <button className="bouton bouton-large" type="submit" disabled={envoi} onClick={() => { setManque(""); suivre("bouton"); }}>
-            {envoi ? "Ouverture du paiement…" : `Découvrir mon jour · ${prix.replace(" ", "\u00a0")}`}
-          </button>
-          <p className="petit centre confiance"><Cadenas /> Paiement sécurisé par Stripe · une seule fois, sans abonnement</p>
+          {/* L'email se donne chez Stripe, qui le remplit souvent tout seul. S'il a servi pour l'aperçu, on le transmet. */}
+          <input type="hidden" name="email" value={email} />
+          {commande ? (
+            <>
+              <label className="case">
+                <input type="checkbox" name="accord" required />
+                <span>
+                  J'accepte les <Link href="/cgv">CGV</Link> et je veux recevoir mon rapport tout de suite, ce qui met fin à mon droit de rétractation.
+                </span>
+              </label>
+              {manque && <p className="erreur" role="alert">{manque}</p>}
+              <button className="bouton bouton-large" type="submit" disabled={envoi} onClick={() => setManque("")}>
+                {envoi ? "Ouverture du paiement…" : `Payer ${prixInsecable}`}
+              </button>
+            </>
+          ) : (
+            <button className="bouton bouton-large" type="button" onClick={ouvrirCommande}>Découvrir mes dates · {prixInsecable}</button>
+          )}
+          <p className="petit centre confiance"><Cadenas /> Une seule fois, sans abonnement. Paiement sécurisé par Stripe.</p>
           <p className="petit centre">Prêt en 2 minutes, à l'écran, par email et en PDF. Pas reçu&nbsp;? On le renvoie ou on te rembourse.</p>
         </form>
+        <p className="etiquette">Dans le rapport de Léa (exemple)</p>
+        <blockquote className="extrait-date">«&nbsp;{EXTRAIT_DATE[envie === "argent" ? "argent" : "amour"]}&nbsp;»</blockquote>
+        <p className="etiquette">Aussi dans ton rapport</p>
+        <ul className="inclus">
+          {promesses(envie, etat.situation, cle, etat.attente).filter((t) => !t.startsWith("Le jour à retenir")).map((t) => <li key={t}>{t}</li>)}
+        </ul>
       </div>
 
       <PagesRapport envie={envie} />
@@ -429,8 +451,8 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
 
       {barre && (
         <div className="barre-achat">
-          <button className="bouton bouton-large" onClick={() => document.getElementById("commande")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-            Découvrir mon jour · {prix.replace(" ", "\u00a0")}
+          <button className="bouton bouton-large" onClick={() => { ouvrirCommande(); document.getElementById("commande")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            Découvrir mes dates · {prixInsecable}
           </button>
         </div>
       )}
