@@ -182,8 +182,16 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .inclus li { padding-left: 22px; position: relative; }
 .inclus li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 7px; height: 7px; border: 1px solid var(--or); transform: rotate(45deg); }
 
-.jour-cache { font-family: var(--f-titre), serif; font-size: 34px; line-height: 1.1; color: var(--or); text-align: center; border: 1px dashed var(--or); border-radius: 4px; padding: 10px; margin: 0 0 14px; }
-.jour-cache svg { width: 22px; height: 22px; }
+.dates-cachees { list-style: none; padding: 0; margin: 0 0 14px; }
+.dates-cachees li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 12px; border-bottom: 1px solid var(--filet); }
+.dates-cachees li > span { font-family: var(--f-titre), serif; font-size: 19px; }
+.dates-cachees small { font-size: 13px; color: var(--gris); }
+.dates-cachees .cle { border: 1px dashed var(--or); border-radius: 4px; padding: 8px 12px; color: var(--or); }
+.dates-cachees .cle > span { font-size: 26px; }
+.dates-cachees .cle small { color: var(--or); }
+.dates-cachees svg { width: 14px; height: 14px; vertical-align: -2px; }
+.offre form.commande { gap: 12px; margin-bottom: 24px; }
+.offre form.commande p { margin: 0; }
 .extrait-date { margin: 0 0 16px; padding-left: 14px; font-size: 15px; border-left: 2px solid var(--or); font-style: italic; }
 
 /* FAQ */
