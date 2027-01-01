@@ -47,6 +47,7 @@ input[type=text], input[type=email], input[type=date] {
   font: inherit; font-size: 18px; font-weight: 400; color: var(--encre); background: var(--fond-2); width: 100%; min-height: 56px;
   border: 1px solid var(--filet); border-radius: 4px; padding: 12px 16px; appearance: none; -webkit-appearance: none; color-scheme: dark;
 }
+.champ-date[type=text] { font-size: 24px; text-align: center; min-height: 64px; }
 input:focus { outline: none; border-color: var(--or); }
 input::placeholder { color: #6e6b7c; }
 .case { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 400; color: var(--gris); }
@@ -251,6 +252,7 @@ body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #17203d 0%, var(-
 .portrait-phrase { font-family: var(--f-titre), Georgia, serif; font-style: italic; font-size: 22px; line-height: 1.3; margin: 14px 0; }
 .portrait h3 { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--or); margin: 0 0 2px; }
 .portrait h3 + p { font-size: 16px; line-height: 1.5; margin-bottom: 12px; }
+.portrait:not(article) { border-color: var(--filet); padding: 14px 16px 2px; }
 .portrait-suite { font-size: 16px; line-height: 1.5; margin: 4px 0 0; }
 /* Mois verrouillés et teasers floutés */
 .ligne-mois.verrouille { padding: 10px 0; align-items: center; }

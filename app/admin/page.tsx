@@ -11,14 +11,15 @@ import "./admin.css";
 export const metadata: Metadata = { title: "Admin · Ton année 2027", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
+// Chaque étape est comptée quand son écran s'affiche : qui part devant une question manque à la ligne suivante.
 const TUNNEL: [string, string][] = [
   ["accueil", "Arrivée sur le site"],
   ["portrait", "Lit le portrait de son signe"],
-  ["prenom", "Commence le quiz (prénom)"],
-  ["date", "Date de naissance"],
-  ["coeur", "Situation amoureuse"],
+  ["date", "Commence le quiz (voit la date)"],
+  ["coeur", "A donné sa date"],
   ["attente", "Ce qu'elle attend de l'amour"],
   ["approche", "Sa façon de faire"],
+  ["prenom_fin", "Voit la question du prénom"],
   ["apercu", "Voit l'aperçu gratuit"],
   ["offre", "Voit le début de l'offre"],
   ["prix", "Voit le prix et le bouton"],
@@ -220,6 +221,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </div>
           ))}
         </div>
+        <p className="petit">Ont passé la question du prénom : {nb("sans_prenom")}. Ancien quiz, prénom demandé en premier : {nb("prenom")} l'ont vu.</p>
         <p className="petit">Retours de Stripe sans payer : {nb("annule")}. Bouton touché avec l'email ou la case manquants : {nb("incomplet")}.</p>
       </section>
 

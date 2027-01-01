@@ -185,20 +185,24 @@ async function faireLeQuiz(page, prenom) {
   await page.getByRole("button", { name: /Poissons/ }).click();
   await page.getByRole("heading", { name: "Poissons en 2027" }).waitFor();
   await page.getByRole("button", { name: "Voir mon mois de l'amour" }).click();
-  await page.getByPlaceholder("Ton prénom").fill(prenom);
-  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("heading", { name: "Poissons, quelle est ta date de naissance ?" }).waitFor();
+  assert.equal(await page.getByPlaceholder("Ton prénom").count(), 0, "le prénom est demandé avant la date");
   await page.getByLabel(/Date de naissance/).fill("31022001"); // le 31 février n'existe pas
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByText("Écris ta date comme ça").waitFor();
   await page.getByLabel(/Date de naissance/).fill("14032001");
   await page.getByRole("button", { name: "Continuer" }).click();
   // Le signe touché est le bon : on passe directement aux questions, toutes sur l'amour.
-  await page.getByRole("heading", { name: `${prenom}, côté cœur, tu en es où ?` }).waitFor();
+  await page.getByRole("heading", { name: "Côté cœur, tu en es où ?" }).waitFor();
   assert.equal(await page.locator(".hero").isVisible(), false, "le titre de l'accueil reste affiché pendant le quiz");
   await page.getByRole("button", { name: "Célibataire" }).click();
   await page.getByRole("button", { name: "Rencontrer quelqu'un" }).click();
   await page.getByRole("heading", { name: "Quand quelqu'un te plaît, tu fais quoi ?" }).waitFor();
   await page.getByRole("button", { name: "J'attends un signe" }).click();
+  await page.getByRole("button", { name: "Voir mon mois de l'amour" }).click();
+  await page.getByText("Écris ton prénom, ou passe cette étape").waitFor();
+  await page.getByPlaceholder("Ton prénom").fill(prenom);
+  await page.getByRole("button", { name: "Voir mon mois de l'amour" }).click();
   await page.getByRole("heading", { name: `${prenom}, voici ton mois de l'amour` }).waitFor();
 }
 
@@ -336,9 +340,8 @@ async function cadeau(navigateur, { etat }) {
   const couple = await ouvrir(navigateur);
   await couple.page.goto(SITE);
   await couple.page.getByRole("button", { name: "Je ne connais pas mon signe" }).click();
-  await couple.page.getByPlaceholder("Ton prénom").fill("Sam");
-  await couple.page.getByRole("button", { name: "Continuer" }).click();
-  await couple.page.getByLabel(/Date de naissance/).fill("05112002");
+  await couple.page.getByLabel(/Date de naissance/).fill("2002-11-05"); // remplissage automatique du téléphone
+  assert.equal(await couple.page.getByLabel(/Date de naissance/).inputValue(), "05 / 11 / 2002");
   await couple.page.getByRole("button", { name: "Continuer" }).click();
   await couple.page.getByRole("heading", { name: "Tu es Scorpion" }).waitFor();
   await couple.page.getByRole("button", { name: "Voir la suite" }).click();
@@ -346,7 +349,38 @@ async function cadeau(navigateur, { etat }) {
   await couple.page.getByRole("button", { name: "Mieux nous parler" }).click();
   await couple.page.getByRole("heading", { name: "Pour montrer que tu aimes, tu fais quoi ?" }).waitFor();
   await couple.page.getByRole("button", { name: "Je rends service" }).click();
+  // Recharger la page au milieu du quiz ne fait pas recommencer, et le prénom peut se passer.
+  await couple.page.getByPlaceholder("Ton prénom").waitFor();
+  await couple.page.reload();
+  await couple.page.getByRole("button", { name: "Passer, sans prénom" }).click();
+  await couple.page.getByRole("heading", { name: "Voici ton mois de l'amour" }).waitFor();
   await couple.page.getByText("Comment mieux vous parler").waitFor();
+  assert.equal((await couple.page.locator(".resultat .carte-haut").innerText()).trim(), "2027");
+  // Sans prénom, le rapport et l'email le demandent au dernier moment, jamais avant l'appui sur le bouton d'achat.
+  assert.equal(await couple.page.locator("#achat input:visible").count(), 0, "un champ est demandé avant l'appui sur le bouton");
+  await couple.page.locator("#commande").getByRole("button", { name: /Découvrir mes dates/ }).click();
+  await couple.page.locator("#commande").getByRole("button", { name: /Payer/ }).click();
+  await couple.page.getByText("Écris ton prénom pour continuer").waitFor();
+  await couple.page.locator("#commande").getByLabel("Ton prénom").fill("Sam");
+  await commander(couple.page, "sam@exemple.test");
+  assert.equal(etat.sessions.get(couple.page.url().split("/").pop()).metadata.prenom, "Sam");
+  await couple.page.getByRole("link", { name: "Annuler" }).click();
+  await couple.page.getByRole("heading", { name: "Sam, voici ton mois de l'amour" }).waitFor();
+
+  const discret = await ouvrir(navigateur);
+  await discret.page.goto(`${SITE}/?signe=scorpion`);
+  await discret.page.getByRole("button", { name: "Voir mon mois de l'amour" }).click();
+  await discret.page.getByLabel(/Date de naissance/).fill("05112002");
+  await discret.page.getByRole("button", { name: "Continuer" }).click();
+  for (const choix of ["Célibataire", "Rencontrer quelqu'un", "J'attends un signe", "Passer, sans prénom"]) await discret.page.getByRole("button", { name: choix }).click();
+  const gratuit = discret.page.locator("form.cadeau");
+  await gratuit.getByLabel("Ton prénom").fill("Noa");
+  await gratuit.getByLabel("Ton email").fill("noa@exemple.test");
+  await gratuit.getByRole("button", { name: "Recevoir mon aperçu gratuit" }).click();
+  await discret.page.getByText("C'est envoyé").waitFor();
+  assert.ok(etat.emails.some((e) => e.to === "noa@exemple.test" && /Noa/.test(e.subject)), "l'email gratuit perd le prénom");
+  assert.deepEqual(discret.erreurs, [], "erreurs dans le navigateur");
+  await discret.contexte.close();
   assert.deepEqual(couple.erreurs, [], "erreurs dans le navigateur");
   await couple.contexte.close();
 
@@ -378,9 +412,12 @@ async function portraits(navigateur) {
     await page.getByRole("heading", { name: `${signe} en 2027` }).waitFor();
     phrases.add(await page.locator(".portrait-phrase").innerText());
     if (signe === "Scorpion") {
-      await page.waitForTimeout(700); // fin du défilement
       await page.screenshot({ path: path.join(CAPTURES, "0-portrait.png") });
     }
+    // Le bouton doit se voir sans défiler : c'est là que partait un tiers des lecteurs du portrait.
+    await page.waitForTimeout(700);
+    const bas = await page.getByRole("button", { name: "Voir mon mois de l'amour" }).evaluate((b) => b.getBoundingClientRect().bottom / innerHeight);
+    assert.ok(bas < 0.95, `${signe} : le bouton finit à ${bas.toFixed(2)} écran`);
     assert.equal(await page.locator("input").count(), 0, "le portrait demande une information");
     await page.getByRole("button", { name: "Voir un autre signe" }).click();
   }

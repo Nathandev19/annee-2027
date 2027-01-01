@@ -11,11 +11,11 @@ import { Cadenas, CarteMois, classeElement, Constellation, Courbe, listeFr, meil
 
 const CLE = "annee2027-parcours";
 // Progression en cours, gardée pour l'onglet : un aller-retour sur /exemple ne fait pas tout recommencer.
-const CLE_EN_COURS = "annee2027-en-cours-2";
+const CLE_EN_COURS = "annee2027-en-cours-3";
 // Relance programmée avec l'email gratuit : annulée si la personne achète.
 const CLE_RELANCE = "annee2027-relance";
-// Nom de chaque écran dans le suivi du trafic (/admin). L'écran 7 (calcul) est automatique.
-const NOMS_SUIVI: Record<number, string> = { 0: "accueil", 1: "prenom", 2: "date", 3: "signe", 4: "coeur", 5: "attente", 6: "approche", 8: "apercu" };
+// Nom de chaque écran dans le suivi du trafic (/admin), compté quand l'écran s'affiche, pas quand on y répond. L'écran 7 (calcul) est automatique.
+const NOMS_SUIVI: Record<number, string> = { 0: "accueil", 1: "date", 2: "signe", 3: "coeur", 4: "attente", 5: "approche", 6: "prenom_fin", 8: "apercu" };
 const CALCUL = 7;
 const APERCU = 8;
 const ETAPES_CALCUL = ["Ton signe solaire", "Ton chemin de vie", "Ton année personnelle 2027", "Tes 12 mois personnels", "Ton mois de l'amour"];
@@ -30,6 +30,15 @@ function formaterDate(brut: string): string {
 function dateIso(texte: string): string {
   const c = texte.replace(/\D/g, "");
   return c.length === 8 ? `${c.slice(4)}-${c.slice(2, 4)}-${c.slice(0, 2)}` : "";
+}
+// Le remplissage automatique du téléphone donne « 2001-03-14 » : on le remet dans l'ordre français.
+function lireDate(brut: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(brut.trim());
+  return formaterDate(m ? m[3] + m[2] + m[1] : brut);
+}
+// Le prénom est facultatif jusqu'à l'achat : la phrase doit tenir sans lui.
+function avecPrenom(prenom: string, phrase: string): string {
+  return prenom ? `${prenom}, ${phrase}` : phrase[0].toUpperCase() + phrase.slice(1);
 }
 
 export default function Parcours({ prix, erreur, annule, signeInitial, compte }: { prix: string; erreur?: string; annule?: boolean; signeInitial?: string; compte?: string }) {
@@ -65,8 +74,8 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
         setChoisi(s.choisi ?? "");
         setDateTexte(s.dateTexte ?? "");
         let e = Math.min(s.etape, APERCU);
-        if (e >= 3) {
-          try { setProfil(profilDepuis(s.etat.prenom, s.etat.date)); } catch { e = 2; }
+        if (e >= 2) {
+          try { setProfil(profilDepuis(s.etat.prenom, s.etat.date)); } catch { e = 1; }
         }
         setEtape(e === CALCUL ? APERCU : e);
       } else if (s?.choisi && !s.grille && !signeInitial) {
@@ -89,7 +98,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
     if (!annule && !erreur) return;
     try {
       const s: Etat | null = JSON.parse(localStorage.getItem(CLE) ?? "null");
-      if (s?.prenom && s?.date) {
+      if (s?.date) {
         setEtat(s);
         setProfil(profilDepuis(s.prenom, s.date));
         setEtape(APERCU);
@@ -121,8 +130,12 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
 
   useEffect(() => {
     if (etape > 0) document.getElementById("parcours")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [etape]);
+
+  // Suit aussi un prénom donné après coup, au moment de commander.
+  useEffect(() => {
     if (etape === APERCU) localStorage.setItem(CLE, JSON.stringify(etat));
-  }, [etape]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [etape, etat]);
 
   function choisirSigne(nom: string) {
     setChoisi(nom);
@@ -133,10 +146,6 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
   function suivant(e?: React.FormEvent) {
     e?.preventDefault();
     if (etape === 1) {
-      if (!etat.prenom.trim()) return setProbleme("Il manque ton prénom.");
-      setEtat({ ...etat, prenom: etat.prenom.trim() });
-    }
-    if (etape === 2) {
       const iso = dateIso(dateTexte);
       try {
         const p = profilDepuis(etat.prenom, iso);
@@ -145,14 +154,24 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
         // Le signe déjà touché sur l'accueil n'est pas répété : cet écran ne sert que s'il change ou s'il est inconnu.
         if (p.signe.nom === choisi) {
           setProbleme("");
-          return setEtape(4);
+          return setEtape(3);
         }
       } catch {
         return setProbleme("Écris ta date comme ça : 14 / 03 / 2001.");
       }
     }
+    if (etape === 6 && !etat.prenom.trim()) return setProbleme("Écris ton prénom, ou passe cette étape.");
+    if (etape === 6) return donnerPrenom(etat.prenom.trim());
     setProbleme("");
     setEtape(etape + 1);
+  }
+
+  function donnerPrenom(prenom: string) {
+    if (!prenom) suivre("sans_prenom");
+    setEtat({ ...etat, prenom });
+    setProfil(profilDepuis(prenom, etat.date));
+    setProbleme("");
+    setEtape(CALCUL);
   }
 
   const progression = Math.min(etape, CALCUL) / CALCUL;
@@ -183,12 +202,15 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
                 <p>{portrait.annee}</p>
                 <h3>Ton piège</h3>
                 <p>{portrait.piege}</p>
-                <h3>À noter, pour tous les {choisi}</h3>
-                <p>{portrait.date}</p>
               </article>
-              <p className="portrait-suite">Et ton <span className="accent-or">mois de l'amour</span> à toi&nbsp;? Il ne dépend pas que de ton signe, il se calcule avec <strong>ta date de naissance</strong>.</p>
+              <p className="portrait-suite">Et ton <span className="accent-or">mois de l'amour</span> à toi&nbsp;? Il se calcule avec <strong>ta date de naissance</strong>.</p>
               <button className="bouton bouton-large" onClick={() => setEtape(1)}>Voir mon mois de l'amour</button>
               <p className="reassurance">Gratuit · 1 minute · sans inscription</p>
+              {/* Après le bouton : sur un petit téléphone, cette date le poussait hors de l'écran. */}
+              <div className="portrait">
+                <h3>À noter, pour tous les {choisi}</h3>
+                <p>{portrait.date}</p>
+              </div>
               <button className="lien" onClick={() => setGrille(true)}>Voir un autre signe</button>
             </>
           )}
@@ -211,29 +233,20 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
         </div>
       )}
 
+      {/* La date d'abord : c'est elle qui donne ce qu'on vient de promettre. Le prénom ne sert qu'à signer la carte. */}
       {etape === 1 && (
         <form className="ecran" onSubmit={suivant}>
-          <h2>{choisi ? <>{choisi}, comment tu t'appelles&nbsp;?</> : <>Comment tu t'appelles&nbsp;?</>}</h2>
-          <input type="text" value={etat.prenom} autoFocus maxLength={40} autoComplete="given-name" placeholder="Ton prénom"
-            onChange={(e) => setEtat({ ...etat, prenom: e.target.value })} />
-          <p className="indice">Il sera écrit sur ta <span className="accent-or">carte 2027</span>, à garder ou à partager.</p>
-          {probleme && <p className="erreur">{probleme}</p>}
+          <h2>{choisi ? <>{choisi}, quelle est ta date de naissance&nbsp;?</> : <>Quelle est ta date de naissance&nbsp;?</>}</h2>
+          <p className="indice">Elle donne ton <span className="accent-or">mois de l'amour</span>. Pas besoin de l'heure ni du lieu.</p>
+          <input type="text" className="champ-date" inputMode="numeric" autoComplete="bday" autoFocus placeholder="JJ / MM / AAAA" value={dateTexte}
+            aria-label="Date de naissance, jour mois année" onChange={(e) => setDateTexte(lireDate(e.target.value))} />
+          {probleme && <p className="erreur" role="alert">{probleme}</p>}
           <button className="bouton bouton-large" type="submit">Continuer</button>
+          <p className="reassurance centre">Gratuit · sans inscription · sans email</p>
         </form>
       )}
 
-      {etape === 2 && (
-        <form className="ecran" onSubmit={suivant}>
-          <h2>{etat.prenom}, quelle est ta date de naissance&nbsp;?</h2>
-          <p className="indice">C'est elle qui donne ton <span className="accent-or">mois de l'amour</span> et ton chiffre de l'année. Pas d'inscription.</p>
-          <input type="text" inputMode="numeric" autoComplete="bday" autoFocus placeholder="JJ / MM / AAAA" value={dateTexte}
-            aria-label="Date de naissance, jour mois année" onChange={(e) => setDateTexte(formaterDate(e.target.value))} />
-          {probleme && <p className="erreur">{probleme}</p>}
-          <button className="bouton bouton-large" type="submit">Continuer</button>
-        </form>
-      )}
-
-      {etape === 3 && profil && (
+      {etape === 2 && profil && (
         <div className="ecran centre">
           <Constellation signe={profil.signe.nom} taille={200} />
           <h2>Tu es {profil.signe.nom}</h2>
@@ -244,28 +257,40 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
             Signe {profil.signe.element === "Eau" || profil.signe.element === "Air" ? "d'" : "de "}
             {profil.signe.element}, gouverné par {profil.signe.planete}. Ton chemin de vie est le {profil.cheminDeVie}.
           </p>
-          <p className="indice">Ton chiffre de l'année est calculé. Encore <strong>3 questions</strong> avant ton <span className="accent-or">mois de l'amour</span>.</p>
+          <p className="indice">Ton chiffre de l'année est calculé. Encore quelques questions avant ton <span className="accent-or">mois de l'amour</span>.</p>
           <button className="bouton bouton-large" onClick={() => suivant()}>Voir la suite</button>
         </div>
       )}
 
-      {etape === 4 && (
-        <Question titre={`${etat.prenom}, côté cœur, tu en es où ?`} indice="Pour adapter ce que tu vas lire."
+      {etape === 3 && (
+        <Question titre="Côté cœur, tu en es où ?" indice="Pour adapter ce que tu vas lire."
           choix={(Object.keys(SITUATIONS) as Situation[]).map((k) => [k, SITUATIONS[k]])}
           // Les deux questions suivantes dépendent de cette réponse : on efface celles d'un passage précédent.
-          onChoix={(k) => { setEtat({ prenom: etat.prenom, date: etat.date, envie: "amour", situation: k }); setEtape(5); }} />
+          onChoix={(k) => { setEtat({ prenom: etat.prenom, date: etat.date, envie: "amour", situation: k }); setEtape(4); }} />
+      )}
+
+      {etape === 4 && etat.situation && (
+        <Question titre="Tu attends quoi de l'amour en 2027 ?" indice="Ton rapport y répondra directement."
+          choix={QUESTIONS_AMOUR[etat.situation].attentes.map((k) => [k, ATTENTES[k].label])}
+          onChoix={(k) => { setEtat({ ...etat, attente: k }); setEtape(5); }} />
       )}
 
       {etape === 5 && etat.situation && (
-        <Question titre="Tu attends quoi de l'amour en 2027 ?" indice="Ton rapport y répondra directement."
-          choix={QUESTIONS_AMOUR[etat.situation].attentes.map((k) => [k, ATTENTES[k].label])}
-          onChoix={(k) => { setEtat({ ...etat, attente: k }); setEtape(6); }} />
+        <Question titre={QUESTIONS_AMOUR[etat.situation].approche.question} indice="Ta réponse change la lecture de ton mois."
+          choix={QUESTIONS_AMOUR[etat.situation].approche.choix.map((k) => [k, APPROCHES[k].label])}
+          onChoix={(k) => { setEtat({ ...etat, approche: k }); setEtape(6); }} />
       )}
 
-      {etape === 6 && etat.situation && (
-        <Question titre={QUESTIONS_AMOUR[etat.situation].approche.question} indice="Dernière question avant ton mois de l'amour."
-          choix={QUESTIONS_AMOUR[etat.situation].approche.choix.map((k) => [k, APPROCHES[k].label])}
-          onChoix={(k) => { setEtat({ ...etat, approche: k }); setEtape(CALCUL); }} />
+      {etape === 6 && (
+        <form className="ecran" onSubmit={suivant}>
+          <h2>Quel prénom on écrit sur ta carte&nbsp;?</h2>
+          <p className="indice">Ton <span className="accent-or">mois de l'amour</span> s'affiche juste après.</p>
+          <input type="text" value={etat.prenom} autoFocus maxLength={40} autoComplete="given-name" placeholder="Ton prénom" aria-label="Ton prénom"
+            onChange={(e) => setEtat({ ...etat, prenom: e.target.value })} />
+          {probleme && <p className="erreur" role="alert">{probleme}</p>}
+          <button className="bouton bouton-large" type="submit">Voir mon mois de l'amour</button>
+          <button className="lien" type="button" onClick={() => donnerPrenom("")}>Passer, sans prénom</button>
+        </form>
       )}
 
       {etape === CALCUL && (
@@ -280,7 +305,7 @@ export default function Parcours({ prix, erreur, annule, signeInitial, compte }:
         </div>
       )}
 
-      {etape === APERCU && profil && <Resultat profil={profil} etat={etat} prix={prix} erreur={erreur} annule={annule} envoi={envoi} setEnvoi={setEnvoi} />}
+      {etape === APERCU && profil && <Resultat profil={profil} etat={etat} setPrenom={(prenom) => setEtat({ ...etat, prenom })} prix={prix} erreur={erreur} annule={annule} envoi={envoi} setEnvoi={setEnvoi} />}
     </div>
   );
 }
@@ -301,8 +326,8 @@ function Question<K extends string>({ titre, indice, choix, onChoix }: {
   );
 }
 
-function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
-  profil: Profil; etat: Etat; prix: string; erreur?: string; annule?: boolean; envoi: boolean; setEnvoi: (b: boolean) => void;
+function Resultat({ profil, etat, setPrenom, prix, erreur, annule, envoi, setEnvoi }: {
+  profil: Profil; etat: Etat; setPrenom: (s: string) => void; prix: string; erreur?: string; annule?: boolean; envoi: boolean; setEnvoi: (b: boolean) => void;
 }) {
   const mois = moisDe2027(profil.dateNaissance);
   const energies = mois.map((m) => m.energie);
@@ -360,7 +385,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
   }, []);
   return (
     <div className="resultat">
-      <h2 className="centre">{profil.prenom}, voici ton mois de l'amour</h2>
+      <h2 className="centre">{avecPrenom(profil.prenom, "voici ton mois de l'amour")}</h2>
       <CarteMois p={profil} mois={moisAmour} moisDe={ENVIES.amour.moisDe} />
       <p className="petit centre">Fais une capture de ta carte, c'est cadeau.</p>
       {lectureMoisCle(profil.dateNaissance, "amour", amour ? etat.situation : undefined, etat.approche).map((t) => <p key={t} className="lecture">{t}</p>)}
@@ -370,7 +395,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
       )}
 
       <div id="commande" className="offre">
-        <h3>{profil.prenom}, un jour ressort dans ton {moisDe}</h3>
+        <h3>{avecPrenom(profil.prenom, `un jour ressort dans ton ${moisDe}`)}</h3>
         <ul className="dates-cachees">
           {datesCles(profil.dateNaissance, envie).map((d) => (
             <li key={d.date} className={d.raison === "cle" ? "cle" : undefined}>
@@ -389,11 +414,11 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           onInvalidCapture={() => {
             // Le navigateur bloque l'envoi : sans ça, l'essai ne se verrait ni à l'écran (navigateur de TikTok) ni dans le suivi.
             suivre("incomplet");
-            setManque("Coche la case pour continuer.");
+            setManque(etat.prenom.trim() ? "Coche la case pour continuer." : "Écris ton prénom pour continuer.");
           }}
           onChange={() => setManque("")}
           onSubmit={() => { setEnvoi(true); suivre("paiement"); }}>
-          <input type="hidden" name="prenom" value={profil.prenom} />
+          {profil.prenom && <input type="hidden" name="prenom" value={profil.prenom} />}
           <input type="hidden" name="date_naissance" value={profil.dateNaissance} />
           <input type="hidden" name="envie" value={etat.envie ?? ""} />
           <input type="hidden" name="situation" value={etat.situation ?? ""} />
@@ -405,6 +430,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
           <input type="hidden" name="email" value={email} />
           {commande ? (
             <>
+              {!profil.prenom && <ChampPrenom prenom={etat.prenom} setPrenom={setPrenom} name="prenom" />}
               <label className="case">
                 <input type="checkbox" name="accord" required />
                 <span>
@@ -447,7 +473,7 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
         <p>L'année s'ouvre en janvier sur ton mois «&nbsp;{mois[0].theme}&nbsp;». <Cadenas /> Tes 12 mois en détail sont dans ton rapport.</p>
       </div>
 
-      <Cadeau profil={profil} etat={etat} visiteur={visiteur} email={email} setEmail={setEmail} relance={relance} setRelance={setRelance} />
+      <Cadeau profil={profil} etat={etat} setPrenom={setPrenom} visiteur={visiteur} email={email} setEmail={setEmail} relance={relance} setRelance={setRelance} />
 
       {barre && (
         <div className="barre-achat">
@@ -457,6 +483,14 @@ function Resultat({ profil, etat, prix, erreur, annule, envoi, setEnvoi }: {
         </div>
       )}
     </div>
+  );
+}
+
+// Pour qui a passé la question du prénom : le rapport et l'email en ont besoin.
+function ChampPrenom({ prenom, setPrenom, name }: { prenom: string; setPrenom: (s: string) => void; name?: string }) {
+  return (
+    <input type="text" name={name} required pattern=".*\S.*" maxLength={40} autoComplete="given-name" placeholder="Ton prénom" aria-label="Ton prénom"
+      value={prenom} onChange={(e) => setPrenom(e.target.value)} />
   );
 }
 
@@ -493,8 +527,8 @@ function PagesRapport({ envie }: { envie: Envie }) {
 }
 
 // Cadeau : l'aperçu par email (et l'adresse gardée pour les relances), pour ceux qui n'achètent pas tout de suite.
-function Cadeau({ profil, etat, visiteur, email, setEmail, relance, setRelance }: {
-  profil: Profil; etat: Etat; visiteur: string; email: string; setEmail: (s: string) => void;
+function Cadeau({ profil, etat, setPrenom, visiteur, email, setEmail, relance, setRelance }: {
+  profil: Profil; etat: Etat; setPrenom: (s: string) => void; visiteur: string; email: string; setEmail: (s: string) => void;
   relance: string; setRelance: (s: string) => void;
 }) {
   const [statut, setStatut] = useState<"" | "envoi" | "ok" | "erreur">("");
@@ -505,7 +539,7 @@ function Cadeau({ profil, etat, visiteur, email, setEmail, relance, setRelance }
       const r = await fetch("/api/cadeau", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, prenom: profil.prenom, date: profil.dateNaissance, envie: etat.envie ?? "", situation: etat.situation ?? "", attente: etat.attente ?? "", approche: etat.approche ?? "", visiteur, relance, accord: true }),
+        body: JSON.stringify({ email, prenom: etat.prenom, date: profil.dateNaissance, envie: etat.envie ?? "", situation: etat.situation ?? "", attente: etat.attente ?? "", approche: etat.approche ?? "", visiteur, relance, accord: true }),
       });
       const rep = await r.json().catch(() => null);
       if (rep?.relance) {
@@ -530,6 +564,7 @@ function Cadeau({ profil, etat, visiteur, email, setEmail, relance, setRelance }
       <p className="etiquette centre">Pas maintenant&nbsp;?</p>
       <h3 className="centre">Garde ton {ENVIES[etat.envie ?? "amour"].moisDe} par email, c'est offert</h3>
       <p className="petit centre">Ton mois et sa lecture, ton chiffre de l'année et tes mois forts.</p>
+      {!profil.prenom && <ChampPrenom prenom={etat.prenom} setPrenom={setPrenom} />}
       <input type="email" required autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" aria-label="Ton email"
         value={email} onChange={(e) => setEmail(e.target.value)} />
       {statut === "erreur" && <p className="erreur">L'envoi n'a pas marché. Vérifie ton email et réessaie.</p>}
