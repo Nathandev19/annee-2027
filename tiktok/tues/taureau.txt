@@ -1,0 +1,21 @@
+{ouv}Tu es Taureau, si ton anniversaire tombe {dates}entre le 20 avril et le 20 mai.
+{venus}Ta planète, c'est Vénus. {beau}Celle des belles choses, et des gens qu'on aime.
+{terre}Ton élément, c'est la terre. {pousse}On te pousse, tu ne bouges pas.
+{vendredi}Ton jour, c'est le vendredi. {canape}Ce soir-là, ne laisse personne te prendre ton canapé.
+{vert}Ta couleur, c'est le vert. {echarpe}Mets-en sur toi les jours où tu doutes.
+{quartz}Ta pierre, c'est le quartz rose. {nuit}Pose-la près du lit, quand tu n'arrives pas à dormir.
+{six}Ton chiffre, c'est le six. {fleur}Et ta fleur, la pâquerette. {repousse}On lui marche dessus, elle repousse.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}s'installe dans ton signe. {annees}C'était en 2000, en 2012, et en 2024.
+{souviens}Souviens-toi de ces années-là. {trio}Une rencontre, un toit, un travail. {graine}Ce que tu as planté en 2024 {arbre}pourrait bien pousser en 2027.
+{lune}Et note le 14 novembre 2027. {pleine}C'est la pleine lune dans ton signe. {tri}Un bon jour pour faire du tri.
+{phrase}Ta phrase préférée ? {boude}« Je ne boude pas, je réfléchis. »
+{trois}Trois choses te mettent à plat. {frite}Un, qu'on pioche dans ton assiette. {plan}Deux, qu'on change le programme à la dernière minute.
+{presse}Et la pire : qu'on te presse, {lenteur}puis qu'on se plaigne de ta lenteur. {arrive}Réponds « j'arrive ». {bain}Et arrive quand tu veux.
+{colle}En amour, ça colle avec la Vierge, le Capricorne, le Cancer et les Poissons. {lion}Avec le Lion, vous voulez tous les deux le dernier mot.
+{oppose}Ton opposé, c'est le Scorpion. {cherche}Il t'agace, et tu le cherches quand même.
+{gateau}Tes métiers : pâtissier, {jardin}paysagiste, {ebene}ébéniste, {chant}ou chanteur. {temps}Tout ce qui demande des mains, de l'oreille, et du temps.
+{stars}Tu partages ton signe avec {adele}Adele, {cruz}Penélope Cruz {rock}et The Rock.
+{tetu}On te croit têtu. {parole}En vrai, tu as dit oui une fois, et tu tiens parole.
+{decoit}Quand on te déçoit, tu laisses passer. {fois}Une fois. Deux fois. {chaise}La troisième, ta chaise est vide.
+{garde}Et ce que tu ne dis à personne : tu gardes tout. {boite}Les messages, les tickets, les vieilles photos. {peur}Parce qu'au fond, tu as peur que tout change sans toi.
+{fin}Tu connais un Taureau ? Envoie-lui cette vidéo. {pasmoi}Il dira que ce n'est pas lui.

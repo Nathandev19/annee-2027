@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Titre; font-weight: 900; src: url(../portrait/polices/fraunces-latin-900-normal.woff2); }
+@font-face { font-family: Rond; font-weight: 900; src: url(../portrait/polices/nunito-latin-900-normal.woff2); }
+html,body { margin:0; background:#000; } #v { position:relative; width:1080px; height:1920px; overflow:hidden; }
+svg { position:absolute; inset:0; } text { font-family:Rond; font-weight:900; } .t { font-family:Titre; }
+/* Grain d'affiche imprimée, calculé une seule fois. */
+#grain { position:absolute; inset:0; mix-blend-mode:soft-light; opacity:.6; }
+</style></head><body><div id="v"><div id="s"></div><canvas id="grain" width="1080" height="1920"></canvas><div id="st"></div></div>
+<script src="outils.js"></script><script src="taureau.js"></script><script src="scenes.js"></script>
+<script>
+let M;
+{ const c = document.getElementById('grain').getContext('2d'), d = c.createImageData(1080, 1920); let g = 7; for (let i = 0; i < d.data.length; i += 4) { g = (g * 16807) % 2147483647; const v = g % 256; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 90; } c.putImageData(d, 0, 0); }
+window.charger = async (p) => { M = await (await fetch('file://' + p)).json(); await Promise.all(['900 40px Titre', '900 40px Rond'].map(f => document.fonts.load(f))); M.scenes.forEach(s => { if (!RENDUS[s.id]) console.log('SCENE ABSENTE', s.id); }); return M.duree; };
+function sousTitres(t, encre) {
+  let i = -1; M.mots.forEach((m, j) => { if (t >= m.a - .04) i = j; });
+  if (i < 0 || t > M.mots[i].b + .45) return '';
+  const m = M.mots[i], gr = [[]];
+  M.mots.filter(x => x.s === m.s && !/^[«».,\s]+$/.test(x.mot)).forEach(x => { let g = gr.at(-1); if (g.length && (g.map(y => y.mot).join(' ') + ' ' + x.mot).length > 22) gr.push(g = []); g.push(x); if (g.length === 4 || /[.?!]$/.test(x.mot)) gr.push([]); });
+  const g = gr.find(g => g.includes(m)) || gr.find(g => g.length && g.at(-1).a >= m.a) || gr[0]; if (!g.length) return '';
+  return `<div style="position:absolute;left:0;right:0;top:1468px;text-align:center"><span style="display:inline-block;white-space:nowrap;background:#fff6e2;border-radius:26px;padding:12px 18px;font:900 60px/1.15 Rond;box-shadow:0 8px 0 rgba(27,16,32,.28)">` + g.map(x => `<span style="padding:2px 11px;border-radius:16px;${x === m ? `background:${encre};color:#fff` : `color:${x.a > t ? '#a89a90' : '#1b1020'}`}">${x.mot.replace(/[«»]\s?/g, '').trim()}</span>`).join('') + '</span></div>';
+}
+function plan(i, t) {
+  const sc = M.scenes[i], ms = M.mots.filter(m => m.s === i), lt = t - sc.a;
+  const T = (mot) => { const r = ms.find(m => m.mot.toLowerCase().includes(mot.toLowerCase())); if (!r) throw Error(sc.id + ' : mot absent ' + mot); return r.a - .08; };
+  return RENDUS[sc.id](t, lt, T, sc.b - sc.a);
+}
+window.rendre = (t) => {
+  let i = M.scenes.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = M.scenes.length - 1;
+  const sc = M.scenes[i], lt = t - sc.a, TR = .2, k = ease(lt / TR), z = 1 + .03 * lt / (sc.b - sc.a) + (i ? .06 * (1 - ease(lt / .35)) : 0);
+  let dedans = `<g transform="translate(540 960) scale(${z}) translate(-540 -960)">${plan(i, t)}</g>`, avant = '';
+  // Trois passages en alternance : rond qui s'ouvre, glissement de côté, glissement vers le haut.
+  if (i && lt < TR) {
+    const p = plan(i - 1, sc.a - .01), m = i % 3;
+    if (m === 0) { avant = p; dedans = `<clipPath id="iris"><circle cx="540" cy="900" r="${40 + 1120 * k}"/></clipPath><g clip-path="url(#iris)">${dedans}</g><circle cx="540" cy="900" r="${40 + 1120 * k}" fill="none" stroke="#fff6e2" stroke-width="16"/>`; }
+    else { const x = m === 1 ? 1080 * (1 - k) : 0, y = m === 2 ? 1920 * (1 - k) : 0; avant = `<g transform="translate(${m === 1 ? -1080 * k : 0} ${m === 2 ? -1920 * k : 0})">${p}</g>`; dedans = `<clipPath id="cadre"><rect width="1080" height="1920"/></clipPath><g transform="translate(${x} ${y})"><g clip-path="url(#cadre)">${dedans}</g></g>`; }
+  }
+  document.getElementById('s').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${DEFS}${avant}${dedans}</svg>`;
+  document.getElementById('st').innerHTML = sousTitres(t, ACCENT[sc.id] || '#1f6b45');
+};
+</script></body></html>

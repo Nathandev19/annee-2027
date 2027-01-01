@@ -1,7 +1,7 @@
 # Fond doux et original (cordes pincées, piano feutré, basse, souffle), sans droits à payer : python3 musique.py MINUTAGE.json SORTIE.wav
 # La musique suit l'histoire : elle se vide pour la scène « noir », puis revient plus pleine pour la cinquième preuve.
 import sys, json, wave, numpy as np
-M = json.load(open(sys.argv[1])); D = M["duree"]; F = 44100; N = int((D + 4) * F); T = 60 / 92; rng = np.random.default_rng(11)
+M = json.load(open(sys.argv[1])); D = M["duree"]; F = 44100; N = int((D + 4) * F); T = 60 / M.get("tempo", 92); rng = np.random.default_rng(11)
 Q = {s["id"]: (s["a"], s["b"]) for s in M["scenes"]}; g = np.zeros(N); hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 def pose(t, s, v):
     i = max(0, int(t * F)); s = s[:max(0, N - i)]; g[i:i + len(s)] += s * v
@@ -18,9 +18,11 @@ def balai():
 A = [(43, [59, 62, 67, 71]), (40, [59, 64, 67, 71]), (36, [60, 64, 67, 72]), (38, [57, 62, 66, 69])]  # sol, mi m, do, ré
 B = [(36, [60, 64, 67, 74]), (38, [57, 62, 66, 69]), (47 - 12, [59, 62, 66, 71]), (40, [59, 64, 67, 71])]
 MEL = [[(0, 79), (1.5, 78), (2, 74)], [(0, 76), (2.5, 71)], [(.5, 72), (1.5, 74), (2, 76)], [(0, 74), (2, 78), (3, 81)]]
+# Un autre texte que le Capricorne donne lui-même son passage dépouillé et son retour plus plein.
+V = M.get("vide") or [Q["calme"][0] + 3.6, Q["noir"][1] - .4]; H = M.get("haut") or Q["futur"][0] - .5
 t0 = 0.; n = 0
 while t0 < D:
-    vide = Q["calme"][0] + 3.6 < t0 + 2 * T < Q["noir"][1] - .4; haut = t0 > Q["futur"][0] - .5
+    vide = V[0] < t0 + 2 * T < V[1]; haut = t0 > H
     b, a = (B if (n // 4) % 3 == 2 else A)[n % 4]
     if vide:
         for k, m in enumerate((64, 67, 71)): pose(t0 + k * T, piano(m), .3)
