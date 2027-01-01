@@ -1,0 +1,23 @@
+{"titre":"Scorpion, ta fiche complète","signe":"Scorpion",
+"sons":[["eau", "profonde", "swoosh_in", 0.5], ["regard", "fait", "swoosh_in", 0.5], ["mur", "vrai", "whoosh", 0.6], ["coeur", "tout", "pop", 0.8], ["memoire", "date l'heure portait", "pop", 0.5], ["taureau", "s'attire", "sparkle", 0.35], ["taureau", "dispute", "pop", 0.8], ["derniere", "besoin vérifies", "pop", 0.5], ["derniere", "rentrés", "chime", 0.45]],
+"scenes":[
+{"id": "dates", "phrases": [["Tu es Scorpion si tu es né entre le 23 octobre et le 21 novembre.", null]]},
+{"id": "promesse", "phrases": [["Voici ta fiche complète. Et la dernière ligne, tu vas faire semblant que c'est faux.", null]]},
+{"id": "eau", "phrases": [["Ton élément, c'est l'eau. Mais l'eau profonde, celle où on ne voit pas le fond.", null]]},
+{"id": "planetes", "phrases": [["Tes planètes, Mars et Pluton.", null]]},
+{"id": "jour", "phrases": [["Ton jour de chance, le mardi.", null]]},
+{"id": "couleurs", "phrases": [["Tes couleurs, le bordeaux et le noir.", null]]},
+{"id": "pierre", "phrases": [["Ta pierre, le grenat.", null]]},
+{"id": "metal", "phrases": [["Ton métal, le fer. Et ton chiffre, le huit.", null]]},
+{"id": "regard", "phrases": [["Quand tu arrives quelque part, en deux minutes, tu sais qui fait semblant.", null]]},
+{"id": "mur", "phrases": [["On te croit froid. En vrai, tu regardes juste qui mérite d'entrer.", null]]},
+{"id": "coeur", "phrases": [["Parce que toi, quand tu aimes, c'est tout ou rien.", null]]},
+{"id": "commentaire", "phrases": [["Si tu te reconnais, écris « Scorpion » en commentaire.", null]]},
+{"id": "memoire", "phrases": [["Quand on te ment, tu dis rien. Tu retiens la date, l'heure, et ce que la personne portait.", null]]},
+{"id": "compat", "phrases": [["En amour, ça colle avec le Cancer, les Poissons, la Vierge et le Capricorne.", null]]},
+{"id": "taureau", "phrases": [["Avec le Taureau, ton opposé, ça s'attire et ça se dispute la télécommande.", null]]},
+{"id": "metiers", "phrases": [["Tes métiers : psy, enquêteur, chirurgien, journaliste. Tout ce qui creuse.", null]]},
+{"id": "ciel", "phrases": [["En 2027, note le 20 mai : c'est la pleine lune dans ton signe.", null]]},
+{"id": "derniere", "phrases": [["Et la dernière ligne, la voilà. Tu dis que tu n'as besoin de personne. Mais les gens que tu aimes, tu vérifies toujours qu'ils sont bien rentrés.", null]]},
+{"id": "fin", "phrases": [["Enregistre ta fiche, et envoie-la à ton Scorpion. Ton 2027 en détail, l'aperçu est offert, lien en bio.", null]]}
+]}

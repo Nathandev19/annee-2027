@@ -6,7 +6,7 @@ voix, out, script = sys.argv[1:4]
 modele = sys.argv[4] if len(sys.argv) > 4 else "eleven_v4"
 os.makedirs(out, exist_ok=True)
 S = json.load(open(script))
-DEBUT = 0.4  # silence avant la première phrase
+DEBUT = float(os.environ.get("DEBUT", 0.4))  # silence avant la première phrase
 # Texte complet : phrases séparées par un espace, scènes par un saut de ligne (petite respiration).
 texte, places = "", []  # places : (scène, phrase, position du début dans le texte)
 for si, sc in enumerate(S["scenes"]):
@@ -33,7 +33,7 @@ for si, pi, p0, aff in places:
         a = deb[pos]; pos += len(brut); b = fin[pos - 1]
         minutage.append({"s": si, "p": pi, "mot": m, "a": round(DEBUT + a, 3), "b": round(DEBUT + b, 3)})
 duree_audio = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"{out}/brut.mp3"], capture_output=True, text=True).stdout)
-D = round(DEBUT + duree_audio + 0.8, 2)
+D = round(DEBUT + duree_audio + float(os.environ.get("FIN", 0.8)), 2)
 n = len(S["scenes"])
 premiers = [min(m["a"] for m in minutage if m["s"] == si) for si in range(n)]
 derniers = [max(m["b"] for m in minutage if m["s"] == si) for si in range(n)]

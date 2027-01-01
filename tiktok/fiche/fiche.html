@@ -6,10 +6,10 @@
 html,body { margin:0; background:#000; } #v { position:relative; width:1080px; height:1920px; overflow:hidden; }
 svg { position:absolute; inset:0; } text { font-family:Rond; font-weight:900; } .t { font-family:Titre; } .i { font-family:Titre; font-style:italic; }
 </style></head><body><div id="v"></div>
-<script src="../constellations.js"></script><script src="../portrait/perso.js"></script><script src="dessins.js"></script><script src="scenes.js"></script>
+<script src="../constellations.js"></script><script src="../portrait/perso.js"></script><script src="dessins.js"></script><script src="scenes.js"></script><script src="signes/scorpion.js"></script><script src="signes/capricorne.js"></script><script src="signes/verseau.js"></script><script src="signes/poissons.js"></script>
 <script>
 let M;
-window.charger = async (p) => { M = await (await fetch('file://' + p)).json(); await Promise.all(['900 40px Titre', 'italic 900 40px Titre', '900 40px Rond', '800 40px Rond'].map(f => document.fonts.load(f))); return M.duree; };
+window.charger = async (p) => { M = await (await fetch('file://' + p)).json(); F = FICHES[M.signe]; BORD = F.accent; M.mots = M.mots.reduce((l, m) => { const p = l.at(-1); if (p && p.mot === '«') { p.mot += '\u00a0' + m.mot; p.b = m.b; } else if (m.mot[0] === '»') { p.mot += '\u00a0' + m.mot; p.b = m.b; } else l.push(m); return l; }, []); await Promise.all(['900 40px Titre', 'italic 900 40px Titre', '900 40px Rond', '800 40px Rond'].map(f => document.fonts.load(f))); return M.duree; };
 function sousTitres(t) {
   let i = -1; M.mots.forEach((m, j) => { if (t >= m.a - 0.04) i = j; }); if (i < 0) i = 0;
   if (t > M.mots[i].b + 0.6) return '';
@@ -23,6 +23,6 @@ window.rendre = (t) => {
   N = 0; let si = M.scenes.findIndex(s => t >= s.a && t < s.b); if (si < 0) si = M.scenes.length - 1;
   const sc = M.scenes[si], lt = t - sc.a, ms = M.mots.filter(m => m.s === si);
   const T = (mot, n = 0) => { const r = ms.filter(m => m.mot.toLowerCase().replace(/^«\s*/, '').startsWith(mot))[n]; if (!r) throw Error(sc.id + ' : mot absent ' + mot); return r.a - .08; };
-  document.getElementById('v').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${DEFS}${decor(t)}${entete(t, si)}${carte(si, lt, SCENES[sc.id](t, lt, T, sc))}</svg>` + sousTitres(t);
+  document.getElementById('v').innerHTML = `<svg width="1080" height="1920" viewBox="0 0 1080 1920">${DEFS}${decor(t)}${entete(t, si)}${carte(si, lt, (F.scenes[sc.id] || SCENES[sc.id])(t, lt, T, sc))}</svg>` + sousTitres(t);
 };
 </script></body></html>

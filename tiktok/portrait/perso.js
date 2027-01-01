@@ -70,6 +70,7 @@ function perso(t, o) {
   const torse = 'M-62 -418 Q0 -436 62 -418 Q98 -408 100 -360 L104 -190 Q104 -164 78 -164 L-78 -164 Q-104 -164 -104 -190 L-100 -360 Q-98 -408 -62 -418z';
   let motif = '';
   if (l.motif === 'rayures') motif = [-372, -322, -272, -222].map(y => `<rect x="-120" y="${y}" width="240" height="22" fill="#fff4dc" opacity=".85"/>`).join('');
+  if (l.motif === 'rayuresA') motif = [-372, -322, -272, -222].map(y => `<rect x="-120" y="${y}" width="240" height="22" fill="#5f7bf0" opacity=".75"/>`).join('');
   if (l.motif === 'etoiles') motif = [[-60, -350], [10, -300], [62, -360], [-30, -230], [66, -240], [-78, -280]].map(([x, y]) => `<path d="M${x} ${y - 14} l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" fill="#ffe3a0"/>`).join('');
   if (l.motif === 'col') motif = `<path d="M-46 -424 Q0 -372 46 -424 L58 -404 Q0 -336 -58 -404z" fill="#fff4dc"/><path d="M-110 -200 h220 v40 h-220z" fill="${l.haut2}"/>`;
   if (l.motif === 'cravate') motif = `<path d="M-40 -424 L0 -388 L40 -424z" fill="#eceef2"/><path d="M-10 -396 h20 l8 90 -18 22 -18 -22z" fill="#6c6f7a"/>`;

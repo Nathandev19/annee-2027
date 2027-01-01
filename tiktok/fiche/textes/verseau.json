@@ -1,0 +1,23 @@
+{"titre":"Verseau, ta fiche complète","signe":"Verseau",
+"sons":[["air", "l'eau", "pop", 0.5], ["air", "l'air", "swoosh_in", 0.5], ["tete", "pars", "swoosh_in", 0.5], ["tete", "reviens changé", "pop", 0.6], ["gens", "vrai", "pop", 0.6], ["gens", "tous", "pop", 0.6], ["video", "envoies trois", "pop", 0.6], ["message", "lis réponds", "pop", 0.5], ["message", "oublies", "whoosh", 0.5], ["lion", "s'attire", "sparkle", 0.35], ["lion", "applaudissements quitté", "pop", 0.6], ["derniere", "t'attaches gardes", "pop", 0.5], ["derniere", "vieilles", "chime", 0.45]],
+"scenes":[
+{"id": "dates", "phrases": [["Tu es Verseau si ton anniversaire tombe entre le 20 janvier et le 18 février.", null]]},
+{"id": "promesse", "phrases": [["Voici ta fiche complète. Et la dernière ligne, tu vas dire que ce n'est pas toi.", null]]},
+{"id": "air", "phrases": [["Ton élément, ce n'est pas l'eau, c'est l'air. Oui, même avec ce nom-là.", null]]},
+{"id": "planetes", "phrases": [["Tes planètes, Uranus et Saturne.", null]]},
+{"id": "jour", "phrases": [["Ton jour de chance, le samedi.", null]]},
+{"id": "couleurs", "phrases": [["Tes couleurs, le turquoise et le bleu électrique.", null]]},
+{"id": "pierre", "phrases": [["Ta pierre, l'améthyste.", null]]},
+{"id": "metal", "phrases": [["Ton métal, l'aluminium. Et ton chiffre, le sept.", null]]},
+{"id": "tete", "phrases": [["Au milieu d'une conversation, tu pars dans ta tête. Quand tu reviens, tout le monde a changé de sujet.", null]]},
+{"id": "gens", "phrases": [["On dit que tu t'en fiches. En vrai, tu aimes les gens, mais pas tous en même temps.", null]]},
+{"id": "video", "phrases": [["Toi, quand tu aimes, tu ne le dis pas. Tu envoies une vidéo à trois heures du matin.", null]]},
+{"id": "commentaire", "phrases": [["Si tu te reconnais, écris « Verseau » en commentaire.", null]]},
+{"id": "message", "phrases": [["Un message important, toi, tu le lis, tu y réponds dans ta tête, et tu oublies de l'envoyer.", null]]},
+{"id": "compat", "phrases": [["En amour, ça colle avec les Gémeaux, la Balance, le Bélier et le Sagittaire.", null]]},
+{"id": "lion", "phrases": [["Avec le Lion, ton opposé, ça s'attire. Lui attend les applaudissements, et toi, tu as déjà quitté la salle.", null]]},
+{"id": "metiers", "phrases": [["Tes métiers : développeur, chercheur, ingénieur, inventeur. Tout ce qui n'existe pas encore.", null]]},
+{"id": "ciel", "phrases": [["En 2027, note le 6 février : il y a une éclipse de Soleil dans ton signe.", null]]},
+{"id": "derniere", "phrases": [["Et la dernière ligne, la voilà. Tu dis que tu ne t'attaches pas. Mais tu gardes encore les captures d'écran des vieilles conversations.", null]]},
+{"id": "fin", "phrases": [["Enregistre ta fiche, et envoie-la à ton Verseau. Ton portrait 2027 est offert, lien en bio.", null]]}
+]}

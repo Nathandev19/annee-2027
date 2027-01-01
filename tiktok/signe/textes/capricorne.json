@@ -1,0 +1,22 @@
+{
+ "titre": "Capricorne, le signe qui t'aime sans le dire",
+ "signe": "Capricorne",
+ "scenes": [
+  {"id": "parapluie", "phrases": [["Le signe qui t'aime le plus sans jamais te le dire, c'est le Capricorne.", null]]},
+  {"id": "cinq", "phrases": [["Si tu es Capricorne, ou si tu en as un dans ta vie, écoute bien.", null], ["Quand il aime, il fait cinq choses. Et la cinquième, presque personne ne la remarque.", null]]},
+  {"id": "porte", "phrases": [["Les gens le croient froid. Tu lui dis « je t'aime », il te répond « fais attention sur la route ».", null], ["Sauf que dans sa bouche, c'est exactement la même phrase.", null]]},
+  {"id": "lampe", "phrases": [["Un. Il répare. Tu as dit une seule fois que ta lampe clignotait.", null]]},
+  {"id": "lampe2", "phrases": [["Le soir, tu rentres, elle marche. Et il ne t'en parle même pas.", null]]},
+  {"id": "agenda", "phrases": [["Deux. Il te fait de la place. Son agenda est plein jusqu'en mars. Mais le mardi soir, il est là.", null]]},
+  {"id": "resto", "phrases": [["Pour toi, il a déplacé une réunion. Lui.", null]]},
+  {"id": "gateau", "phrases": [["Trois. Il retient tout. Ton entretien de jeudi, le prénom de ta collègue, le gâteau de tes huit ans.", null], ["Toi, tu avais oublié. Pas lui.", null]]},
+  {"id": "cartons", "phrases": [["Quatre. Il reste quand c'est compliqué. Les autres te disent que ça va aller, et ils rentrent chez eux.", null]]},
+  {"id": "cartons2", "phrases": [["Lui, il s'assoit à côté de toi et il demande : « on commence par quoi ? »", null]]},
+  {"id": "calme", "phrases": [["Alors ne prends pas son calme pour de l'indifférence. Il est patient, très patient.", null], ["Mais si tu te moques de ses efforts, il ne crie pas.", null]]},
+  {"id": "noir", "phrases": [["Un soir, la lampe clignote à nouveau. Et là, personne ne vient la réparer.", null]]},
+  {"id": "futur", "phrases": [["Et la cinquième ? Il parle de toi au futur.", null]]},
+  {"id": "balcon", "phrases": [["Il dit « cet été, on ira ». Il dit « quand on aura un balcon ».", null], ["Un Capricorne ne fait jamais de projets pour rire.", null], ["Si tu es dans ses plans, tu es dans son cœur.", null]]},
+  {"id": "offre", "phrases": [["Et toi, c'est quand, ton mois de l'amour en 2027 ? Ça dépend de ta date de naissance. Il est offert, le lien est dans ma bio.", null]]},
+  {"id": "question", "phrases": [["Alors, ton Capricorne, il a combien sur cinq ? Dis-le en commentaire.", null]]}
+ ]
+}
