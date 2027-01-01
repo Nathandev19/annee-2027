@@ -62,11 +62,15 @@ def assembler():
            'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
            'Style: S,Montserrat Black,' + str((ST or {}).get('taille', 96)) + ',&H00F4F8FA,&H00FFFFFF,&H00181210,&H96000000,0,0,0,0,100,100,0,0,1,6,3,5,60,60,0,1', '', '[Events]',
            'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text']
+    def ajuste(mot):   # mot trop long pour l'écran (« rez-de-chaussée ») : taille réduite pour tenir dans ~85 % de la largeur (1.15 : la largeur calculée surestime d'un tiers), rebond compris
+        from PIL import ImageFont
+        t = (ST or {}).get('taille', 96); f = ImageFont.truetype(next(os.path.join(police, x) for x in os.listdir(police) if 'Black' in x and 'Italic' not in x), 200); asc, desc = f.getmetrics()
+        larg = f.getlength(mot) / (asc + desc) * t * 1.06 + 16; return '' if not ST or larg <= 1.15 * W else f'\\fs{int(t * 1.15 * W / larg)}'
     for gi, gg in enumerate(groupes):
         fin_g = mots[groupes[gi + 1][0]]['a'] if gi + 1 < len(groupes) else duree
         fin_g = min(fin_g, mots[gg[-1]]['b'] + 0.6, MI['scenes'][mots[gg[-1]]['s']]['b'])   # jamais de sous-titre qui déborde sur le plan de la scène suivante
         txt = ' '.join(('{\\c&H3CC9FF&}' + mots[q]['mot'] + '{\\c&HF4F1EA&}') if mots[q]['mot'].strip('.,:;?!…«»').lower() in cles else mots[q]['mot'] for q in gg)
-        ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * (ST or {}).get('y', 0.62))})\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
+        ass.append(f'Dialogue: 0,{tm(mots[gg[0]]["a"])},{tm(fin_g)},S,,0,0,0,,{{\\pos({W // 2},{int(H * (ST or {}).get('y', 0.62))}){ajuste(' '.join(mots[q]['mot'] for q in gg))}\\fscx84\\fscy84\\t(0,80,\\fscx106\\fscy106)\\t(80,150,\\fscx100\\fscy100)}}{txt}')   # chaque groupe de mots surgit avec un petit rebond
     open(f'{dossier}/st.ass', 'w').write('\n'.join(ass) + '\n')
     entree = ['-framerate', str(FPS / PAS), '-pattern_type', 'glob', '-i', f'{dossier}/img/f*.png']
     vf = f"scale={W}:{H}:flags=lanczos,unsharp=5:5:0.45," + (f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if PAS > 1 else '') + f"ass={dossier}/st.ass:fontsdir={police},format=yuv420p"
