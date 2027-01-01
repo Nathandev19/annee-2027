@@ -73,6 +73,7 @@ def spectacle():
     et = mat('sp_etoile', hexc('#ffd23c'), 0.5, emission=(hexc('#ffc93c'), 0.9))
     for k in range(20):
         x, z, r = rnd.uniform(-11.5, 11.5), rnd.uniform(5.5, 15.5), rnd.uniform(0.3, 0.62); pts = [(r * (1 if q % 2 == 0 else 0.42) * math.sin(q * math.pi / 5), 0, r * (1 if q % 2 == 0 else 0.42) * math.cos(q * math.pi / 5)) for q in range(10)]
+        if 1.2 < x < 6.5 and z < 10.5: continue   # place de Tom fantôme : une étoile lui passerait à travers le visage
         o = _maillage(f'sp_et{k}', [(0, 0, 0)] + pts, [(0, q + 1, (q + 1) % 10 + 1) for q in range(10)], et); o.location = (x, Y1 - 1.5, z)
     A.fanions('sp_fan', (-11.5, BORD + 3.4, 16.2), (11.5, BORD + 3.4, 16.2), fleche=1.6, n=15, larg=1.2, haut=1.5)
     im, _ = A._im_texte([('SPECTACLE', 140, '#ffffff')], (1000, 230), '#c4262e'); A.affiche('sp_ban', im, (0, Y1 - 1.9, 12.6), cap=180, larg=9.0, emission=0.35)

@@ -102,7 +102,7 @@ PL(2, 2, PLACE, J, C((0.5, -23.6, 5.6), (0.0, -14.0, 4.4), (0.3, -22.2, 5.4), f=
 
 # ================= 3 « Moi, c'est Lou, dix ans. Samedi, je veux monter dans la grande roue avec Zoé. »
 scene(3, "Samedi")
-C9 = CC((1.0, -26.5, 4.2), (0.0, 2.0, 9.6), (0.6, -25.2, 4.2), f=20)
+C9 = CC((1.0, -26.5, 2.6), (0.0, 2.0, 7.2), (0.6, -25.2, 2.7), f=20)
 PL(3, 0, FOI, J, C9, [lou(pos=[0.0, -14.6], cap=180, expr=[[0, "sourire"], [0.5, "joie"]], bras={"Right Arm": salue(2), "Left Arm": [10, 0, 0]})], props=[etiq(C9, "LOU, 10 ANS", 0.12, px=100, k=0.62, sy=0.80)])
 NAC = {"type": "nacelle", "pos": [0.0, 0.0, 30.0], "coul": "#e2574c"}; ZN = 30.0
 PL(3, 1, FOI, J, CC((1.0, -15.5, 35.6), (0.0, 0.0, 34.0), (-0.8, -13.4, 35.2), f=27), [zoe(pos=[-2.1, 0.6], cap=-166, assis=True, z=ZN, expr=[[0, "joie"], [0.5, "sourire"]], bras={"Right Arm": [150, 0, -10]}), lou(pos=[2.1, 0.6], cap=166, assis=True, z=ZN, expr=[[0, "timide"], [0.5, "joie"]], tete=[0, 0, 12])], props=[NAC, lum(0.0, -6.0, 35.0, 700, "#fff0e0"), {"type": "coeurs", "pos": [0.0, -1.0, 35.4], "dims": [3.0, 0.6, 4.0], "n": 7, "taille": 0.7}], roue=20.0)
@@ -141,11 +141,11 @@ C21 = cam(0.0, -13.4, 180, d=4.6, az=-6, h=4.6, vh=3.8, f=26, fs=0, d2=4.2)
 PL(6, 1, PLACE, J, C21, [tom(pos=st(-0.62, -13.4), cap=-140, parle=True, expr=[[0, "fier"], [0.5, "malicieux"]], bras={"Right Arm": K((0, [30, 0, 0]), (0.4, [160, 0, 0]), (1, [160, 0, 0]))}), lea(pos=st(0.72, -13.4), cap=140, expr=[[0, "curieux"], [0.5, "emerveille"]])], props=[dit(C21, "Mon père est astronaute.", 0.08, sy=0.84, D=8.0, px=84, larg=0.88)])
 AS = dict(assis=True, sans_cartable=True, cap=0)
 def eleves(): return [lea(pos=[4.0, 2.0], expr="curieux-g", tete=[0, 0, 26], **AS), ben(pos=[-8.6, 2.0], expr="rire", tete=[0, 0, -26], **AS)]
-C22 = CC((-3.4, 12.4, 7.0), (-2.2, 0.6, 4.3), (-3.2, 11.2, 6.8), f=23)
-PL(6, 2, CL, INT, C22, [prof(pos=[0.1, 0.4], cap=12, parle=True, expr=[[0, "curieux"], [0.5, "inquiet"]], tete=TETE(0, 24, 30, -24, 10), bras={"Left Arm": [150, 0, -30]}), tom(pos=[-4.0, 2.0], expr=[[0, "joie"], [0.5, "rire"]], bras={"Left Arm": K(*[(q / 6, [160, 0, 24 if q % 2 else -8]) for q in range(7)])}, **AS, **FV)], props=[dit(C22, "Tom ? Absent.", 0.05, sx=-0.1, sy=0.84, D=7.0, px=110, larg=0.7)], fantome=0.5)
+C22 = CC((-3.35, 11.5, 6.9), (-2.1, 0.6, 4.3), (-3.2, 10.6, 6.8), f=22)
+PL(6, 2, CL, INT, C22, [prof(pos=[0.1, 0.4], cap=12, parle=True, expr=[[0, "curieux"], [0.5, "inquiet"]], tete=TETE(0, 24, 30, -24, 10), bras={"Left Arm": [58, 0, -24]}), tom(pos=[-4.0, 2.0], expr=[[0, "joie"], [0.5, "rire"]], bras={"Left Arm": K(*[(q / 6, [160, 0, 24 if q % 2 else -8]) for q in range(7)])}, **AS, **FV)], props=[dit(C22, "Tom ? Absent.", 0.05, sx=-0.1, sy=0.84, D=7.0, px=110, larg=0.7)], fantome=0.5)
 PL(6, 3, CL, INT, CC((-2.2, 10.6, 5.8), (-4.2, 1.6, 4.0), (-2.8, 8.6, 5.6), f=27), [tom(pos=[-4.0, 2.0], expr=[[0, "fier"], [0.5, "clin"]], penche=-8, bras={"Left Arm": [170, 0, -52], "Right Arm": [170, 0, 52]}, **AS)] + eleves())
-C24 = CC((1.2, -25.0, 4.0), (0.4, 2.0, 8.0), (0.8, -23.4, 4.2), f=21)
-PL(6, 4, FOI, J, C24, [tom(pos=[0.9, -12.0], cap=176, main_d="tickets", expr=[[0, "malicieux"], [0.55, "clin"]], bras={"Right Arm": K((0, [60, 0, 0]), (0.3, [132, 0, 8]), (1, [132, 0, 8])), "Left Arm": HANCHES["Left Arm"]})])
+C24 = CC((1.2, -25.0, 2.5), (0.4, 2.0, 5.5), (0.8, -23.4, 2.7), f=21)
+PL(6, 4, FOI, J, C24, [tom(pos=[1.5, -11.4], cap=176, main_d="tickets", expr=[[0, "malicieux"], [0.55, "clin"]], bras={"Right Arm": K((0, [60, 0, 0]), (0.3, [118, 0, -20]), (1, [118, 0, -20])), "Left Arm": HANCHES["Left Arm"]})])
 
 # ================= 7 « Mercredi, je m'entraîne devant le miroir. « Zoé, c'était… fort. » »
 scene(7, "Zoé")
@@ -178,7 +178,7 @@ PL(9, 3, SP, ISP, CZ_(2.8, 2.0, -6), [zc(expr=[[0, "espoir-g"], [0.25, "espoir-d
 scene(10, "Un", "Le")
 PL(10, 0, SP, ISP, CC((0.5, -10.0, 6.6), (0.0, 8.0, 7.6), (0.2, -7.4, 6.6), f=27), [zc(expr="beant", tete=[14, 0, 0], bras=dict(MIC, **{"Left Arm": [150, 0, 40]}), cligne=False)], props=[notes(0.0, 6.4, 7.6, n=12, t=0.9)])
 f34 = TK(10, 1, "explose"); PX_ = [3.0, 6.2, 12.0]
-PL(10, 1, SP, ISP, CC((0.6, -7.4, 6.6), (1.6, 7.0, 9.4), (0.8, -6.2, 6.6), f=25), [zc(expr=[[0, "beant"], [f34 + 0.12, "surpris-h"]], tete=K((0, [12, 0, 0]), (f34, [12, 0, 0]), (min(0.97, f34 + 0.2), [26, 0, -24])))],
+PL(10, 1, SP, ISP, CC((0.6, -7.8, 6.6), (1.6, 7.0, 8.2), (0.8, -6.8, 6.6), f=24), [zc(expr=[[0, "beant"], [f34 + 0.12, "surpris-h"]], tete=K((0, [12, 0, 0]), (f34, [12, 0, 0]), (min(0.97, f34 + 0.2), [26, 0, -24])))],
    props=[{"type": "projecteur", "pos": PX_, "cap": 20, "t": 0.85, "disparait": f34 + 0.02}, {"type": "projecteur", "pos": PX_, "cap": 34, "t": 0.85, "allume": False, "apparait": f34 + 0.02}, eclat([PX_[0], PX_[1] - 1.4, PX_[2] - 0.4], f34, 3.4, 0.16), eclat([PX_[0] - 1.2, PX_[1] - 1.6, PX_[2] - 1.5], f34 + 0.05, 1.8, 0.16)] + [eclat([PX_[0] + a_, PX_[1] - 1.7, PX_[2] - b_], f34 + c_, t_, 0.2) for a_, b_, c_, t_ in ((1.5, 1.2, 0.03, 1.4), (-1.9, 0.4, 0.06, 1.1), (0.5, 2.6, 0.08, 1.2), (-0.8, 3.3, 0.12, 0.9), (1.9, 2.5, 0.14, 0.8))] + [notes(0.0, 6.4, 7.6, n=8)])
 f35 = TK(10, 2, "Pas")
 PL(10, 2, SP, ISP, CC((SX[3] + 2.6, 4.6, 6.8), (SX[3] + 0.2, SY[0], 4.2), (SX[3] + 2.2, 3.0, 6.6), f=27), [siege(0, 3, musique, expr=[[0, "triste"], [0.2, "pleure"]], tete=K((0, [0, 0, 0]), (f35, [0, 0, 0]), (f35 + 0.1, [0, 0, 20]), (f35 + 0.22, [0, 0, -20]), (min(1, f35 + 0.34), [0, 0, 0])), bras={"Left Arm": [66, 0, -30], "Right Arm": [66, 0, 30]}, cligne=False), siege(0, 4, facteur, expr="ebloui", bras=OREILLES), siege(1, 3, maman, expr="peur", bras=OREILLES)])
@@ -196,7 +196,7 @@ PL(11, 3, SP, ISP, C39, [zt(expr=[[0, "espoir"], [f39, "emerveille"]], bras={"Ri
 
 # ================= 12 « Pouf. Les roses tombent par terre. Zoé regarde à travers lui. « Tom ? » »
 scene(12, ("Zoé", 0))
-f40 = TK(12, 0, "Pouf"); RB = [1.45, 6.0, ZS + 3.2]
+f40 = TK(12, 0, "Pouf"); RB = [1.45, 6.0, ZS + 2.5]
 PL(12, 0, SP, ISP, cs(0.1, 8.4, 180, 4.6, az=0, h=4.8, vh=3.6, f=26, d2=4.3, vh2=3.0), [zt(expr=[[0, "emerveille"], [f40 + 0.06, "surpris"], [0.6, "choc"]], bras={"Right Arm": [60, 0, 30], "Left Arm": [60, 0, -30]}, tete=K((0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.75, [-16, 0, 0]))), tt(bras={"Right Arm": [80, 0, 12], "Left Arm": [84, 0, 10]}, expr=[[0, "joie"], [f40 + 0.1, "surpris"], [0.6, "choc"]], tete=K((0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.7, [-22, 0, 0])), **FV)],
    props=[{"type": "bouquet", "pos": RB, "trajet": {"cles": [[0, RB], [f40 + 0.12, RB], [f40 + 0.34, [RB[0], RB[1] - 0.3, ZS + 0.7]], [1, [RB[0], RB[1] - 0.3, ZS + 0.7]]]}, "disparait": f40 + 0.33}, {"type": "roses_sol", "pos": [1.0, 6.2, ZS], "n": 16, "dims": [2.3, 1.1], "apparait": f40 + 0.30}] + pouf(TT[0], TT[1] - 0.8, ZS + 2.6, f40, 26, 1.0), fantome=K((0, 1.0), (f40, 1.0), (f40 + 0.12, 0.42), (1, 0.42)))
 ROS2 = {"type": "roses_sol", "pos": [1.0, 6.2, ZS], "n": 16, "dims": [2.3, 1.1]}
@@ -205,7 +205,7 @@ PL(12, 1, SP, ISP, cs(0.2, 8.4, 180, 4.1, az=4, h=5.0, vh=4.0, f=26, d2=3.7), [z
 # ================= 13 « Il saute, il crie, il agite les bras. Elle ne le verra plus jamais. »
 scene(13, "Elle")
 PL(13, 0, SP, ISP, CC((0.0, -7.0, 7.0), (0.2, 8.0, 7.2), (0.0, -5.8, 7.0), f=27), [zt(pos=[-2.1, 8.6], cap=180, expr="triste", tete=[-6, 0, 0]), tt(pos=[2.1, 7.6], cap=150, saut=[1.5, 2.6], bras=AGITE(5), expr=[[0, "beant"]], cligne=False, **FV)], props=[ROS2], fantome=0.45)
-PL(13, 1, SP, ISP, CC((1.2, -5.4, 7.4), (1.0, 8.4, 6.7), (0.9, -4.4, 7.3), f=28), [zoe(pos=[[-1.2, 8.8], [-3.6, 9.6]], lineaire=True, z=ZS, cap=150, expr="triste", tete=[-10, 0, 0]), tt(pos=[2.5, 7.4], cap=160, expr=[[0, "triste"], [0.5, "pleure"]], tete=[-10, 0, 0], bras={"Left Arm": [0, 0, 0]}, **FV)], props=[ROS2], fantome=K((0, 0.45), (1, 0.3)))
+PL(13, 1, SP, ISP, CC((1.2, -5.4, 7.4), (1.0, 8.4, 6.7), (0.9, -4.4, 7.3), f=28), [zoe(pos=[[0.0, 8.9], [-2.4, 9.5]], lineaire=True, z=ZS, cap=150, expr="triste", tete=[-10, 0, 0]), tt(pos=[2.5, 7.4], cap=160, expr=[[0, "triste"], [0.5, "pleure"]], tete=[-10, 0, 0], bras={"Left Arm": [0, 0, 0]}, **FV)], props=[ROS2], fantome=K((0, 0.45), (1, 0.3)))
 
 # ================= 14 « C'est mon tour. Si je mens, je disparais. Si je dis la vérité, la grande roue, je la fais tout seul. »
 scene(14, ("Si", 1))
@@ -228,24 +228,24 @@ scene(16, "Je")
 PL(16, 0, SP, ISP, CLB(2.7, 2.1, -8), [lb(parle=True, expr=[[0, "surpris"], [0.35, "curieux"], [0.8, "choc"]], tete=K((0, [0, 0, -26]), (0.7, [0, 0, -20]), (1, [0, 0, 16])))])
 FIXE = {"expr": "inquiet"}
 p_, c_ = salle(expr="choc")
-PL(16, 1, SP, ISP, CC((0.1, 16.4, 12.0), (0.3, -12.0, 3.7), (0.3, 15.0, 11.4), f=21), p_ + [zb(expr="triste"), lb(expr="choc", cap=K((0, 130), (0.3, 180), (1, 180))), tom(**TOM_S, expr="surpris")], props=c_)
+PL(16, 1, SP, ISP, CC((0.1, 15.5, 11.8), (0.3, -12.0, 3.7), (0.3, 14.4, 11.3), f=20), p_ + [zb(expr="triste"), lb(expr="choc", cap=K((0, 130), (0.3, 180), (1, 180))), tom(**TOM_S, expr="surpris")], props=c_)
 
 # ================= 17 « La directrice. Le facteur. La boulangère. Ils sont là tous les ans. Et tous les ans, ils lui disent : « Bravo ! » »
 scene(17, "Ils", ("Et", 0))
 f52, f53 = TK(17, 0, "Le"), TK(17, 0, "La", 1)
 C52 = {"de": [[SX[3] + 0.2, 3.4, 6.2], [SX[3], SY[0], 4.4]], "cles": [[q, [[x + 0.2, 3.4, 6.2], [x, SY[0], 4.4]]] for q, x in ((0, SX[3]), (f52 - 0.05, SX[3] + 0.3), (f52 + 0.06, SX[4] - 0.2), (f53 - 0.05, SX[4] + 0.2), (f53 + 0.06, SX[5] - 0.2), (1, SX[5]))], "focale": 29, "fstop": 0}
 PL(17, 0, SP, ISP, C52, [siege(0, 3, directrice, expr=[[0, "siffle"]], tete=[4, 0, 14]), siege(0, 4, facteur, expr=[[0, "peur"]], tete=[13, 0, -8]), siege(0, 5, boulangere, expr="inquiet", tete=K((0, [0, 0, 0]), (f53, [0, 0, 0]), (1, [-8, 0, 16]))), siege(1, 3, maman, expr="gene"), siege(1, 4, lea, expr="gene"), siege(1, 5, ben, expr="gene")],
-   props=[etiq(C52, "LA DIRECTRICE", 0.0, px=78, k=0.7, sy=0.86, fin=f52 - 0.01), etiq(C52, "LE FACTEUR", f52, px=92, k=0.68, sy=0.86, fin=f53 - 0.01), etiq(C52, "LA BOULANGÈRE", f53, px=78, k=0.7, sy=0.80)])
+   props=[etiq(C52, "LA DIRECTRICE", 0.0, px=78, k=0.7, sy=0.82, fin=f52 - 0.01), etiq(C52, "LE FACTEUR", f52, px=92, k=0.68, sy=0.83, fin=f53 - 0.01), etiq(C52, "LA BOULANGÈRE", f53, px=70, k=0.7, sy=0.80)])
 p_, c_ = salle(expr="gene", tous=dict(tete=[7, 0, 8]))
-PL(17, 1, SP, ISP, CC((9.6, 6.6, 9.0), (8.8, -10.0, 4.4), (8.4, 5.6, 8.7), f=22), p_, props=c_)
-f54 = TK(17, 2, "Bravo"); C54 = CC((0.2, -18.6, 6.0), (0.0, 0.0, 4.3), (0.1, -17.4, 5.9), f=25)
+PL(17, 1, SP, ISP, CC((9.6, 6.6, 9.0), (8.8, -10.0, 3.0), (8.4, 5.6, 8.7), f=22), p_, props=c_)
+f54 = TK(17, 2, "Bravo"); C54 = CC((0.2, -18.6, 6.0), (0.0, 0.0, 3.2), (0.1, -17.4, 5.9), f=25)
 PL(17, 2, COU, IJ, C54, [zoe(pos=[0.0, -3.6], cap=180, echelle=0.92, expr=[[0, "espoir"], [f54, "surpris"], [min(0.97, f54 + 0.22), "triste"]], bras={"Left Arm": [40, 0, -30], "Right Arm": [40, 0, 30]}, tete=K((0, [0, 0, 0]), (f54, [0, 0, 20]), (1, [0, 0, -20]))), directrice(pos=[-3.6, 1.0], cap=-160, expr="joie", parle=True, bras=JOIE, **FV), facteur(pos=[0.2, 2.6], cap=180, expr="rire", parle=True, bras=JOIE, **FV), boulangere(pos=[3.7, 1.0], cap=160, expr="joie", parle=True, bras=JOIE, **FV)],
    props=[dit(C54, "Bravo !", max(0.0, f54 - 0.34), sx=-0.45, sy=0.86, D=8.0, px=110, larg=0.46), dit(C54, "Bravo !", max(0.0, f54 - 0.2), sx=0.45, sy=0.72, D=8.0, px=110, larg=0.46, queue=1)] + pouf(-3.9, -0.4, 3.0, f54 + 0.02, 14) + pouf(4.1, -0.4, 3.0, f54 + 0.02, 14), fantome=K((0, 1.0), (f54, 1.0), (min(0.97, f54 + 0.2), 0.22), (1, 0.22)))
 
 # ================= 18 « Alors elle, depuis trois ans, elle chante devant des chaises vides. »
 scene(18, ("elle", 1))
 p_, c_ = salle(expr="sourire", fantome=True)
-PL(18, 0, SP, ISP, CC((0.0, 16.0, 10.4), (0.0, -12.0, 4.8), (0.0, 15.2, 10.2), f=22), p_ + [zoe(pos=[0.0, 7.4], cap=180, z=ZS, main_d="micro", bras=MIC, expr="sourire")], props=c_, fantome=K((0, 1.0), (0.3, 1.0), (0.95, 0.0), (1, 0.0)))
+PL(18, 0, SP, ISP, CC((0.0, 15.6, 10.4), (0.0, -12.0, 4.8), (0.0, 14.9, 10.2), f=22), p_ + [zoe(pos=[0.0, 7.4], cap=180, z=ZS, main_d="micro", bras=MIC, expr="sourire")], props=c_, fantome=K((0, 1.0), (0.3, 1.0), (0.95, 0.0), (1, 0.0)))
 PL(18, 1, SP, ISP, CC((0.0, -24.0, 7.0), (0.0, 8.0, 6.6), (0.0, -28.5, 7.4), f=25), [zc(parle=True, expr="triste", tete=[-6, 0, 0])])
 
 # ================= 19 « Dans la salle, tout le monde me fait signe : dis oui. Même Tom. »
@@ -253,7 +253,7 @@ scene(19, "Même")
 SIGNE = {"Right Arm": K(*[(q / 6, [150, 0, -16 if q % 2 else 10]) for q in range(7)])}
 TOM_L = dict(TOM_S, pos=[SX[2], SY[0] + 0.1])
 OUI = K(*[(q / 8, [-14 if q % 2 else 8, 0, 0]) for q in range(9)])
-p_, c_ = salle(rangs=5, expr="peur", tous=dict(tete=OUI, bras=SIGNE)); C57 = CC((-7.0, 7.6, 9.2), (-8.0, -10.5, 4.7), (-6.6, 6.2, 8.9), f=22); f57 = TK(19, 0, "dis")
+p_, c_ = salle(rangs=5, expr="peur", tous=dict(tete=OUI, bras=SIGNE)); C57 = CC((-7.0, 7.6, 9.2), (-8.0, -10.5, 2.9), (-6.6, 6.2, 8.9), f=22); f57 = TK(19, 0, "dis")
 PL(19, 0, SP, ISP, C57, p_ + [tom(**TOM_L, expr="inquiet", bras=SIGNE, tete=OUI)], props=c_ + [dit(C57, "Dis oui !", f57 - 0.03, sy=0.84, D=8.0, px=130, larg=0.6)])
 PL(19, 1, SP, ISP, CC((SX[2] + 0.7, 5.0, 6.4), (SX[2], SY[0], 4.1), (SX[2] + 0.5, 3.4, 6.2), f=28), [tom(**TOM_L, expr="peur", bras={"Left Arm": [150, 0, -20], "Right Arm": [150, 0, 20]}, tete=OUI)])
 
@@ -279,8 +279,8 @@ def SO(i, frac, son, niveau=-27, ton=0):
 SONS = [SO(0, 0.02, "bulle", -28), SO(0, 0.5, "question2", -30, -2), SO(1, 0.03, "e10_disparait", -26), SO(2, 0.25, "question2", -28.5, 2), SO(3, 0.04, "etiquette", -28), SO(3, 0.45, "oups2", -28.5), SO(4, 0.35, "clin2", -29.5, -3), SO(5, 0.55, "e10_chat", -28),
         SO(6, 0.05, "tinte2", -28.5), SO(7, 0.03, "bulle", -28, -2), SO(8, 0.25, "e10_disparait", -28, -2), SO(8, 0.6, "question2", -29.5),
         SO(9, 0.2, "etiquette", -28, 2), SO(10, 0.2, "coeur2", -28.5), SO(11, 0.15, "souffle3", -30), SO(12, 0.1, "e10_chant_faux2", -28), SO(13, 0.3, "oups2", -29, -2), SO(14, 0.05, "etiquette", -28.5, 2), SO(14, 0.35, "souffle4", -29),
-        SO(15, 0.4, "question2", -29.5, 3), SO(16, 0.02, "bulle", -28, 2), SO(17, 0.25, "souffle4", -28.5, 2), SO(17, 0.85, "clac", -28), SO(18, f18, "rebond", -27.5, -2), SO(18, 0.05, "etiquette", -28.5), SO(19, 0.35, "oups2", -28.5),
-        SO(20, 0.05, "etiquette", -28, -2), SO(21, 0.03, "bulle", -28, -1), SO(22, 0.05, "bulle", -28, -3), SO(22, 0.55, "question2", -29.5, -2), SO(23, 0.4, "clac", -28.5, -2), SO(24, 0.25, "froisse", -28.5), SO(24, 0.6, "clin2", -28.5),
+        SO(15, 0.62, "question2", -30.5, 3), SO(16, 0.02, "bulle", -30, 2), SO(17, 0.25, "souffle4", -28.5, 2), SO(17, 0.85, "clac", -28), SO(18, f18, "rebond", -27.5, -2), SO(18, 0.02, "etiquette", -30), SO(19, 0.35, "oups2", -28.5),
+        SO(20, 0.05, "etiquette", -28, -2), SO(21, 0.03, "bulle", -30, -1), SO(22, 0.05, "bulle", -28, -3), SO(22, 0.55, "question2", -29.5, -2), SO(23, 0.55, "clac", -30, -2), SO(24, 0.25, "froisse", -28.5), SO(24, 0.6, "clin2", -28.5),
         SO(25, 0.4, "tinte2", -29), SO(26, 0.5, "oups2", -28.5, 1), SO(27, 0.3, "question2", -29.5), SO(28, 0.45, "oups2", -28.5, -1), SO(29, 0.35, "e10_chat", -27.5, -2),
         SO(30, 0.1, "tinte2", -28.5, -3), SO(31, 0.0, "e10_murmure", -31), SO(32, 0.1, "e10_applaud", -31), SO(33, 0.55, "lueur_douce", -30, -3),
         SO(34, 0.05, "e10_chant_faux", -28), SO(35, f34, "e10_ampoule", -25), SO(36, 0.25, "oups2", -29, -3), SO(37, 0.05, "e10_chant_faux2", -27.5, 1),
@@ -288,8 +288,8 @@ SONS = [SO(0, 0.02, "bulle", -28), SO(0, 0.5, "question2", -30, -2), SO(1, 0.03,
         SO(41, f40, "e10_disparait", -25), SO(41, min(0.95, f40 + 0.3), "froisse", -27.5, -2), SO(42, 0.3, "question2", -28.5, -2), SO(43, 0.15, "rebond", -29, 2), SO(43, 0.55, "rebond", -29, 3), SO(44, 0.35, "lueur_douce", -29.5, -4),
         SO(45, f44, "e10_disparait", -26.5, -1), SO(46, 0.4, "tinte2", -29, 2), SO(47, 0.1, "souffle3", -30), SO(48, 0.5, "coeur2", -29), SO(49, 0.6, "lueur_douce", -30, -3),
         SO(50, 0.1, "question2", -28.5, -2), SO(51, 0.08, "e10_foule_oh", -28), SO(52, 0.02, "etiquette", -28), SO(52, f52, "etiquette", -28, 2), SO(52, f53, "etiquette", -28, 4), SO(53, 0.3, "oups2", -29.5, -2),
-        SO(54, max(0.0, f54 - 0.3), "bulle", -28), SO(54, max(0.0, f54 - 0.16), "bulle", -28, 2), SO(54, min(0.95, f54 + 0.05), "e10_disparait", -26.5),
-        SO(55, 0.3, "e10_disparait", -27, -4), SO(56, 0.3, "lueur_douce", -29.5, -5), SO(57, f57, "bulle", -27.5, 1), SO(57, 0.15, "e10_murmure", -30), SO(58, 0.3, "oups2", -28.5),
+        SO(54, max(0.0, f54 - 0.3), "bulle", -28), SO(54, max(0.0, f54 - 0.16), "bulle", -30, 2), SO(54, min(0.95, f54 + 0.14), "e10_disparait", -27.5),
+        SO(55, 0.4, "e10_disparait", -28.5, -4), SO(56, 0.3, "lueur_douce", -29.5, -5), SO(57, f57, "bulle", -27.5, 1), SO(57, 0.15, "e10_murmure", -30), SO(58, 0.3, "oups2", -28.5),
         SO(59, 0.3, "coeur2", -28.5, 2), SO(60, 0.3, "lueur_douce", -30), SO(61, 0.5, "question2", -29), SO(62, 0.5, "souffle3", -30, -3)]
 TRANSITIONS = [dict(scene=s_, son="souffle3" if k % 2 == 0 else "souffle4", niveau=-30) for k, s_ in enumerate((2, 3, 6, 9, 14))]
 if __name__ == '__main__':
