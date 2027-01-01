@@ -177,7 +177,7 @@ export function CarteAnnee({ p }: { p: Profil }) {
   return (
     <div className="carte-annee">
       <Coins />
-      <div className="carte-haut">{p.prenom} · 2027</div>
+      <div className="carte-haut">{p.prenom ? `${p.prenom} · 2027` : "2027"}</div>
       <Constellation signe={p.signe.nom} taille={190} />
       <div className="carte-signe">{GLYPHES[p.signe.nom]} {p.signe.nom}</div>
       <div className="carte-chiffre">{p.anneePersonnelle}</div>
@@ -191,7 +191,7 @@ export function CarteMois({ p, mois, moisDe }: { p: Profil; mois: string; moisDe
   return (
     <div className="carte-annee carte-mois">
       <Coins />
-      <div className="carte-haut">{p.prenom} · 2027</div>
+      <div className="carte-haut">{p.prenom ? `${p.prenom} · 2027` : "2027"}</div>
       <Constellation signe={p.signe.nom} taille={104} />
       <div className="carte-signe">{GLYPHES[p.signe.nom]} {p.signe.nom}</div>
       <div className="carte-nom-mois">{mois}</div>
