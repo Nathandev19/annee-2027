@@ -18,7 +18,7 @@
 import sys, os, json, math, time, subprocess, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3, lieux4 as X4, lieux5 as X5
+import importer as R, paris as P, look as K, lieux as X, accessoires as A, ville as V, visages as VS, souliers as SO, lieux2 as X2, lieux3 as X3, lieux4 as X4, lieux5 as X5, lieux6 as X6
 from paris import M
 
 plan_f, minut_f, dossier = sys.argv[1:4]
@@ -119,6 +119,7 @@ def construire_lieu(nom):
     elif nom == 'place': X.place_ecole(fond=not os.environ.get('SANS_FOND'))
     elif nom == 'grenier': X.grenier()
     elif nom == 'classe': X.classe()
+    elif nom in X6.CONSTRUIRE: X6.CONSTRUIRE[nom]()     # épisode 10 : spectacle, facade_salle, couloir, foire
     elif nom in X5.CONSTRUIRE: X5.CONSTRUIRE[nom]()     # épisode 9 : boulangerie
     elif nom in X4.CONSTRUIRE: X4.CONSTRUIRE[nom]()     # épisode 8 : chambre_zoe, salon, maison_zoe
     elif nom in X3.CONSTRUIRE: X3.CONSTRUIRE[nom]()     # épisode 7 : maison_lou, dentiste, boucherie, piscine, pont
@@ -161,13 +162,14 @@ def complements(Pj, d):
         LANTERNES[pid]['objs'] = [LANTERNES[pid]['root']] + list(LANTERNES[pid]['root'].children)
     if d.get('coiffe') and not Pj.get('coiffe'): Pj['coiffe'] = A.coiffe(Pj, d['coiffe'])
     if 'oreilles' in d and not Pj.get('oreilles'): Pj['oreilles'] = A.rayons_oreilles(Pj)
-    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X5.OBJETS.get(d['main_d']) or X3.OBJETS.get(d['main_d']) or A.objet_main)(Pj, d['main_d'])
+    if d.get('main_d') and d['main_d'] not in Pj.setdefault('main_d', {}): Pj['main_d'][d['main_d']] = (X6.OBJETS.get(d['main_d']) or X5.OBJETS.get(d['main_d']) or X3.OBJETS.get(d['main_d']) or A.objet_main)(Pj, d['main_d'])
     if d.get('front') is not None and d['front'] not in Pj.setdefault('fronts', {}): Pj['fronts'][d['front']] = X5.front(Pj, d['front'], d.get('avatar', pid))   # ép. 9 : papier collé sur le front ("" = vierge)
     if d.get('chapeau') and d['chapeau'] not in Pj.setdefault('chapeaux', {}): Pj['chapeaux'][d['chapeau']] = X5.chapeau(Pj, d['chapeau'])   # "leve": 0 à 1 (il le soulève)
     if d.get('souliers') and not Pj.get('souliers'): Pj['souliers'] = SO.porter(Pj, d['souliers'])   # ép. 6 : baskets portées d'une taille par pied ("grosses"), caillou ("bosse"), pied nu ("nus")
     if d.get('cordon') and not Pj.get('cordon'):   # ép. 8 : anneau et cordon du porte-clés, au-dessus de la tête (unités du perso)
         bpy.ops.mesh.primitive_torus_add(major_radius=0.62, minor_radius=0.14, location=(0, 0, 7.0), rotation=(math.radians(90), 0, 0)); o = bpy.context.object; o.name = pid + '_cordon_a'; o.data.materials.append(P.mat('laiton', P.hexc('#d8a640'), 0.25, metal=1.0)); o.parent = Pj['root']
         P.boite(pid + '_cordon_b', (0.42, 0.2, 2.6), (0, 0, 8.6), P.mat('cordon_rouge', P.hexc('#e0322b'), 0.6), parent=Pj['root'], biseau=0.05); Pj['cordon'] = [o, bpy.data.objects[pid + '_cordon_b']]
+    if d.get('chocolat') and not Pj.get('choco'): Pj['choco'] = X6.chocolat(Pj)   # ép. 10 : du gâteau plein la bouche
     if d.get('montre') and not Pj.get('montre'): Pj['montre'] = X3.montre(Pj)
     if d.get('trottinette') and not Pj.get('trottinette'): Pj['trottinette'] = SO.trottinette(pid + '_trott', Pj['root'])
     if d.get('boites') and not Pj.get('boites'): Pj['boites'] = SO.boites_neuves(pid + '_boites', d['boites'], Pj['parts']['Torso'], (0, 1.75, -1.15))
@@ -313,6 +315,11 @@ def construire_props(i, p):
             if 'cap' in a: o.rotation_euler.z = math.radians(a['cap'])
             _options(i, p, a, o, face=False)
             if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', o, a['tourne']))
+        elif typ in ('gateau', 'table', 'roses_sol', 'bouquet', 'micro_pied', 'projecteur', 'avis', 'pigeon_valise', 'nacelle'):   # ép. 10 (lieux6) : options passées telles quelles
+            o = getattr(X6, typ)(nom, a['pos'], **{k_: v_ for k_, v_ in a.items() if k_ in ('cap', 't', 'r', 'h', 'n', 'graine', 'dims', 'allume', 'couleur', 'coul', 'entame')}); _options(i, p, a, o, face=False)
+            if 'tourne' in a: PROPS_ANIM.setdefault(i, []).append(('tourne', o, a['tourne']))
+        elif typ == 'chat':   # "non": true = il secoue la tête ; "tete": [x, y, z] en degrés (valeur ou clés)
+            o, T = X6.chat(nom, a['pos'], a.get('cap', 180), a.get('t', 1.0)); _options(i, p, a, o, face=False); PROPS_ANIM.setdefault(i, []).append(('chat', T, a))
         elif typ == 'boites': _options(i, p, a, SO.boites_neuves(nom, a.get('n', 3), pos=a['pos']), face=False)
         else: raise SystemExit('accessoire inconnu ' + typ)
     PROPS[i] = dans_collection(f'props_{i}', avant)
@@ -534,6 +541,7 @@ def poser_plan(p, t):
         tete = interp(d.get('tete', [0, 0, 0]), f); R.articuler(Pj, 'Head', *tete)
         if Pj.get('cartable'):
             for o in [Pj['cartable']] + list(Pj['cartable'].children_recursive): o.hide_render = bool(d.get('sans_cartable'))
+        for o in Pj.get('choco', ()): o.hide_render = not d.get('chocolat')
         for o in Pj.get('echarpe_objs', ()): o.hide_render = bool(d.get('sans_echarpe'))
         for o in Pj.get('cordon', ()): o.hide_render = not d.get('cordon')
         for nom_o, ro in Pj.get('main_d', {}).items():
@@ -573,6 +581,7 @@ def poser_plan(p, t):
         for o in G['reveil_nuit']: o.hide_render = jour
         G['spot'].color = P.hexc('#fff0d2' if jour else '#9dbcff'); G['fenetre'].color = P.hexc('#fff4e0' if jour else '#8aa6ea'); G['debouche'].color = P.hexc('#fff8ee' if jour else '#7f98dc')
     if p['lieu'] in X2.PORTES: X2.PORTES[p['lieu']].rotation_euler = (0, 0, math.radians(interp(p.get('porte', 0.0), f)))   # "porte": angle d'ouverture (valeur ou clés)
+    if p['lieu'] == 'foire': X6.tourner(p.get('roue', t * 9.0))
     if p['lieu'] == 'infirmerie': X2.TOISE['curseur'].location.z = interp(p.get('toise', 6.6), f)
     for typ, o, v in PROPS_ANIM.get(p['_i'], ()):
         if typ == 'lanterne': X.allumer(o, interp(v['allumee'], f) * (clignote(t) if v.get('clignote') else 1.0), t, v.get('lum', 1.0), teinte(v.get('couleur'), f))
@@ -591,6 +600,7 @@ def poser_plan(p, t):
             from mathutils import Matrix
             Pd = PERSOS[v['de']]; x0, y0, c0 = Pd.get('_xyc') or (*Pd['root'].location[:2], math.degrees(Pd['root'].rotation_euler.z)); e = v.get('echelle', 1.0)   # modèle absent du plan et jamais posé par ce processus (relance en plein plan)
             o.matrix_world = Matrix.Translation((v['pos'][0], v['pos'][1], 0)) @ Matrix.Rotation(math.radians(v.get('cap', 0)), 4, 'Z') @ Matrix.Scale(e, 4) @ Matrix.Rotation(-math.radians(c0), 4, 'Z') @ Matrix.Translation((-x0, -y0, 0))
+        elif typ == 'chat': tt_ = interp(v.get('tete', [0, 0, 0]), f); o.rotation_euler = (math.radians(tt_[0]), math.radians(tt_[1]), math.radians(tt_[2] + (30 * math.sin((t - p['t0']) * 9.5) if v.get('non') else 0)))
         elif typ == 'nuee': X5.animer_nuee(o, t)
         elif typ == 'lucioles': X.animer_lucioles(o, t)
         elif typ == 'particules': A.animer_particules(o, t, p['t0'])
@@ -632,6 +642,37 @@ def poser_plan(p, t):
     cam.data.lens = interp(c.get('focale', 35), f); cam.data.dof.use_dof = c.get('fstop', 1.6) > 0; cam.data.dof.aperture_fstop = max(0.1, c.get('fstop', 1.6))
 
 
+def rendre(p, t, chemin):
+    """Rend l'image. Ép. 10 : plan["fantome"] = opacité (valeur ou clés) des persos et accessoires marqués "fantome": true ; on mélange deux rendus, avec et sans
+    eux (une vraie transparence Eevee coûte 4 à 6 fois plus et laisse voir l'intérieur du corps)."""
+    a = 1.0
+    if 'fantome' in p: a = interp(p['fantome'], max(0.0, min(1.0, (t - p['t0']) / max(1e-6, p['t1'] - p['t0']))))
+    def sans():
+        for d in p['persos']:
+            if d.get('fantome'): PERSOS[d['id']]['col'].hide_render = True
+        for k, q in enumerate(p.get('props') or ()):
+            if q.get('fantome'):
+                o = bpy.data.objects[f"prop{p['_i']}_{k}"]
+                for x in [o] + list(o.children_recursive): x.hide_render = True
+    def avec():
+        for k, q in enumerate(p.get('props') or ()):
+            if q.get('fantome'):
+                o = bpy.data.objects[f"prop{p['_i']}_{k}"]
+                for x in [o] + list(o.children_recursive): x.hide_render = False
+    avec()
+    if a >= 0.995: sc.render.filepath = chemin; bpy.ops.render.render(write_still=True); return
+    if a <= 0.005: sans(); sc.render.filepath = chemin; bpy.ops.render.render(write_still=True); avec(); return
+    from PIL import Image
+    tA, tB = (f'/tmp/fant_{os.getpid()}_{x}.png' for x in 'AB')
+    sc.render.filepath = tA; bpy.ops.render.render(write_still=True); sans(); sc.render.filepath = tB; bpy.ops.render.render(write_still=True); avec()
+    import numpy as np
+    from PIL import ImageFilter
+    A_, B_ = (np.asarray(Image.open(x).convert('RGB'), dtype='float32') for x in (tA, tB)); m = np.clip((np.abs(A_ - B_).max(2) - 6) / 24, 0, 1)   # silhouette du fantôme
+    m = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.6)), dtype='float32')[..., None] / 255
+    O = B_ + a * (A_ - B_); k = m * min(1.0, (1 - a) * 1.6) * 0.30 * (1 - B_.mean(2, keepdims=True) / 255) ** 1.5; O = O + k * (np.array([170, 205, 255], 'float32') - O)   # lueur pâle sur fond sombre, sinon un perso foncé disparaît tout à fait
+    Image.fromarray(np.clip(O + 0.5, 0, 255).astype('uint8')).save(chemin)
+
+
 def plan_a(t):
     for p in plans:
         if p['t0'] <= t < p['t1']: return p
@@ -655,7 +696,7 @@ if UNE is not None:  # UNE=3 : une image de contrôle du plan 3 ; UNE=all : une 
                     hit, loc, nrm, idx, ob, mw = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), o, d)
                     print('RAYON', q, ob.name if ob else None, [round(v, 2) for v in loc], 'caméra', [round(v, 2) for v in o], flush=True)
                 continue
-            t0 = time.time(); bpy.ops.render.render(write_still=True); print('plan', n_p, fr, 'rendu', round(time.time() - t0, 1), 's', flush=True)
+            t0 = time.time(); rendre(p, t, sc.render.filepath); print('plan', n_p, fr, 'rendu', round(time.time() - t0, 1), 's', flush=True)
     sys.exit()
 
 N = int(duree * FPS)
@@ -672,8 +713,7 @@ for k, i in enumerate(restantes):
     if os.environ.get('VERROUS'):   # VERROUS=1 : file d'attente partagée, chaque processus réserve son image (fichier .verrou) avant de la rendre
         try: os.close(os.open(f_img + '.verrou', os.O_CREAT | os.O_EXCL | os.O_WRONLY))
         except FileExistsError: continue
-    t = i / FPS; poser_plan(plan_a(t), t)
-    sc.render.filepath = f_img; bpy.ops.render.render(write_still=True)
+    t = i / FPS; poser_plan(plan_a(t), t); rendre(plan_a(t), t, f_img)
     if k % 10 == 0: print(f'{k}/{len(restantes)}  {round((time.time() - t0) / (k + 1), 1)} s/image', flush=True)
 
 if os.environ.get('SANS_ASSEMBLAGE'): sys.exit()   # rendu réparti sur plusieurs processus : l'assemblage se fait à part
