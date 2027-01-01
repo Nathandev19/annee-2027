@@ -20,8 +20,9 @@ else:
     fin = lambda sc: M["mots"][max(k for k, m in enumerate(M["mots"]) if m["s"] == I[sc])]["a"] - .07
     def F(son, v, ids): ev.extend((fin(x), son, v) for x in ids.split() if x in I)
     # Communs à tous les signes : tintement sur chaque fiche d'identité, pop sur les listes.
-    P("sparkle", .32, "ouv:tu", "jupiter:chance", "pleine:pleine") if "pleine" in I else P("sparkle", .32, "ouv:tu", "jupiter:chance", "deux:avril" if "deux" in I else "nouvelle:nouvelle")
-    F("sparkle", .32, "stars fin"); F("chime", .26, "soleil mercure pluton dimanche mercredi mardi oeil saphir grenat un cinq huit astre lundi pierre chiffre venus vendredi opale sept citrine trois3 oppose"); F("pop", .36, "star1 star2 star3")
+    P("sparkle", .32, "jupiter:chance", "pleine:pleine") if "pleine" in I else P("sparkle", .32, "jupiter:chance", "deux:avril" if "deux" in I else "nouvelle:nouvelle")
+    F("sparkle", .32, "stars fin"); ev.append((T("ouv", "tombe") - .07, "sparkle", .28))  # jamais sur « Tu es » : il couvrait les premiers mots
+    F("chime", .26, "soleil mercure pluton dimanche mercredi mardi oeil saphir grenat un cinq huit astre lundi pierre chiffre venus vendredi opale sept citrine trois3 oppose"); F("pop", .36, "star1 star2 star3")
     ev.extend((m["a"] - .07, "pop", .36) for m in M["mots"] if (m["s"] in (I["dates"], I["annees"]) and m["mot"][0].isdigit()) or (m["s"] == I["colle"] and m["mot"][0].isupper() and m["mot"].lower() != "en"))
     F("pop", .36, {"lion": "feu or fleur bijou juillet blague merci vu acteur chef coiffeur prof vrai defend",
                    "vierge": "terre heure marine fleur retour laisse vaisselle retard pharma archi couture libraire cherche compliment",
@@ -34,7 +35,7 @@ subprocess.run([sys.executable, os.path.join(ICI, "../signe/musique.py"), f"{W}/
 e, f = ["-i", f"{W}/voix.wav"], ""
 for i, (t, son, v) in enumerate(ev): e += ["-i", f"{S}/{son}.wav"]; ms = max(0, int(t * 1000)); f += f"[{i+1}]adelay={ms}|{ms},volume={v}[e{i}];"
 n = len(ev) + 1; e += ["-i", f"{W}/fond.wav"]
-f += f"[0]acompressor=threshold=0.1:ratio=3:attack=8:release=120:knee=6,asplit=2[v][cle];[{n}]volume=0.13[mu];[mu][cle]sidechaincompress=threshold=0.03:ratio=2.5:attack=30:release=350[fond];"
+f += f"[0]acompressor=threshold=0.1:ratio=3:attack=8:release=120:knee=6,asplit=2[v][cle];[{n}]volume=0.13,afade=t=in:d=1.4[mu];[mu][cle]sidechaincompress=threshold=0.03:ratio=2.5:attack=30:release=350[fond];"
 f += "[v][fond]" + "".join(f"[e{i}]" for i in range(len(ev))) + f"amix=inputs={len(ev)+2}:normalize=0:duration=first"
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *e, "-filter_complex", f, "-ar", "44100", "-c:a", "pcm_f32le", f"{W}/mixage.wav"], check=True)
 r = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{W}/mixage.wav", "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
