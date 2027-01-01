@@ -8,7 +8,7 @@ Portrait complet d'un signe, environ 1 min 50, un dessin plein cadre toutes les 
 4. Son : `python3 sons.py W`
 5. Contrôle : `node rendu.js W planche.jpg 0,5,10` ; vidéo : `NB=4 node rendu.js W sortie.mp4` (4 min), puis réencoder (`hqdn3d=3:2:3:3`, crf 25) car le grain alourdit le fichier
 
-## Autres signes (Lion, Vierge, Scorpion, Cancer, Balance, Gémeaux)
+## Autres signes (Lion, Vierge, Scorpion, Cancer, Balance, Gémeaux, Poissons, Bélier, Sagittaire)
 
 Même chaîne avec `SIGNE=lion` devant `sons.py` et `rendu.js`. Le signe = `lion.txt` (texte) + `lion.js` (personnage dans `SIGNE`, un dessin par repère dans `RENDUS`). `communs.js` porte le moteur partagé : bras, visages, décors et plans qui reviennent à chaque fois (dates, jour, chiffre, Jupiter, compatibilités, cadeau, fin).
 Nouveau signe : copier un `.txt` et un `.js`, puis ajouter le signe dans `VIDE` et dans la liste des « pop » de `sons.py`.

@@ -1,0 +1,21 @@
+{ouv}Tu es Poissons, si ton anniversaire tombe {dates}entre le 19 février et le 20 mars.
+{neptune}Ta planète, c'est Neptune. {reves}Celle des rêves. Tu en fais la nuit, et en réunion aussi.
+{eau}Ton élément, c'est l'eau. {film}Tu pleures devant un film, et même devant la pub qui suit.
+{jeudi}Ton jour, c'est le jeudi. {perdu}Enfin, tu crois. Tu as perdu le fil mardi.
+{lagon}Ta couleur, c'est le bleu lagon. {ailleurs}La couleur de l'endroit où tu es, quand on te parle.
+{amethyste}Ta pierre, c'est l'améthyste. {oreiller}Glisse-la sous ton oreiller, quand la journée des autres tourne encore dans ta tête.
+{chiffre}Ton chiffre, c'est le sept. {contes}Celui des contes. {fleur}Et ta fleur, la violette. {sent}Elle est petite, et on la sent avant de la voir.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2010, puis en 2022.
+{grand}Ces années-là, tu as rêvé grand. {date}En 2027, tu prends un de ces rêves, et tu lui donnes une date.
+{lune}Et note la nuit du 15 septembre 2027. {pleine}C'est la pleine lune dans ton signe. {non}Un bon soir pour dire non, sans donner d'excuse.
+{phrase}Ta phrase préférée ? {grave}« C'est pas grave. »
+{trois}Trois choses te vident. {cris}Un, les gens qui crient. {sensible}Deux, entendre « tu es trop sensible ».
+{porte}Et la pire : porter la tristesse de quelqu'un {mieux}qui, lui, va déjà mieux.
+{colle}En amour, ça colle avec le Cancer, le Scorpion, le Taureau et le Capricorne. {duel}Avec les Gémeaux, tu envoies un poème, et tu reçois un pouce.
+{oppose}Ton opposé, c'est la Vierge. {cherche}Elle a une liste. Toi, tu as perdu la tienne.
+{musicien}Tes métiers : musicien, {infirmier}infirmier, {veto}vétérinaire, {illustrateur}ou illustrateur. {coeur}Tout ce qui se fait avec le cœur.
+{stars}Tu partages ton signe avec {star1}Rihanna, {star2}Justin Bieber {star3}et Albert Einstein.
+{croit}On te croit dans la lune. {vrai}En vrai, tu as tout vu, et tu n'as rien dit.
+{blesse}Quand on te blesse, tu pardonnes. {encore}Encore, et encore. {nage}Et un jour, tu nages ailleurs, sans faire de vagues.
+{cache}Et ce que tu ne dis à personne : {ment}tu sens tout de suite quand on te ment, {laisse}et tu laisses la personne finir.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

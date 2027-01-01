@@ -1,0 +1,21 @@
+{ouv}Tu es Sagittaire, si ton anniversaire tombe {dates}entre le 22 novembre et le 21 décembre.
+{planete}Ta planète, c'est Jupiter. {grosse}La plus grosse de toutes. Tu n'allais pas prendre le petit modèle.
+{feu}Ton élément, c'est le feu. {camp}Un feu de camp, du monde autour, et toi qui racontes.
+{jeudi}Ton jour, c'est le jeudi. {sac}Presque le week-end, et ton sac est déjà fait.
+{violet}Ta couleur, c'est le violet. {train}Comme le ciel, le soir où tu as raté le dernier train.
+{turquoise}Ta pierre, c'est la turquoise. {glisse}Glisse-la dans ton sac. C'est la pierre de ceux qui partent.
+{chiffre}Ton chiffre, c'est le trois. {billets}Un aller, un détour, et un retour, peut-être. {fleur}Et ta fleur, l'œillet. {vase}Il tient trois semaines au même endroit. Il faudra qu'il t'explique.
+{douze}Tous les douze ans environ, {jupiter}ta planète, celle de la chance, {installe}revient dans ton signe. {annees}C'était en 2007, puis en 2019.
+{pays}Ces années-là, tu as vu du pays. {rester}En 2027, tu cherches un endroit où tu as envie de rester.
+{lune}Et note le 19 juin 2027. {pleine}C'est la pleine lune dans ton signe. {promesse}Un bon moment pour tenir une promesse. Une petite, pour commencer.
+{phrase}Ta phrase préférée ? {rien}« Moi je dis ça, je dis rien. »
+{trois}Trois choses te vident. {planning}Un, un planning rempli jusqu'en août. {pizza}Deux, la même pizza tous les vendredis.
+{heure}Et la pire : « tu rentres à quelle heure ? », {arrive}quand tu viens juste d'arriver.
+{colle}En amour, ça colle avec le Bélier, le Lion, la Balance et le Verseau. {duel}Avec la Vierge, elle lit la notice, et toi, tu as déjà trois vis en trop.
+{oppose}Ton opposé, ce sont les Gémeaux. {cherche}Ils ont deux avis sur tout. Toi, tu en as un, et tu le donnes.
+{guide}Tes métiers : guide, {prof}prof, {pilote}pilote, {reporter}ou reporter. {bureau}Tout ce qui t'éloigne d'un bureau.
+{stars}Tu partages ton signe avec {star1}Taylor Swift, {star2}Brad Pitt {star3}et Édith Piaf.
+{croit}On croit que tu ne t'attaches pas. {vrai}En vrai, tu envoies une photo de chaque endroit à la même personne.
+{blesse}Quand on te blesse, tu dis la vérité, tout droit. {pique}Et elle pique. {dos}Ensuite, tu prends ta veste, et tu ne te retournes pas.
+{cache}Et ce que tu ne dis à personne : {partir}tu adores partir, {attend}surtout quand quelqu'un t'attend au retour.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

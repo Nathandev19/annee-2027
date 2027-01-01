@@ -1,0 +1,21 @@
+{ouv}Tu es Bélier, si ton anniversaire tombe {dates}entre le 21 mars et le 19 avril.
+{mars}Ta planète, c'est Mars. {action}Celle de l'action. Tu réponds avant la fin de la question.
+{feu}Ton élément, c'est le feu. {allume}Tu t'allumes en deux secondes, et tu as oublié pourquoi en trois.
+{mardi}Ton jour, c'est le mardi. {lundi}Parce que le lundi, tu l'as fini à midi.
+{rouge}Ta couleur, c'est le rouge. {feurouge}Mais un feu rouge, tu le prends personnellement.
+{jaspe}Ta pierre, c'est le jaspe rouge. {poche}Garde-le dans ta poche, et serre-le avant d'envoyer ce message.
+{chiffre}Ton chiffre, c'est le neuf. {compte}À dix, tout le monde part. Toi, tu pars à neuf. {fleur}Et ta fleur, le coquelicot. {route}Il pousse où il veut, et il ne demande rien à personne.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2011, puis en 2023.
+{fonce}Ces années-là, tu as foncé. {finis}En 2027, tu choisis une seule course, et tu vas au bout.
+{lune}Et note le 15 octobre 2027. {pleine}C'est la pleine lune dans ton signe. {pardon}Un bon soir pour dire pardon en premier. Oui, toi.
+{phrase}Ta phrase préférée ? {onyva}« Bon, on y va ? »
+{trois}Trois choses te vident. {file}Un, la file d'attente. {lent}Deux, les gens qui marchent lentement au milieu du trottoir.
+{calme}Et la pire : qu'on te dise « calme-toi », {tres}alors que tu étais très calme.
+{colle}En amour, ça colle avec le Lion, le Sagittaire, les Gémeaux et le Verseau. {duel}Avec le Cancer, tu dis les choses tout droit, et il y repense encore un mois après.
+{oppose}Ton opposé, c'est la Balance. {cherche}Elle hésite entre deux desserts. Toi, tu as déjà demandé l'addition.
+{pompier}Tes métiers : pompier, {sportif}sportif, {patron}chef d'entreprise, {urgentiste}ou urgentiste. {demain}Tout ce qui n'attend pas demain.
+{stars}Tu partages ton signe avec {star1}Lady Gaga, {star2}Emma Watson {star3}et Charlie Chaplin.
+{croit}On te croit toujours en colère. {vrai}En vrai, tu dis tout haut ce que les autres gardent pour le trajet du retour.
+{blesse}Quand on te blesse, tu cries un bon coup. {passe}Et dix minutes après, c'est passé. {plus}Mais le jour où tu ne cries plus, c'est que tu es déjà loin.
+{cache}Et ce que tu ne dis à personne : {peur}avant de foncer, tu as peur aussi. {avance}Et tu y vas quand même.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.
