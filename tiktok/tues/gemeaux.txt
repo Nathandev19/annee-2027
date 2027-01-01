@@ -1,0 +1,21 @@
+{ouv}Tu es Gémeaux, si ton anniversaire tombe {dates}entre le 21 mai et le 20 juin.
+{mercure}Ta planète, c'est Mercure. {messages}Celle des messages. Surtout ceux que tu écris sans les envoyer.
+{air}Ton élément, c'est l'air. {sujet}Tu passes d'un sujet à l'autre, et personne ne s'ennuie.
+{mercredi}Ton jour, c'est le mercredi. {groupes}Le milieu de la semaine, et déjà quatre groupes qui sonnent.
+{jaune}Ta couleur, c'est le jaune. {loin}On te voit de loin, et on t'entend d'encore plus loin.
+{citrine}Ta pierre, c'est la citrine. {ecoute}Serre-la fort, quand tu dois écouter jusqu'au bout.
+{trois3}Ton chiffre, c'est le trois. {avis}Toi, toi, et ton autre avis. {fleur}Et ta fleur, le muguet. {cloches}Des petites cloches qui bavardent toute la journée.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2013, puis en 2025.
+{commence}Ces années-là, tu as commencé plein de choses. {finis}En 2027, tu en finis une. Allez, deux.
+{lune}Et note le 13 décembre 2027. {pleine}C'est la pleine lune dans ton signe. {blague}Un bon soir pour dire ce que tu tournes en blague depuis un an.
+{phrase}Ta phrase préférée ? {attends}« Attends, j'ai pas fini ! »
+{trois}Trois choses te vident. {ok}Un, les gens qui répondent juste « ok ». {ascenseur}Deux, le silence dans un ascenseur.
+{change}Et la pire : qu'on te dise « tu changes tout le temps d'avis », {nuance}alors que tu en as juste plusieurs.
+{colle}En amour, ça colle avec la Balance, le Verseau, le Bélier et le Lion. {duel}Avec la Vierge, tu perds le fil, et elle l'a déjà rangé.
+{oppose}Ton opposé, c'est le Sagittaire. {cherche}Tu compares les horaires, et il est déjà dans le train.
+{journaliste}Tes métiers : journaliste, {vendeur}vendeur, {interprete}interprète, {radio}ou animateur radio. {parle}Tout ce qui se fait en parlant.
+{stars}Tu partages ton signe avec {star1}Angelina Jolie, {star2}Johnny Hallyday {star3}et Marilyn Monroe.
+{croit}On croit que tu prends tout à la légère. {vrai}En vrai, tu fais rire pour qu'on ne te pose pas la question.
+{blesse}Quand on te blesse, tu fais une blague. {silence}Et puis, un jour, tu ne racontes plus rien. {fini}C'est là que c'est fini.
+{cache}Et ce que tu ne dis à personne : {monde}tu parles à tout le monde, {une}et une seule personne sait comment tu vas.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

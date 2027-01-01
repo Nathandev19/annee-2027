@@ -6,7 +6,8 @@ M = json.load(open(f"{W}/minutage.json")); Q = {s["id"]: s for s in M["scenes"]}
 T = lambda sc, mot: next(m["a"] for m in M["mots"] if m["s"] == I[sc] and mot in m["mot"].lower())
 SIGNE = os.environ.get("SIGNE", "taureau")
 # Passage dépouillé (début, fin) : la trahison, sans musique ni bruitage. « cache » ramène la musique.
-VIDE = {"taureau": ("decoit", "chaise"), "lion": ("blesse", "porte"), "vierge": ("blesse", "range"), "scorpion": ("blesse", "numero")}[SIGNE]
+VIDE = {"taureau": ("decoit", "chaise"), "lion": ("blesse", "porte"), "vierge": ("blesse", "range"), "scorpion": ("blesse", "numero"),
+        "cancer": ("blesse", "gateau"), "balance": ("blesse", "part"), "gemeaux": ("blesse", "fini")}[SIGNE]
 RETOUR = "garde" if SIGNE == "taureau" else "cache"
 # Passages discrets : un plan sur trois, celui qui s'ouvre en rond, et jamais pendant la chaise vide.
 ev = [(s["a"] - .06, "swoosh_in" if i % 2 else "whoosh", .13) for i, s in enumerate(M["scenes"]) if i and i % 3 == 0 and not I[VIDE[0]] <= i <= I[VIDE[1]]]
@@ -19,12 +20,15 @@ else:
     fin = lambda sc: M["mots"][max(k for k, m in enumerate(M["mots"]) if m["s"] == I[sc])]["a"] - .07
     def F(son, v, ids): ev.extend((fin(x), son, v) for x in ids.split() if x in I)
     # Communs à tous les signes : tintement sur chaque fiche d'identité, pop sur les listes.
-    P("sparkle", .32, "ouv:tu", "jupiter:chance", "pleine:pleine") if "pleine" in I else P("sparkle", .32, "ouv:tu", "jupiter:chance", "deux:avril")
-    F("sparkle", .32, "stars fin"); F("chime", .26, "soleil mercure pluton dimanche mercredi mardi oeil saphir grenat un cinq huit oppose"); F("pop", .36, "star1 star2 star3")
+    P("sparkle", .32, "ouv:tu", "jupiter:chance", "pleine:pleine") if "pleine" in I else P("sparkle", .32, "ouv:tu", "jupiter:chance", "deux:avril" if "deux" in I else "nouvelle:nouvelle")
+    F("sparkle", .32, "stars fin"); F("chime", .26, "soleil mercure pluton dimanche mercredi mardi oeil saphir grenat un cinq huit astre lundi pierre chiffre venus vendredi opale sept citrine trois3 oppose"); F("pop", .36, "star1 star2 star3")
     ev.extend((m["a"] - .07, "pop", .36) for m in M["mots"] if (m["s"] in (I["dates"], I["annees"]) and m["mot"][0].isdigit()) or (m["s"] == I["colle"] and m["mot"][0].isupper() and m["mot"].lower() != "en"))
     F("pop", .36, {"lion": "feu or fleur bijou juillet blague merci vu acteur chef coiffeur prof vrai defend",
                    "vierge": "terre heure marine fleur retour laisse vaisselle retard pharma archi couture libraire cherche compliment",
-                   "scorpion": "eau bordeaux fleur ouvre prochain prepare rien demi epaule enquete psy plongeur chirurgien vrai teste"}[SIGNE])
+                   "scorpion": "eau bordeaux fleur ouvre prochain prepare rien demi epaule enquete psy plongeur chirurgien vrai teste",
+                   "cancer": "eau argent fleur garde mange colle cuisinier photographe croit vrai",
+                   "balance": "air rose fleur epines choisis veux resto amis avocat styliste archi mariage vrai dit voiture",
+                   "gemeaux": "messages air sujet jaune avis fleur cloches finis attends ok ascenseur journaliste vendeur interprete radio vrai une"}[SIGNE])
 M.update(tempo=104, vide=[Q[VIDE[0]]["a"], Q[VIDE[1]]["b"] - .3], haut=Q[RETOUR]["a"] - .2); json.dump(M, open(f"{W}/musique.json", "w"))
 subprocess.run([sys.executable, os.path.join(ICI, "../signe/musique.py"), f"{W}/musique.json", f"{W}/fond.wav"], check=True)
 e, f = ["-i", f"{W}/voix.wav"], ""

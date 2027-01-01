@@ -1,0 +1,21 @@
+{ouv}Tu es Cancer, si ton anniversaire tombe {dates}entre le 21 juin et le 22 juillet.
+{astre}Ton astre, c'est la Lune. {change}Elle change tous les soirs, et toi aussi.
+{eau}Ton élément, c'est l'eau. {ambiance}Tu sens l'ambiance d'une pièce avant d'avoir enlevé ton manteau.
+{lundi}Ton jour, c'est le lundi. {aime}Il fallait bien que quelqu'un l'aime.
+{argent}Ta couleur, c'est l'argenté. {reflet}Comme la lune, quand elle se pose sur la mer.
+{pierre}Ta pierre, c'est la pierre de lune. {nuit}Pose-la sur ta table de nuit, quand ta tête refuse de dormir.
+{chiffre}Ton chiffre, c'est le deux. {canape}Toi, et ton canapé. {fleur}Et ta fleur, le nénuphar. {flotte}Il flotte, mais il est bien accroché au fond.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2002, puis en 2014.
+{parti}Et il vient juste de repartir, fin juin 2026. {garde}Alors 2027, c'est l'année où tu gardes ce qui t'a fait du bien.
+{lune}Et note le 4 juillet 2027. {nouvelle}C'est la nouvelle lune dans ton signe. {commence}Un bon soir pour commencer quelque chose.
+{phrase}Ta phrase préférée ? {mange}« T'as mangé ? »
+{trois}Trois choses te vident. {coeur}Un, qu'on te dise « tu prends tout à cœur ». {repas}Deux, un plat fait maison que personne ne finit.
+{date}Et la pire : qu'on oublie une date, {souviens}alors que toi, tu te souviens de tout.
+{colle}En amour, ça colle avec le Taureau, la Vierge, le Scorpion et les Poissons. {duel}Avec le Bélier, il part en courant, et toi, tu demandes s'il a pris une veste.
+{oppose}Ton opposé, c'est le Capricorne. {cherche}Il dit « ça va », et toi, tu sais que non.
+{cuisinier}Tes métiers : cuisinier, {infirmier}infirmier, {deco}décorateur, {photographe}ou photographe. {soin}Tout ce qui prend soin des gens, ou des souvenirs.
+{stars}Tu partages ton signe avec {star1}Ariana Grande, {star2}Tom Hanks {star3}et Frida Kahlo.
+{croit}On te croit fragile. {vrai}En vrai, c'est toi qui portes tout le monde.
+{blesse}Quand on te blesse, tu rentres dans ta coquille. {cava}Tu dis « non mais ça va ». {gateau}Et cette personne ne goûte plus jamais tes gâteaux.
+{cache}Et ce que tu ne dis à personne : {messages}tu gardes les vieux messages, {relit}et certains soirs, tu les relis.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

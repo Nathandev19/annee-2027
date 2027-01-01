@@ -1,0 +1,21 @@
+{ouv}Tu es Balance, si ton anniversaire tombe {dates}entre le 23 septembre et le 22 octobre.
+{venus}Ta planète, c'est Vénus. {belles}Celle de l'amour, et des jolies choses dont tu n'avais pas besoin.
+{air}Ton élément, c'est l'air. {calme}Tu entres dans une dispute, et tout le monde se calme.
+{vendredi}Ton jour, c'est le vendredi. {sortir}Parfait pour sortir. Ou pour rester. Ou pour sortir.
+{rose}Ta couleur, c'est le rose poudré. {tout}C'est doux, et ça va avec tout le monde.
+{opale}Ta pierre, c'est l'opale. {avis}Elle change de couleur selon la lumière, comme ton avis sur le restaurant.
+{sept}Ton chiffre, c'est le sept. {fleur}Et ta fleur, la rose. {epines}Très jolie, très polie, avec deux ou trois épines.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2005, puis en 2017.
+{revient}Il revient fin août 2028. {choisis}Donc 2027, c'est l'année où tu choisis ce que tu gardes, avant son arrivée.
+{lune}Et note le 22 mars 2027. {pleine}C'est la pleine lune dans ton signe. {oui}Un bon soir pour dire oui, ou non. Mais pas « je sais pas ».
+{phrase}Ta phrase préférée ? {veux}« Comme tu veux. »
+{trois}Trois choses te vident. {resto}Un, choisir le film. {amis}Deux, deux amis fâchés qui te demandent qui a raison.
+{gentil}Et la pire : qu'on prenne ta gentillesse {faible}pour de la faiblesse.
+{colle}En amour, ça colle avec les Gémeaux, le Verseau, le Lion et le Sagittaire. {duel}Avec le Capricorne, tu veux une soirée, et il veut un planning.
+{oppose}Ton opposé, c'est le Bélier. {cherche}Il a choisi, payé et mangé. Toi, tu lis encore la carte.
+{avocat}Tes métiers : avocat, {styliste}styliste, {archi}architecte, {mariage}ou organisateur de mariages. {equilibre}Tout ce qui doit tomber juste.
+{stars}Tu partages ton signe avec {star1}Kim Kardashian, {star2}Bruno Mars {star3}et John Lennon.
+{croit}On croit que tu ne sais pas choisir. {vrai}En vrai, tu sais depuis le début, et tu attends que l'autre le dise.
+{blesse}Quand on te blesse, tu pèses le pour et le contre. {pese}Longtemps. {part}Et le jour où tu pars, tout est déjà pesé.
+{cache}Et ce que tu ne dis à personne : {dit}tu dis oui à table, {voiture}et tu dis non dans la voiture.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.
