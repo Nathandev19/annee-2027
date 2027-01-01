@@ -7,6 +7,7 @@ svg { position:absolute; inset:0; } text { font-family:Rond; font-weight:900; } 
 #grain { position:absolute; inset:0; mix-blend-mode:soft-light; opacity:.6; }
 </style></head><body><div id="v"><div id="s"></div><canvas id="grain" width="1080" height="1920"></canvas><div id="st"></div></div>
 <script src="outils.js"></script><script src="taureau.js"></script><script src="scenes.js"></script>
+<script>{ const s = new URLSearchParams(location.search).get('s'); if (s && s !== 'taureau') document.write('<script src="communs.js"><\/script><script src="' + s + '.js"><\/script>'); }</script>
 <script>
 let M;
 { const c = document.getElementById('grain').getContext('2d'), d = c.createImageData(1080, 1920); let g = 7; for (let i = 0; i < d.data.length; i += 4) { g = (g * 16807) % 2147483647; const v = g % 256; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 90; } c.putImageData(d, 0, 0); }

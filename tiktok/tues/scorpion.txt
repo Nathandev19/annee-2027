@@ -1,0 +1,21 @@
+{ouv}Tu es Scorpion, si ton anniversaire tombe {dates}entre le 23 octobre et le 21 novembre.
+{pluton}Ta planète, c'est Pluton. {secret}Petite, lointaine, et pleine de secrets.
+{eau}Ton élément, c'est l'eau. {fond}Calme au-dessus. En dessous, c'est une autre histoire.
+{mardi}Ton jour, c'est le mardi. {dire}Le bon jour pour dire enfin ce que tu sais depuis dimanche.
+{bordeaux}Ta couleur, c'est le bordeaux. {passe}Tu le portes, et on te laisse passer.
+{grenat}Ta pierre, c'est le grenat. {main}Serre-la dans ta main, avant de répondre trop vite.
+{huit}Ton chiffre, c'est le huit. {fleur}Et ta fleur, la pivoine. {ouvre}Fermée pendant des semaines, puis immense d'un coup.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2006, puis en 2018.
+{prochain}Il revient en 2029. {prepare}Donc 2027, c'est l'année où tu prépares ton coup. {silence}En silence, comme d'habitude.
+{lune}Et en 2027, tu as deux pleines lunes dans ton signe. {deux}Le 20 avril au soir, et le 20 mai. {rare}D'habitude, tu n'en as qu'une.
+{phrase}Ta phrase préférée ? {rien}« Non, non, j'ai rien. »
+{trois}Trois choses te vident. {demi}Un, les vérités racontées à moitié. {epaule}Deux, qu'on lise par-dessus ton épaule.
+{confie}Et la pire : qu'on répète ce que tu avais confié, {ditpas}en ajoutant « surtout, ne lui dis pas ».
+{colle}En amour, ça colle avec le Cancer, les Poissons, la Vierge et le Capricorne. {duel}Avec le Lion, c'est beau, c'est fort, et les voisins entendent tout.
+{oppose}Ton opposé, c'est le Taureau. {cherche}Tu creuses, il ne bouge pas, et ça peut durer des années.
+{enquete}Tes métiers : enquêteur, {psy}psychologue, {plongeur}plongeur, {chirurgien}ou chirurgien. {creuse}Tout ce qui va voir sous la surface.
+{stars}Tu partages ton signe avec {star1}Leonardo DiCaprio, {star2}Julia Roberts {star3}et Marie Curie.
+{croit}On te croit rancunier. {vrai}En vrai, tu as juste une très bonne mémoire.
+{blesse}Quand on te trahit, tu ne fais pas de scène. {souris}Tu souris. {numero}Et la personne n'a déjà plus ton numéro.
+{cache}Et ce que tu ne dis à personne : {teste}tu testes les gens que tu aimes. {reste}Juste pour voir s'ils restent.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

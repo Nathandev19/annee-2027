@@ -1,0 +1,21 @@
+{ouv}Tu es Vierge, si ton anniversaire tombe {dates}entre le 23 août et le 22 septembre.
+{mercure}Ta planète, c'est Mercure. {detail}Celle des mots, et des détails que personne n'a vus.
+{terre}Ton élément, c'est la terre. {heure}Les autres rêvent de vacances, toi, tu as déjà les billets.
+{mercredi}Ton jour, c'est le mercredi. {liste}Parfait pour finir ta liste, et en commencer une autre.
+{marine}Ta couleur, c'est le bleu marine. {tache}C'est chic, et on ne voit pas les taches.
+{saphir}Ta pierre, c'est le saphir. {bureau}Garde-le près de toi, quand tu penses à dix choses en même temps.
+{cinq}Ton chiffre, c'est le cinq. {fleur}Et ta fleur, la lavande. {droite}Bien droite, bien rangée, et elle sent bon.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2004, puis en 2016.
+{retour}Et il revient chez toi fin juillet 2027. {place}Alors d'ici l'été, fais de la place. {tiroir}Un tiroir, une soirée, un coin de ton cœur.
+{lune}Et note le 20 février 2027. {pleine}C'est la pleine lune dans ton signe. {pause}Ce soir-là, tu as le droit de ne rien faire.
+{phrase}Ta phrase préférée ? {laisse}« Laisse, je vais le faire. »
+{trois}Trois choses te mettent à bout. {vaisselle}Un, un lave-vaisselle rempli n'importe comment. {retard}Deux, « j'arrive dans cinq minutes ».
+{detends}Et la pire : qu'on te dise « détends-toi », {prepare}alors que c'est toi qui as tout préparé.
+{colle}En amour, ça colle avec le Taureau, le Capricorne, le Cancer et le Scorpion. {duel}Avec le Sagittaire, tu fais le plan, et il perd le plan.
+{oppose}Ton opposé, c'est le signe des Poissons. {cherche}Il oublie ses clés, et toi, tu as le double.
+{pharma}Tes métiers : pharmacien, {archi}architecte, {couture}couturier, {libraire}ou libraire. {milli}Tout ce qui se joue au millimètre.
+{stars}Tu partages ton signe avec {star1}Beyoncé, {star2}Agatha Christie {star3}et Keanu Reeves.
+{croit}On te croit difficile. {vrai}En vrai, si tu corriges quelqu'un, c'est que tu tiens à lui.
+{blesse}Quand on te blesse, tu dis « c'est pas grave ». {note}Tu notes tout. {range}Et un matin, cette personne est rangée au fond d'un carton.
+{cache}Et ce que tu ne dis à personne : {compliment}un compliment, tu l'oublies le soir même. {remarque}Une remarque, tu la gardes dix ans.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.

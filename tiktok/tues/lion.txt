@@ -1,0 +1,21 @@
+{ouv}Tu es Lion, si ton anniversaire tombe {dates}entre le 23 juillet et le 22 août.
+{soleil}Ton astre, c'est le Soleil. {etoile}La seule étoile du zodiaque, et elle est chez toi.
+{feu}Ton élément, c'est le feu. {entre}Tu entres quelque part, il fait deux degrés de plus.
+{dimanche}Ton jour, c'est le dimanche. {tablee}Celui des grandes tablées, où tu racontes tout deux fois.
+{or}Ta couleur, c'est l'or. {bijou}Un seul bijou suffit. Enfin, deux.
+{oeil}Ta pierre, c'est l'œil de tigre. {poche}Glisse-la dans ta poche, avant de prendre la parole.
+{un}Ton chiffre, c'est le un. {fleur}Et ta fleur, le tournesol. {suit}Il cherche la lumière, même quand il pleut.
+{douze}Tous les douze ans environ, {jupiter}Jupiter, la planète de la chance, {installe}passe dans ton signe. {annees}C'était en 2003, puis en 2015.
+{encore}Et en ce moment, il y est encore, {juillet}jusqu'à fin juillet 2027. {ose}Alors ce que tu n'oses pas demander, {demande}demande-le avant l'été.
+{lune}Et note le 22 janvier 2027. {pleine}C'est la pleine lune dans ton signe. {montre}Un bon soir pour montrer ce que tu prépares.
+{phrase}Ta phrase préférée ? {drame}« Je ne dramatise pas, je raconte. »
+{trois}Trois choses te vident. {blague}Un, qu'on coupe ta blague avant la fin. {merci}Deux, qu'on oublie de te dire merci.
+{vu}Et la pire : qu'on te laisse en « vu », {story}alors qu'on regarde tes stories.
+{colle}En amour, ça colle avec le Bélier, le Sagittaire, les Gémeaux et la Balance. {duel}Avec le Taureau, personne ne veut s'excuser en premier.
+{oppose}Ton opposé, c'est le Verseau. {cherche}Il fait semblant de ne pas te voir, et toi, tu ne vois que lui.
+{acteur}Tes métiers : comédien, {chef}chef d'équipe, {coiffeur}coiffeur, {prof}ou professeur. {public}Tout ce qui a un public.
+{stars}Tu partages ton signe avec {star1}Madonna, {star2}Louis de Funès {star3}et Barack Obama.
+{croit}On te croit sûr de toi. {vrai}En vrai, tu relis ton message quatre fois avant de l'envoyer.
+{blesse}Quand on te blesse, tu ne cries pas. {poli}Tu deviens poli. {porte}Très poli. Et là, c'est trop tard.
+{cache}Et ce que tu ne dis à personne : {defend}tu défends tout le monde, {seul}et le soir, tu te demandes qui te défendrait, toi.
+{cadeau}Ton mois de l'amour 2027 est offert, {fin}le lien est dans ma bio.
