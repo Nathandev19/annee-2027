@@ -98,7 +98,7 @@ C7 = cam(MX, MY, 180, d=2.9, az=8, h=6.6, vh=6.0, f=28, fs=0, d2=2.4)
 PL(2, 1, PLACE, J, C7, [maire(pos=st(MX, MY), cap=180, z=1.1, parle=True, expr=[[0, "fier"], [0.55, "clin"]], bras={"Right Arm": [70, 0, 46]})], props=[dit(C7, "Je travaille beaucoup !", 0.0, sy=0.85, D=6.5, px=90, larg=0.86)])
 f8 = 0.1
 PL(2, 2, PLACE, J, C((0.5, -23.6, 5.6), (0.0, -14.0, 4.4), (0.3, -22.2, 5.4), f=27), [maire(pos=st(0.35, -14.4), cap=178, expr=[[0, "inquiet"], [0.5, "beant"]], bras=AGITE(3), **FV), maman(pos=st(-1.35, -15.9), cap=-150, expr="inquiet", bras=VIS, tete=CHERCHE), facteur(pos=st(1.75, -15.9), cap=150, expr="curieux", bras=VIS, tete=TETE(0, -30, 30, -20))],
-   props=[{"type": "avis", "pos": [-1.05 * M, -13.2 * M, 0.2], "cap": 172, "t": 1.15}], fantome=0.36)
+   props=[{"type": "avis", "pos": [-1.05 * M, -13.2 * M, 0.2], "cap": 172, "t": 1.15}], fantome=0.58)
 
 # ================= 3 « Moi, c'est Lou, dix ans. Samedi, je veux monter dans la grande roue avec Zoé. »
 scene(3, "Samedi")
